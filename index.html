@@ -1648,6 +1648,8 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
                  padding: .5em 1.1em; border: 0; border-radius: 999px; cursor: pointer;
                  background: linear-gradient(180deg,#fff,#b9c3ff); box-shadow: 0 4px 0 #4a4f8a; }
   button.small:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a4f8a; }
+  #betaBtn { background: rgba(20,10,60,.7); color: #fff; border: 2px solid #ffd23d; box-shadow: none; }
+  #betaBtn.on { background: linear-gradient(180deg,#ffe27a,#ffb01f); color: #1a0638; }
   #howScreen { display: none; z-index: 5; background: rgba(5,2,20,.95); gap: 2vmin; }
   /* ---------- Sound settings ---------- */
   #sndScreen { display: none; z-index: 5; background: rgba(5,2,20,.95); gap: 2.4vmin; }
@@ -1737,6 +1739,7 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
     <button class="small" id="sndBtn">&#128266; SOUND</button>
     <button class="small" id="backBtn">BACK</button>
   </div>
+  <div class="row2" id="betaRow" style="display:none"><button class="small" id="betaBtn">NEW 3D (BETA): OFF</button></div>
 </div>
 
 <div class="screen" id="sndScreen">
@@ -2216,9 +2219,10 @@ function buildTrack() {
   TR = TRK.seed ? seedRand(TRK.seed) : Math.random;
   // The circuit is a run of left and right bends joined by straights, always about the same
   // total length (LAP_SEGS). Each named circuit has its own character (tight, flowing, hilly...).
+  const n3b = N3.on ? n3Layout() : null;      // NEW 3D (beta): the circuit is laid out as a real loop instead
   const C = TRK.curve || [2.5, 4], HD = TRK.hold || [30, 80], ST = TRK.straight || [30, 110];
   let plan = [];
-  for (let tries = 0; tries < 60; tries++) {
+  for (let tries = 0; tries < 60 && !n3b; tries++) {
     plan = [];
     let len = 110, net = 0;
     const rightChance = TR() < 0.5 ? 0.75 : 0.25;      // each circuit leans mostly right or mostly left
@@ -2230,15 +2234,15 @@ function buildTrack() {
     }
     if (Math.abs(net) > 900) break;                             // needs a clear overall direction to draw as a loop on the map
   }
-  addRoad(0, 110, 0, 0);                                        // start straight (grandstand and banner)
-  const bends = [];
+  if (!n3b) addRoad(0, 110, 0, 0);                              // start straight (grandstand and banner)
+  const bends = n3b || [];
   for (const [ease, hold, curve, straight] of plan) {
     const from = segs.length;
     addRoad(ease, hold, ease, curve);
     bends.push([from, segs.length]);
     addRoad(0, straight, 0, 0);
   }
-  addRoad(0, Math.max(60, LAP_SEGS - segs.length), 0, 0);       // run back to the start line
+  if (!n3b) addRoad(0, Math.max(60, LAP_SEGS - segs.length), 0, 0);   // run back to the start line
   // Wet race: a puddle in one lane on some of the bends
   if (WX.rain) {
     for (const [from, to] of bends) {
@@ -2257,7 +2261,8 @@ function buildTrack() {
   }
   while (segs.length % 6) addSeg(0);   // keep the stripe pattern seamless at the loop
   TRACK_LEN = segs.length * CFG.SEG_LEN;
-  buildHills(TRK.hills == null ? 0.6 : TRK.hills);
+  buildHills((TRK.hills == null ? 0.6 : TRK.hills) * (n3b ? 0.4 : 1));
+  if (n3b) for (const s of segs) s.y = Math.abs(s.y);      // real hills are gentler, and never dip below the lakes
   addExtras();                              // bridges, boost pads and jump ramps on the long straights
   // Grandstand along the left of the start straight (scenery on that side moves across the road)
   for (let i = STAND_FROM; i <= STAND_TO; i++) {
@@ -2268,6 +2273,7 @@ function buildTrack() {
   segs[ARCH_SEG].sprites.push({ type: "arch" });
   segs[ARCH_SEG].line = 1; segs[ARCH_SEG + 1].line = 2;
   buildMap();
+  N3.live = !!n3b; if (n3b) { n3Map(); N3.ver++; } else N3.geo = null;
 }
 
 // Hills and dips: smooth humps added to the road height. Each one starts and ends at ground
@@ -2322,6 +2328,7 @@ let CAMY = CFG.CAM_H;   // camera height in the world: it rides CAM_H above the 
 
 // Project a world point (wx, wy) at distance dz from the camera
 function project(wx, wy, dz, xo) {
+  if (N3.live) return n3Project(wx, wy, dz);
   const s = DEPTH * CAMZ / dz;
   return { x: W / 2 + s * (wx - G.px * CFG.ROAD_W + xo) * W / 2,
            y: HY + s * (CAMY - wy) * H / 2,
@@ -2406,8 +2413,8 @@ function drawBackground() {
   sky.addColorStop(0, WX.sky[0]); sky.addColorStop(0.55, WX.sky[1]); sky.addColorStop(1, WX.sky[2]);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, HY + 2);
   // Sun
-  const sx = W * 0.5 - ((G.bgX * 0.15) % (W * 2)) * 0.2, sr = Math.min(W, H) * 0.16;
-  const sun = ctx.createRadialGradient(sx, HY - sr * 0.3, sr * 0.1, sx, HY - sr * 0.3, sr * 1.6);
+  const sr = Math.min(W, H) * (N3.live ? 0.24 : 0.16), sx = N3.live ? N3.sunX : W * 0.5 - ((G.bgX * 0.15) % (W * 2)) * 0.2, sy = N3.live ? N3.sunY : HY - sr * 0.3;
+  const sun = ctx.createRadialGradient(sx, sy, sr * 0.1, sx, sy, sr * 1.6);
   if (WX.sun) {
     sun.addColorStop(0, WX.sun[0]); sun.addColorStop(0.35, WX.sun[1]); sun.addColorStop(0.6, WX.sun[2]); sun.addColorStop(1, WX.sun[3]);
     ctx.fillStyle = sun; ctx.fillRect(0, 0, W, HY);
@@ -2825,7 +2832,7 @@ function updatePlayer(dt) {
 
 function kartPos() {
   const k = Math.min(W * 0.14, H * 0.2);
-  return { x: W / 2, y: HY + (H - HY) * (H > W ? 0.62 : 0.74) +   // sits higher in portrait, clear of the buttons
+  return { x: N3.live && N3.kx != null ? N3.kx : W / 2, y: HY + (H - HY) * (H > W ? 0.62 : 0.74) +   // sits higher in portrait, clear of the buttons
             Math.sin(G.time * 30) * k * 0.012 - (G.hop || 0) * k / 900, k };
 }
 
@@ -3241,6 +3248,7 @@ function startGame(track) {
   el.lapMsg.className = ""; void el.lapMsg.offsetWidth; el.lapMsg.className = "show";
   // Standing start: everyone waits on the grid for the lights
   G.state = "grid"; G.t = 0; G.lit = 0; G.greenT = 0; G.rs = 0; G.rsT = 0; G.rsMsgT = 0; G.air = 0; G.hop = 0; G.hopPitch = 0; G.cine = null; REC.length = 0;
+  if (N3.live) G.t = -N3.SWEEP;      // NEW 3D (beta): the camera sweeps round the grid before the lights start
   musicStart();
   G.qCorrect = 0; G.attemptShown = -1; setupOptions(); updateHUD();
   el.questionBox.style.visibility = "hidden"; el.questionBox.className = ""; el.questionBox.textContent = "GET READY!  \u2022  " + WX.name;
@@ -4243,7 +4251,8 @@ $("volRange").addEventListener("change", store);
 $("musicTog").addEventListener("click", () => { SAVE.music = !SAVE.music; store(); paintSound(); });
 $("sfxTog").addEventListener("click", () => { G.muted = !G.muted; SAVE.mute = G.muted; store(); paintSound(); if (!G.muted) beep(660, 0.1, "square"); });
 // GRAPHICS: 3D (the default) or Classic (the original flat drawing, lighter on older phones)
-$("gfxTog").addEventListener("click", () => { SAVE.gfx = g3Want() ? "lo" : "hi"; G3.q = 2; store(); g3Set(); paintSound(); });
+$("gfxTog").addEventListener("click", () => { SAVE.gfx = g3Want() ? "lo" : "hi"; G3.q = 2; store(); g3Set(); paintSound(); if (n3Allowed()) { previewTrack(); n3Paint(); } });
+$("betaBtn").addEventListener("click", () => { SAVE.n3 = SAVE.n3 === 1 ? 0 : 1; if (SAVE.n3 === 1) SAVE.gfx = "hi"; G3.q = 2; store(); g3Set(); paintSound(); previewTrack(); n3Paint(); beep(520, 0.05, "square", 0.05); });
 $("musicBtn").addEventListener("click", () => { SAVE.music = !SAVE.music; if (SAVE.music && !SAVE.musicVol) SAVE.musicVol = 70; store(); paintSound(); });
 
 /* =====================================================================
@@ -4305,6 +4314,7 @@ function g3Set() {
   $("glc").style.display = $("bgc").style.display = G3.on ? "block" : "none";
   if (!G3.on) { CAMZ = 1; ROLL = 0; }
   G3.size = ""; G3.wx = null;
+  n3Set();
 }
 
 /* ---------- ground: road, kerbs and grass rebuilt every frame from the visible segments ---------- */
@@ -4806,7 +4816,7 @@ function recFrame() {
 function cineOn() { return G.state === "replay" || G.state === "podium"; }
 // The race is over: show the replay and the podium (3D, races and cups only), then the results
 function finishSequence() {
-  if (!G3.on || G.mode === "tt" || REC.length < 10) { endGame(); return; }
+  if (!G3.on || N3.live || G.mode === "tt" || REC.length < 10) { endGame(); return; }
   G.gates = []; G.air = 0; G.hop = 0; G.hopPitch = 0; setCount(""); el.questionBox.style.visibility = "hidden";
   G.cine = { t: 0, len: REC[REC.length - 1].t - REC[0].t, buf: REC.slice(), final: { pos: G.pos, px: G.px, r: G.rivals.map(r => [r.z, r.x]) }, skip: false };
   // final order, for the podium
@@ -4887,6 +4897,549 @@ function g3CineText(pod) {
   ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.font = "700 " + Math.min(16, W * 0.04) + "px 'Trebuchet MS', Arial, sans-serif"; ctx.fillText("Tap to continue", W / 2, H * 0.95);
 }
 
+/* =====================================================================
+   GRAND PRIX "NEW 3D" (beta, 3.112): the same game drawn as a real 3D world.
+   Only reachable with developer mode + "See beta releases" in the app, and then the NEW 3D button on this game's menu.
+   Every rule (questions, signs, lanes, rivals, items, modes, sound, HUD) is the game's own and is untouched: this block only
+   - lays the circuit out as a real closed loop (n3Layout; the bends it makes are handed to the game as the usual `segs[i].curve`),
+   - builds that loop once as a world (road, verges, hills, water, walls, stands, scenery: n3Build),
+   - films it with a real chase camera (n3Camera) and points project() at that camera (n3Project), so the answer signs line up.
+   With N3.on false nothing here runs.
+   ===================================================================== */
+const N3 = { on: false, live: false, ver: 0, K: 44800, FLAT: 2.5, BLEND: 3.8, CLEAR: 22000, SWEEP: 3.4, LOOK: 6500, geo: null, world: null, key: "", sunX: -99999, sunY: 0, kx: null, sun: [0, 1, 0], t1: {}, t2: {}, t3: {}, t4: {} };
+
+// The circuit as a real loop: bends of a true angle and radius joined by straights, solved so that it closes exactly.
+// Returns the list of bends as [first segment, last segment], after adding every segment with addSeg (as buildTrack does).
+function n3Layout() {
+  const SL = CFG.SEG_LEN, N = LAP_SEGS + 2, K = N3.K;       // 2238 segments: a multiple of 6, so the road stripes join up
+  const C = TRK.curve || [2.5, 4], ST = TRK.straight || [30, 110];
+  const ease = t => t * t * (3 - 2 * t);
+  let best = null;
+  for (let tries = 0; tries < 900 && !best; tries++) {
+    const nb = 8 + Math.floor(TR() * 4), nc = 1 + Math.floor(TR() * 3), dir = TR() < 0.5 ? 1 : -1;
+    const sign = Array(nb).fill(dir); let placed = 0, guard = 0;
+    while (placed < nc && guard++ < 60) { const j = 1 + Math.floor(TR() * (nb - 2)); if (sign[j] === dir) { sign[j] = -dir; placed++; } }
+    const ang = sign.map(() => trnd(0.7, 1.4));
+    let counter = 0, mainW = 0; ang.forEach((a, j) => { if (sign[j] !== dir) counter += a; else mainW += a; });
+    const k = (2 * Math.PI + counter) / mainW; let ok = true;
+    ang.forEach((a, j) => { if (sign[j] === dir) { ang[j] = a * k; if (ang[j] > 2.25 || ang[j] < 0.5) ok = false; } });
+    // each bend: how tight (the game's own "curve" number), its run-in / run-out and the length held at full lock
+    const bends = ang.map((a, j) => { const c = trnd(C[0], C[1]), total = a * (K / c) / SL, e = Math.min(Math.round(trnd(25, 40)), Math.floor(total * 0.45)); return { c: c * sign[j], e, hold: total - e, len: total + e }; });
+    const L = []; for (let j = 0; j <= nb; j++) L.push(j === 0 ? 110 + trnd(4, 40) : j === nb ? 60 + trnd(4, 50) : trnd(ST[0], ST[1]));
+    if (!ok) continue;
+    // where each straight points, and how far each bend moves you (worked out by walking it)
+    const psi = [0], B = [0, 0]; let h = 0;
+    bends.forEach(b => {
+      const steps = Math.ceil(b.len * 8), ds = b.len / steps;
+      for (let q = 0; q < steps; q++) { const s = (q + 0.5) * ds, f = s < b.e ? ease(s / b.e) : s > b.len - b.e ? ease((b.len - s) / b.e) : 1; h += f * b.c / K * SL * ds; B[0] += Math.sin(h) * ds; B[1] -= Math.cos(h) * ds; }
+      psi.push(h);
+    });
+    // straights: the smallest change to the random lengths that closes the loop and keeps the lap length
+    const A = [psi.map(p => Math.sin(p)), psi.map(p => -Math.cos(p)), psi.map(() => 1)];
+    const need = [-B[0], -B[1], N - bends.reduce((s, b) => s + b.len, 0)];
+    const r = need.map((v, i) => v - A[i].reduce((s, a, j) => s + a * L[j], 0));
+    const M = A.map(a => A.map(b => a.reduce((s, v, j) => s + v * b[j], 0)));
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(M); if (Math.abs(D) < 1e-6) continue;
+    const y = [0, 1, 2].map(i => det(M.map((row, a) => row.map((v, b) => b === i ? r[a] : v))) / D);
+    for (let j = 0; j <= nb; j++) L[j] += A[0][j] * y[0] + A[1][j] * y[1] + A[2][j] * y[2];
+    if (L[0] < 110 || L[nb] < 60 || L[0] + L[nb] > 400 || L.some((v, j) => j > 0 && j < nb && (v < 14 || v > 250))) continue;
+    // walk the whole lap in small steps
+    const pieces = []; for (let j = 0; j <= nb; j++) { pieces.push({ len: L[j] }); if (j < nb) pieces.push(bends[j]); }
+    const X = new Float32Array(N + 1), Z = new Float32Array(N + 1), P = new Float32Array(N + 1), cv = new Float32Array(N), owner = new Int16Array(N);
+    let pi = 0, p0 = 0, x = 0, z = 0; h = 0;
+    for (let i = 0; i < N; i++) {
+      X[i] = x; Z[i] = z; P[i] = h;
+      for (let q = 0; q < 8; q++) {
+        const s = i + (q + 0.5) / 8; while (pi < pieces.length - 1 && s >= p0 + pieces[pi].len) p0 += pieces[pi++].len;
+        const b = pieces[pi], u = s - p0, c = b.c ? b.c * (u < b.e ? ease(u / b.e) : u > b.len - b.e ? ease((b.len - u) / b.e) : 1) : 0;
+        if (q === 4) { cv[i] = c; owner[i] = b.c ? pi : -1; }
+        h += c / K * SL / 8; x += Math.sin(h) * SL / 8; z -= Math.cos(h) * SL / 8;
+      }
+    }
+    if (Math.hypot(x, z) > 600) continue;                         // (rounding only: the solve above closes it)
+    for (let i = 0; i <= N; i++) { X[i] -= x * i / N; Z[i] -= z * i / N; } X[N] = X[0]; Z[N] = Z[0]; P[N] = dir * 2 * Math.PI;
+    // no part of the lap may come close to another part (room for verges, walls, stands and the hills between)
+    let clear = true;
+    for (let i = 0; i < N && clear; i += 4) for (let j = i + 152; j < N; j += 4) { if (N - (j - i) < 152) break; const dx = X[i] - X[j], dz = Z[i] - Z[j]; if (dx * dx + dz * dz < N3.CLEAR * N3.CLEAR) { clear = false; break; } }
+    if (!clear) continue;
+    best = { n: N, x: X, z: Z, psi: P, cv, owner, dir, tries };
+  }
+  if (!best) return null;
+  const out = []; let last = -1;
+  for (let i = 0; i < best.n; i++) {
+    const o = best.owner[i];
+    if (o >= 0 && o !== last) { addRoad(0, 0, 0, best.cv[i] || 1e-6); out.push([i, i]); }      // a new bend: the game decides here whether it gets a logo wall
+    if (o >= 0) out[out.length - 1][1] = i + 1;
+    last = o; addSeg(best.cv[i]);
+  }
+  N3.geo = best;
+  return out;
+}
+
+// A point on the circuit: s = distance round the lap, lat = distance to the right of the centre line. Fills o with x, y, z and the heading psi.
+function n3At(s, lat, o) {
+  const g = N3.geo, N = g.n, f = ((s / CFG.SEG_LEN) % N + N) % N, i = Math.floor(f), t = f - i;
+  const ps = g.psi[i] + (g.psi[i + 1] - g.psi[i]) * t, y0 = segs[i].y, y1 = segs[(i + 1) % N].y;
+  o.x = g.x[i] + (g.x[i + 1] - g.x[i]) * t + Math.cos(ps) * lat;
+  o.z = g.z[i] + (g.z[i + 1] - g.z[i]) * t + Math.sin(ps) * lat;
+  o.y = y0 + (y1 - y0) * t; o.psi = ps;
+  return o;
+}
+// The mini-map drawn from the real shape of the lap
+function n3Map() {
+  const g = N3.geo; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < g.n; i++) { x0 = Math.min(x0, g.x[i]); x1 = Math.max(x1, g.x[i]); z0 = Math.min(z0, g.z[i]); z1 = Math.max(z1, g.z[i]); }
+  const sc = 1 / Math.max(x1 - x0, z1 - z0); mapPts = [];
+  for (let i = 0; i < g.n; i += 8) mapPts.push([(g.x[i] - (x0 + x1) / 2) * sc + 0.5, (g.z[i] - (z0 + z1) / 2) * sc + 0.5]);
+  N3.box = { x0, x1, z0, z1 };
+}
+// Nearest point of the centre line to (x, z). Returns the distance (Infinity when the lap is nowhere near) and leaves the place in N3.nf (segments) and the road height there in N3.ny.
+function n3Near(x, z) {
+  const g = N3.geo, C = 11000, cx = Math.floor(x / C), cz = Math.floor(z / C), N = g.n; let bd = 1e18, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const l = N3.hash.get((cx + a) * 4096 + cz + b); if (!l) continue;
+    for (let q = 0; q < l.length; q++) { const i = l[q], dx = g.x[i] - x, dz = g.z[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
+  }
+  if (bi < 0) return Infinity;
+  let best = bd, bf = bi;
+  for (const i of [(bi + N - 1) % N, bi]) {      // slide along the two segments that meet there
+    const ax = g.x[i], az = g.z[i], ux = g.x[i + 1] - ax, uz = g.z[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), dx = ax + ux * t - x, dz = az + uz * t - z, d = dx * dx + dz * dz;
+    if (d <= best) { best = d; bf = i + t; }
+  }
+  const i = Math.floor(bf) % N, t = bf - Math.floor(bf);
+  N3.nf = bf; N3.ny = segs[i].y + (segs[(i + 1) % N].y - segs[i].y) * t;
+  return Math.sqrt(best);
+}
+const N3_WATER = -430;
+// The land before the circuit is cut into it: rolling ground, ponds in the hollows, and mountains rising all round the outside
+function n3Natural(x, z) {
+  const b = N3.box, q = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
+  let r = Math.min(1, Math.max(0, (q - 24000) / 62000)); r = r * r * (3 - 2 * r);
+  const roll = 520 * Math.sin(x / 9300 + 1.3) * Math.cos(z / 11700 + 0.4) + 260 * Math.sin(x / 3900 + z / 5300 + 2.1) + 130 * Math.sin(x / 1700 - z / 2300);
+  const ridge = 0.6 + 0.4 * Math.sin(x / 15000 + 0.7) * Math.sin(z / 13000 + 2.2) + 0.25 * Math.sin(x / 5200 + z / 6100) + 0.12 * Math.sin(x / 2300 - z / 2900 + 1);
+  return roll * (1 - r * 0.6) + r * (N3.rim * (0.55 + 0.75 * ridge)) + r * 900;
+}
+// The ground as built: level with the road beside it, then blending into the natural land
+function n3Ground(x, z) {
+  const RW = CFG.ROAD_W, d = n3Near(x, z), nat = n3Natural(x, z), FL = N3.FLAT * RW, BL = N3.BLEND * RW;
+  N3.nw = 0; if (d >= BL) return nat;
+  const h = N3.ny - 60; if (d <= FL) { N3.nw = 1; return h; }
+  let t = (d - FL) / (BL - FL); t = t * t * (3 - 2 * t); N3.nw = 1 - t;
+  return h + (nat - h) * t;
+}
+// Height of the built ground mesh at (x, z)
+function n3GridY(x, z) {
+  const G0 = N3.grid, fx = Math.max(0, Math.min(G0.nx - 1.001, (x - G0.x0) / G0.cell)), fz = Math.max(0, Math.min(G0.nz - 1.001, (z - G0.z0) / G0.cell)), ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, h = G0.h, k = iz * G0.nx + ix;
+  // each square of the mesh is two triangles, split along the same diagonal as the mesh
+  return tx + tz <= 1 ? h[k] + (h[k + 1] - h[k]) * tx + (h[k + G0.nx] - h[k]) * tz : h[k + G0.nx + 1] + (h[k + G0.nx] - h[k + G0.nx + 1]) * (1 - tx) + (h[k + 1] - h[k + G0.nx + 1]) * (1 - tz);
+}
+function n3Add(m) { N3.world.group.add(m); N3.world.geos.push(m.geometry); return m; }
+function n3Clear() {
+  const w = N3.world; if (!w) return;
+  G3.scene.remove(w.group); w.geos.forEach(g => g.dispose()); w.tex.forEach(t => t.dispose()); N3.world = null;
+}
+// A pile of four-cornered pieces that becomes one mesh (a, b = near edge left to right; c, d = far edge right to left)
+function n3Batch() {
+  const pos = [], col = [];
+  return { n: 0,
+    quad(a, b, c, d, k) { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (let j = 0; j < 4; j++) col.push(k[0], k[1], k[2]); this.n++; },
+    mesh(mat) {
+      const T = G3.T, g = new T.BufferGeometry(), idx = new Uint32Array(this.n * 6);
+      for (let q = 0; q < this.n; q++) idx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
+      g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals();
+      return n3Add(new T.Mesh(g, mat));
+    } };
+}
+// Scenery: every tree, rock, lamp and tower is copied into a few big meshes (one per patch of land), so a whole forest costs a handful of draw calls
+function n3Bag() {
+  const cells = new Map(), CS = 36000;
+  return {
+    put(name, x, y, z, s, ry, sy, far) {
+      const d = (far && N3.lod[name]) || G3.deco[name]; if (!d) return;
+      for (const [geo, kind] of [[d.lit.geometry, "lit"], [d.glow && d.glow.geometry, "glow"]]) {
+        if (!geo) continue;
+        const k = kind + "|" + Math.floor(x / CS) + "|" + Math.floor(z / CS); let c = cells.get(k); if (!c) cells.set(k, c = { kind, list: [], nv: 0, ni: 0, indexed: false });
+        c.list.push([geo, x, y, z, s, ry || 0, sy || s]); c.nv += geo.attributes.position.count; c.ni += geo.index ? geo.index.count : geo.attributes.position.count; if (geo.index) c.indexed = true;
+      }
+    },
+    done() {
+      const T = G3.T; let verts = 0;
+      cells.forEach(c => {
+        const pos = new Float32Array(c.nv * 3), nor = new Float32Array(c.nv * 3), col = new Float32Array(c.nv * 3), idx = c.indexed ? new Uint32Array(c.ni) : null; let v0 = 0, i0 = 0;
+        for (const [geo, x, y, z, s, ry, sy] of c.list) {
+          const P = geo.attributes.position.array, Nn = geo.attributes.normal.array, Cc = geo.attributes.color ? geo.attributes.color.array : null, n = geo.attributes.position.count, cs = Math.cos(ry), sn = Math.sin(ry);
+          for (let q = 0; q < n; q++) {
+            const a = q * 3, b = (v0 + q) * 3, px = P[a] * s, py = P[a + 1] * sy, pz = P[a + 2] * s;
+            pos[b] = px * cs + pz * sn + x; pos[b + 1] = py + y; pos[b + 2] = -px * sn + pz * cs + z;
+            nor[b] = Nn[a] * cs + Nn[a + 2] * sn; nor[b + 1] = Nn[a + 1]; nor[b + 2] = -Nn[a] * sn + Nn[a + 2] * cs;
+            if (Cc) { col[b] = Cc[a]; col[b + 1] = Cc[a + 1]; col[b + 2] = Cc[a + 2]; } else col[b] = col[b + 1] = col[b + 2] = 1;
+          }
+          if (idx) { if (geo.index) { const I = geo.index.array; for (let q = 0; q < I.length; q++) idx[i0 + q] = I[q] + v0; i0 += I.length; } else { for (let q = 0; q < n; q++) idx[i0 + q] = v0 + q; i0 += n; } }
+          v0 += n;
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("normal", new T.BufferAttribute(nor, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); if (idx) g.setIndex(new T.BufferAttribute(idx, 1));
+        g.computeBoundingSphere();
+        const m = n3Add(new T.Mesh(g, c.kind === "glow" ? G3.mGlow : G3.mLit)); if (c.kind === "lit") { m.castShadow = true; m.receiveShadow = true; }
+        for (const k of ["position", "normal", "color"]) g.attributes[k].onUpload(function () { this.array = null; });      // once the graphics card has a patch, the copy kept here is not needed
+        verts += c.nv;
+      });
+      return [cells.size, verts];
+    } };
+}
+// Simpler copies of the trees, rocks and towers (a sixth of the detail) for everything that stands back from the road
+function n3Lod() {
+  if (N3.lod) return;
+  const T = G3.T, K = G3.K, M = K.M, L = N3.lod = {};
+  const mk = (parts, h) => ({ lit: { geometry: K.merge(parts.filter(p => !p.glow)) }, glow: parts.some(p => p.glow) ? { geometry: K.merge(parts.filter(p => p.glow)) } : null, h });
+  [0, 1].forEach(v => {
+    const g = ["#2f9a3a", "#3aa845"][v], p = ["#ff9cc4", "#ffb3d1"][v], neon = v ? "#3de0ff" : "#ff3d9a";
+    L["tree" + v] = mk([{ g: new T.CylinderGeometry(4, 5.5, 30, 5, 1, true), c: "#7a5230", c2: "#5a3a20", m: M(0, 15, 0) }, { g: K.blob(25, 0), c: g, c2: "#1d6b28", flat: 1, m: M(0, 45, 0, 0, v) }, { g: K.blob(17, 0), c: "#5cc556", c2: g, flat: 1, m: M(v ? 9 : -9, 62, 3, 0, v * 2 + 1) }], 79);
+    L["blossom" + v] = mk([{ g: new T.CylinderGeometry(3.5, 5.5, 34, 5, 1, true), c: "#6b4634", c2: "#4a2f24", m: M(0, 17, 0) }, { g: K.blob(24, 0), c: p, c2: "#e0709f", flat: 1, m: M(v ? 6 : -6, 50, 0, 0, v) }, { g: K.blob(17, 0), c: "#ffd3e5", c2: p, flat: 1, m: M(v ? -8 : 8, 66, 2, 0, v * 2 + 1) }], 82);
+    L["pine" + v] = mk([{ g: new T.CylinderGeometry(3, 4.5, 20, 5, 1, true), c: "#6b4a2e", c2: "#4a301c", m: M(0, 10, 0) }, { g: new T.ConeGeometry(25, 34, 6, 1, true), c: "#1d6b55", c2: "#12483a", flat: 1, m: M(0, 29, 0, 0, v) }, { g: new T.ConeGeometry(17, 30, 6, 1, true), c: "#ffffff", c2: "#2a8a70", flat: 1, m: M(0, 53, 0, 0, v + 1) }], 70);
+    const tw = [{ g: K.box(48, 84, 40), c: "#3a2f8a", c2: "#1a1344", m: M(0, 42, 0) }, { g: K.box(50, 3, 42), c: neon, glow: 1, m: M(0, 85, 0) }, { g: K.box(30, 10, 24), c: "#2b226a", m: M(0, 91, 0) }];
+    for (let r = 0; r < 3; r++) tw.push({ g: K.box(36, 6, 1.4), c: (r + v) % 3 ? "#ffdc82" : "#9fe8ff", glow: 1, m: M(0, 18 + r * 24, 20.4) }, { g: K.box(1.4, 6, 28), c: "#ffdc82", glow: 1, m: M(24.4, 30 + r * 20, 0) });
+    L["tower" + v] = mk(tw, 112);
+  });
+  L.rock = mk([{ g: K.blob(14, 0), c: "#9a9fae", c2: "#6c7180", flat: 1, m: M(0, 8, 0, 0, 0, 0, 1.3, 0.8, 1) }], 22);
+  L.rocksnow = mk([{ g: K.blob(14, 0), c: "#ffffff", c2: "#8a90a0", flat: 1, m: M(0, 8, 0, 0, 0, 0, 1.3, 0.8, 1) }], 26);
+}
+// Which model a piece of roadside scenery uses, how tall it stands and which way it faces (the same choices as the 3D drawing)
+function n3Deco(sp) {
+  const v = sp.v || 0, side = sp.off < 0 ? 1 : -1;
+  switch (sp.type) {
+    case "tree": return ["tree" + (v > 0.5 ? 1 : 0), 1700 + v * 900, v * 40];
+    case "blossom": return ["blossom" + (v > 0.5 ? 1 : 0), 1800 + v * 800, v * 40];
+    case "pine": return ["pine" + (v > 0.5 ? 1 : 0), 1900 + v * 900, v * 40];
+    case "rock": return [G3.snow ? "rocksnow" : "rock", 420 + v * 380, v * 6];
+    case "flag": return ["flag" + Math.floor(v * 3) % 3, 1500, side > 0 ? 0 : Math.PI];
+    case "lantern": return ["lantern", 900, 0];
+    case "pagoda": return ["pagoda", 4300 + v * 1200, 0];
+    case "lamp": return ["lamp" + (v > 0.5 ? 1 : 0), 2500, side * Math.PI / 2];
+    case "holo": return ["holo" + Math.floor(v * 3) % 3, 2100, side * 0.5];
+    case "tower": return ["tower" + (v > 0.5 ? 1 : 0), 4200 + v * 3000, 0];
+    case "snowman": return ["snowman", 950, side * 0.6];
+    case "barrier": return ["barrier" + (sp.v % 4 === 0 ? 0 : 1), 330, 0];
+  }
+  return null;
+}
+// The road surface as one picture that repeats every six segments: tarmac, kerbs, edge lines and the four lane lines
+function n3RoadTex() {
+  const T = G3.T, RD = WX.road || ["#3b3760", "#34305a"], RM = WX.rumble || ["#ff3d9a", "#ffffff"];
+  const tex = new T.CanvasTexture(G3.K.canvas(512, 256, (c, w, h) => {
+    c.fillStyle = RD[0]; c.fillRect(0, 0, w, h / 2); c.fillStyle = RD[1]; c.fillRect(0, h / 2, w, h / 2);
+    let s = 23; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3600; i++) { c.fillStyle = rnd() < 0.55 ? "rgba(0,0,0," + (0.04 + rnd() * 0.1) + ")" : "rgba(255,255,255," + (0.03 + rnd() * 0.07) + ")"; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.2, 2 + rnd() * 9); }
+    const u = l => (1.13 + l) / 2.26 * w, kw = u(-1) + 1;
+    // a darker line of rubber where the karts run, in each lane
+    for (const l of CFG.LANES) { const g = c.createLinearGradient(u(l - 0.12), 0, u(l + 0.12), 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.5, "rgba(0,0,0,.13)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(u(l - 0.12), 0, u(l + 0.12) - u(l - 0.12), h); }
+    c.fillStyle = RM[0]; c.fillRect(0, 0, kw, h / 2); c.fillRect(w - kw, 0, kw, h / 2);
+    c.fillStyle = RM[1]; c.fillRect(0, h / 2, kw, h / 2); c.fillRect(w - kw, h / 2, kw, h / 2);
+    c.fillStyle = "#f4f4f4"; c.fillRect(kw, 0, 5, h); c.fillRect(w - kw - 5, 0, 5, h);
+    c.fillStyle = "#e8e8ee"; for (const l of [-0.6, -0.2, 0.2, 0.6]) c.fillRect(u(l - 0.02), 0, u(l + 0.02) - u(l - 0.02), h / 2);
+  }));
+  tex.wrapS = T.ClampToEdgeWrapping; tex.wrapT = T.RepeatWrapping; tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(8, G3.r.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+/* ---------- build the world for the circuit in use (once per circuit and weather) ---------- */
+function n3Build() {
+  const key = N3.ver + "|" + WX.name + "|" + (G3.snow ? 1 : 0);
+  if (N3.key === key && N3.world) return;
+  N3.key = key; n3Clear(); n3Lod();
+  const T = G3.T, g = N3.geo, N = g.n, SL = CFG.SEG_LEN, RW = CFG.ROAD_W, night = !!WX.stars, snow = WX.fall === "snow";
+  const W3 = N3.world = { group: new T.Group(), geos: [], tex: [], logos: [] }; G3.scene.add(W3.group);
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const p1 = {}, p2 = {}, p3 = {}, p4 = {}, at = (i, lat, o) => n3At(i * SL, lat, o);
+  // where the lap is, for quick "how far is the road from here" questions
+  N3.hash = new Map();
+  for (let i = 0; i < N; i++) { const k = Math.floor(g.x[i] / 11000) * 4096 + Math.floor(g.z[i] / 11000); let a = N3.hash.get(k); if (!a) N3.hash.set(k, a = []); a.push(i); }
+  N3.rim = 9000 + 4200 * (TRK.hills == null ? 0.6 : TRK.hills);
+  if (!N3.mGround) {
+    N3.mGround = new T.MeshLambertMaterial({ vertexColors: true, map: G3.ground.m.material.map });
+    N3.mRoad = new T.MeshPhongMaterial({ color: "#ffffff" });
+    N3.mWall = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+    N3.mWater = new T.MeshPhongMaterial({ color: "#3a8fd0", transparent: true, opacity: 0.86, shininess: 90, specular: "#8899aa" });
+  }
+
+  // ----- the land -----
+  const b = N3.box, cell = 2000, MG = 90000, x0 = Math.floor((b.x0 - MG) / cell) * cell, z0 = Math.floor((b.z0 - MG) / cell) * cell, nx = Math.ceil((b.x1 + MG - x0) / cell) + 1, nz = Math.ceil((b.z1 + MG - z0) / cell) + 1;
+  const hgt = new Float32Array(nx * nz), pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  const g0 = g3C(WX.grass[0]), g1 = g3C(WX.grass[1]), rock = g3C(WX.near[0]), rock2 = g3C(WX.near[1]), peak = g3C(snow ? "#ffffff" : WX.far[1]), shore = g3C(night ? "#2a2550" : snow ? "#eef4fb" : "#d8c98f"), verge = mix(g1, g3C("#ffffff"), night ? 0.04 : 0.1);
+  for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+    const k = iz * nx + ix, x = x0 + ix * cell, z = z0 + iz * cell, y = n3Ground(x, z), w = N3.nw;
+    hgt[k] = y; pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uv[k * 2] = x / 2400; uv[k * 2 + 1] = z / 2400;
+    let c = mix(g0, g1, 0.5 + 0.5 * Math.sin(x / 2600 + Math.sin(z / 3100) * 1.7) * Math.cos(z / 2200 + Math.sin(x / 2900)));
+    c = mix(c, rock, sm((y - 1900) / 3600) * 0.85); c = mix(c, rock2, sm((y - 5200) / 3500)); c = mix(c, peak, sm((y - 9800) / 4200));
+    c = mix(c, shore, sm(1 - (y - N3_WATER) / 170) * (1 - w)); c = mix(c, verge, sm(w * 1.6));
+    col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+  }
+  let q = 0;
+  for (let iz = 0; iz < nz - 1; iz++) for (let ix = 0; ix < nx - 1; ix++) { const a = iz * nx + ix; idx[q++] = a; idx[q++] = a + nx; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = a + nx; idx[q++] = a + nx + 1; }
+  N3.grid = { x0, z0, cell, nx, nz, h: hgt };
+  const land = new T.BufferGeometry();
+  land.setAttribute("position", new T.BufferAttribute(pos, 3)); land.setAttribute("color", new T.BufferAttribute(col, 3)); land.setAttribute("uv", new T.BufferAttribute(uv, 2)); land.setIndex(new T.BufferAttribute(idx, 1)); land.computeVertexNormals();
+  n3Add(new T.Mesh(land, N3.mGround)).receiveShadow = true;
+  // ponds and lakes: one sheet of water that shows wherever the land dips below it
+  const wc = new T.Color(WX.sky[1]).lerp(new T.Color(night ? "#1a1470" : snow ? "#cfe8f7" : "#1d6fb0"), night ? 0.5 : 0.55); N3.mWater.color.copy(wc); N3.mWater.opacity = snow ? 0.94 : 0.86;
+  const water = n3Add(new T.Mesh(new T.PlaneGeometry((nx - 1) * cell, (nz - 1) * cell).rotateX(-Math.PI / 2), N3.mWater)); water.position.set(x0 + (nx - 1) * cell / 2, N3_WATER, z0 + (nz - 1) * cell / 2); water.receiveShadow = true;
+
+  // ----- the road: one ribbon right round the lap, with a strip of verge each side that dips into the land -----
+  const rp = new Float32Array((N + 1) * 6), ru = new Float32Array((N + 1) * 4), ri = new Uint32Array(N * 6), sk = n3Batch();
+  for (let i = 0; i <= N; i++) {
+    at(i, -1.13 * RW, p1); at(i, 1.13 * RW, p2);
+    rp.set([p1.x, p1.y, p1.z, p2.x, p2.y, p2.z], i * 6); ru.set([0, i / 6, 1, i / 6], i * 4);
+    if (i < N) { const a = i * 2; ri.set([a, a + 1, a + 3, a, a + 3, a + 2], i * 6); }
+    if (i < N) for (const sd of [-1, 1]) {
+      at(i, sd * 1.13 * RW, p1); at(i, sd * 1.36 * RW, p2); at(i + 1, sd * 1.36 * RW, p3); at(i + 1, sd * 1.13 * RW, p4);
+      const A = [p1.x, p1.y, p1.z], B = [p2.x, p2.y - 90, p2.z], C = [p3.x, p3.y - 90, p3.z], D = [p4.x, p4.y, p4.z];
+      if (sd > 0) sk.quad(A, B, C, D, verge); else sk.quad(B, A, D, C, verge);
+    }
+  }
+  const road = new T.BufferGeometry();
+  road.setAttribute("position", new T.BufferAttribute(rp, 3)); road.setAttribute("uv", new T.BufferAttribute(ru, 2)); road.setIndex(new T.BufferAttribute(ri, 1)); road.computeVertexNormals();
+  const rt = n3RoadTex(); W3.tex.push(rt); N3.mRoad.map = rt; N3.mRoad.shininess = WX.rain ? 70 : 16; N3.mRoad.specular.set(WX.rain ? "#777777" : night ? "#33305a" : "#2a2a2a"); N3.mRoad.needsUpdate = true;
+  n3Add(new T.Mesh(road, N3.mRoad)).receiveShadow = true;
+  sk.mesh(N3.mGround).receiveShadow = true;
+
+  // ----- paint on the road, walls, the grandstand and the scenery, segment by segment -----
+  const mk = n3Batch(), wl = n3Batch(), bag = n3Bag(), white = g3C("#ffffff"), navy = g3C("#12083a"), black = g3C("#111111"), yel = g3C("#fff36b"), orange = g3C("#b8620c");
+  const flat = (i, a, b2, k, lift, t0, t1) => { t0 = t0 || 0; t1 = t1 == null ? 1 : t1; at(i + t0, a, p1); at(i + t0, b2, p2); at(i + t1, b2, p3); at(i + t1, a, p4); mk.quad([p1.x, p1.y + lift, p1.z], [p2.x, p2.y + lift, p2.z], [p3.x, p3.y + lift, p3.z], [p4.x, p4.y + lift, p4.z], k); };
+  const up = (i, lat, lo, hi, k, lat2) => { at(i, lat, p1); at(i + 1, lat, p2); at(i + 1, lat2 == null ? lat : lat2, p3); at(i, lat2 == null ? lat : lat2, p4); wl.quad([p1.x, p1.y + lo, p1.z], [p2.x, p2.y + lo, p2.z], [p3.x, p3.y + hi, p3.z], [p4.x, p4.y + hi, p4.z], k); };
+  const cr = N3.crowd = { n: 0, x: [], y: [], z: [], h: [] };
+  for (let i = 0; i < N; i++) {
+    const seg = segs[i];
+    if (seg.line) { flat(i, -RW, RW, white, 7); for (let j = seg.line - 1; j < 14; j += 2) { const c = -1 + (2 * j + 1) / 14; flat(i, (c - 1 / 14) * RW, (c + 1 / 14) * RW, black, 10); } }
+    if (seg.pad != null) {
+      flat(i, (seg.pad - 0.17) * RW, (seg.pad + 0.17) * RW, orange, 7);
+      const t = (seg.padN % 3) / 3, o1 = 0.9 * (1 - t), o2 = 0.9 * (1 - t - 1 / 3), i1 = Math.max(0, o1 - 0.42), i2 = Math.max(0, o2 - 0.42), h = 0.17 * RW, c = seg.pad * RW;
+      for (const sd of [-1, 1]) { at(i, c + sd * o1 * h, p1); at(i, c + sd * i1 * h, p2); at(i + 1, c + sd * i2 * h, p3); at(i + 1, c + sd * o2 * h, p4); const A = [p1.x, p1.y + 12, p1.z], B = [p2.x, p2.y + 12, p2.z], C = [p3.x, p3.y + 12, p3.z], D = [p4.x, p4.y + 12, p4.z]; if (sd < 0) mk.quad(A, B, C, D, yel); else mk.quad(B, A, D, C, yel); }
+    }
+    if (seg.puddle != null) { flat(i, (seg.puddle - 0.17) * RW, (seg.puddle + 0.17) * RW, g3C("#7fb6e6"), 7); flat(i, (seg.puddle - 0.09) * RW, (seg.puddle + 0.01) * RW, g3C("#c9e4fa"), 10, 0.15, 0.85); }
+    if (seg.wall) {
+      const wx = seg.wall * 1.24 * RW;
+      up(i, wx, -80, WALL_H * 0.94, white); up(i, wx, WALL_H * 0.94, WALL_H, navy);
+      const img = seg.logo != null ? LOGOS[seg.logo] : null;
+      if (img && img.complete && img.naturalWidth && i + WALL_PANEL < N) {
+        const n = WALL_PANEL + 1, lp = new Float32Array(n * 6), lu = new Float32Array(n * 4), li = [], ar = img.naturalWidth / img.naturalHeight;
+        const hF = Math.min(0.84, 0.84 * (WALL_PANEL * SL) / WALL_H / ar), lF = hF * WALL_H * ar / (WALL_PANEL * SL), t0 = (1 - lF) / 2, flip = wx > 0;      // the same size rule as the other drawings
+        for (let k = 0; k <= WALL_PANEL; k++) {
+          at(i + (t0 + lF * k / WALL_PANEL) * WALL_PANEL, wx + (wx > 0 ? -1 : 1) * 16, p1);
+          lp.set([p1.x, p1.y + WALL_H * (0.47 - hF / 2), p1.z, p1.x, p1.y + WALL_H * (0.47 + hF / 2), p1.z], k * 6);
+          const uu = flip ? 1 - k / WALL_PANEL : k / WALL_PANEL; lu.set([uu, 0, uu, 1], k * 4);
+          if (k < WALL_PANEL) li.push(k * 2, k * 2 + 1, k * 2 + 3, k * 2, k * 2 + 3, k * 2 + 2);
+        }
+        const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.BufferAttribute(lp, 3)); lg.setAttribute("uv", new T.BufferAttribute(lu, 2)); lg.setIndex(li);
+        n3Add(new T.Mesh(lg, G3.logoMat[seg.logo]));
+      } else if (img && !img.complete) img.addEventListener("load", () => { N3.key = ""; }, { once: true });
+    }
+    if (seg.stand) {
+      for (let r = STAND_ROWS; r >= 0; r--) {
+        const wx = -(1.5 + r * 0.13) * RW, back = r === STAND_ROWS, top = back ? STAND_ROWS * STAND_STEP + 800 : (r + 1) * STAND_STEP, low = back ? -80 : r * STAND_STEP;
+        up(i, wx, low, top, g3C(back ? "#1d2148" : r % 2 ? "#7d83ad" : "#989ec6"));
+        if (!back) up(i, wx, top, top, g3C(r % 2 ? "#9096bd" : "#aab0d4"), -(1.5 + (r + 1) * 0.13) * RW);
+        else up(i, wx + 8, top * 0.97, top, g3C("#ffd23d"));
+        if (back) continue;
+        for (let k = 0; k < 2; k++) {
+          const h = seg.idx * 31 + r * 17 + k * 7 + (seg.idx * (r + 2) * (k + 3)) % 11; if (h % 11 === 0 || cr.n >= 900) continue;
+          at(i + (k + 0.5) / 2, wx - 0.065 * RW, p1); cr.x.push(p1.x); cr.y.push(p1.y + top); cr.z.push(p1.z); cr.h.push(h); cr.n++;
+        }
+      }
+    }
+    for (const sp of seg.sprites) {
+      if (sp.type === "arch") { at(i, 0, p1); G3.arch.position.set(p1.x, p1.y, p1.z); G3.arch.rotation.y = -p1.psi; continue; }
+      if (sp.type === "bridge") { at(i, 0, p1); bag.put("bridge", p1.x, p1.y, p1.z, RW * 2.9 / 236, -p1.psi, 4100 / 124); continue; }
+      if (sp.type === "ramp") { at(i, sp.lane * RW, p1); bag.put("ramp", p1.x, p1.y, p1.z, RW * 0.36 / 44, -p1.psi); continue; }
+      const dd = n3Deco(sp); if (!dd || !G3.deco[dd[0]]) continue;
+      at(i, sp.off * RW, p1);
+      if (Math.abs(sp.off) > 2.2) { const d = n3Near(p1.x, p1.z); if (d < Math.abs(sp.off) * RW - 900) continue; }   // it would stand on (or beside) another part of the lap
+      const y = sp.type === "barrier" ? p1.y - 20 : n3GridY(p1.x, p1.z); if (y < N3_WATER + 40) continue;
+      bag.put(dd[0], p1.x, y - 15, p1.z, dd[1] / G3.deco[dd[0]].h, dd[2] - p1.psi, 0, Math.abs(sp.off) > 2.6);
+    }
+  }
+  mk.mesh(G3.marks.m.material);
+  const walls = wl.mesh(N3.mWall); walls.castShadow = true; walls.receiveShadow = true;
+  // ----- woods, rocks and (at night) a city, scattered over the land away from the road -----
+  let seed = ((TRK.seed || Math.floor(Math.random() * 1e6)) % 2147483000) + 77; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tall = TH.tall, hasRock = TH.scenery.some(s => s[0] === "rock"), many = N3.DENSE || (tall === "tower" ? 900 : 1500); let planted = 0;
+  for (let k = 0; k < many * 3 && planted < many; k++) {
+    const x = b.x0 - 26000 + rnd() * (b.x1 - b.x0 + 52000), z = b.z0 - 26000 + rnd() * (b.z1 - b.z0 + 52000), v = rnd(), pick = rnd();
+    if (Math.sin(x / 7100 + 1) * Math.cos(z / 6300) + 0.6 * Math.sin((x + z) / 9100) + 0.35 * Math.sin(x / 2100 - z / 2600) < -0.15) continue;       // woods in clumps, with open ground between
+    if (n3Near(x, z) < 3.1 * RW) continue;
+    const y = n3GridY(x, z); if (y < N3_WATER + 70 || y > 6500) continue;
+    const sp = pick < 0.1 && hasRock ? { type: "rock", v, off: 1 } : pick < 0.115 && TH.far ? { type: TH.far, v, off: 1 } : { type: tall, v, off: k % 2 ? 1 : -1 }, dd = n3Deco(sp); if (!dd || !G3.deco[dd[0]]) continue;
+    bag.put(dd[0], x, y - 20, z, dd[1] * (sp.type === "rock" ? 1 + rnd() * 2.2 : 0.85 + rnd() * 0.75) / G3.deco[dd[0]].h, rnd() * 6.283, 0, true); planted++;
+  }
+  const st = bag.done();
+  N3.stats = { land: nx * nz, cells: st[0], sceneryVerts: st[1], planted, quads: mk.n + wl.n + sk.n, crowd: cr.n };
+  // the crowd: placed once (the ones who cheer are moved each frame)
+  const M = new T.Matrix4(), CC = new T.Color();
+  for (let i = 0; i < cr.n; i++) { M.makeTranslation(cr.x[i], cr.y[i], cr.z[i]); G3.crowdShirt.setMatrixAt(i, M); G3.crowdHead.setMatrixAt(i, M); G3.crowdShirt.setColorAt(i, CC.set(SHIRTS[cr.h[i] % SHIRTS.length])); G3.crowdHead.setColorAt(i, CC.set(SKINS[cr.h[i] % SKINS.length])); }
+  G3.crowdShirt.count = G3.crowdHead.count = cr.n;
+  [G3.crowdShirt, G3.crowdHead].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  // the pieces the other 3D drawing rebuilds every frame are not used here
+  [G3.ground.m, G3.marks.m, G3.walls.m].forEach(m => m.visible = false); G3.logoPool.forEach(m => m.visible = false); G3.oil.forEach(m => m.visible = false);
+  Object.values(G3.deco).forEach(d => { d.lit.count = 0; if (d.glow) d.glow.count = 0; });
+  G3.arch.visible = true;
+}
+
+/* ---------- the karts: a bigger helmet (it reads better on a small screen) and a race number on the back ---------- */
+function n3Karts() {
+  if (N3.kartsDone) return; N3.kartsDone = true; N3.vp = new G3.T.Matrix4(); N3.M = new G3.T.Matrix4();
+  const T = G3.T, K = G3.K, M = K.M, helm = new T.SphereGeometry(186, 22, 16), plate = new T.PlaneGeometry(250, 106);
+  const trim = K.merge([{ g: new T.SphereGeometry(191, 18, 8, Math.PI * 0.5 - 1.2, 2.4, 1.1, 0.8), c: "#101630", m: M(0, 0, 0, 0, Math.PI) }, { g: new T.TorusGeometry(187, 18, 6, 24), c: "#ffffff", m: M(0, 0, 0, 0, Math.PI / 2) }]);
+  G3.karts.forEach((k, i) => {
+    const grp = k.n3 = new T.Group(); grp.visible = false; k.body.add(grp);
+    const h = new T.Mesh(helm, k.mPaint), t = new T.Mesh(trim, k.body.children[1].material); h.position.set(0, 700, 120); t.position.set(0, 700, 120);
+    const num = i >= 9 ? 1 : i + 2;
+    const tex = new T.CanvasTexture(K.canvas(128, 64, (c, w, hh) => { c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, hh); c.strokeStyle = "#15151a"; c.lineWidth = 5; c.strokeRect(2.5, 2.5, w - 5, hh - 5); c.fillStyle = "#15151a"; c.font = "900 54px Trebuchet MS, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(num), w / 2, hh / 2 + 3); }));
+    tex.encoding = T.sRGBEncoding;
+    const p = new T.Mesh(plate, new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: i === 10, opacity: i === 10 ? 0.42 : 1 })); p.position.set(0, 250, 588);
+    grp.add(h, t, p);
+    k.body.traverse(m => { if (m.isMesh && m !== k.brake && !k.flames.includes(m) && m !== p) m.castShadow = true; });
+  });
+}
+// Is the new drawing wanted and allowed? (allowed = developer mode + "See beta releases" in the app)
+function n3Allowed() { try { return !!(HOST && HOST.GP_BETA && HOST.GP_BETA()); } catch (e) { return false; } }
+function n3Set() {
+  N3.on = G3.on && n3Allowed() && SAVE.n3 === 1; N3.wx = null;
+  if (N3.on) { n3Karts(); G3.r.shadowMap.enabled = true; G3.r.shadowMap.type = G3.T.PCFSoftShadowMap; return; }
+  N3.live = false; N3.kx = null; if (N3.shot) { N3.shot = false; $("rocketBtn").style.visibility = ""; }
+  if (!G3.ok || !N3.kartsDone) return;
+  // hand everything back to the other 3D drawing exactly as it expects it
+  n3Clear(); N3.key = ""; [G3.ground.m, G3.marks.m, G3.walls.m].forEach(m => m.visible = true); G3.sun.castShadow = false;
+  G3.cam.matrix.identity(); G3.cam.matrixWorldNeedsUpdate = true; G3.arch.rotation.y = 0; G3.oil.forEach(m => m.rotation.y = 0);
+  G3.karts.forEach(k => { k.n3.visible = false; k.g.rotation.set(0, 0, 0, "XYZ"); k.shadow.visible = true; });
+}
+function n3Paint() {
+  const row = $("betaRow"); if (!row) return;
+  row.style.display = n3Allowed() ? "flex" : "none";
+  $("betaBtn").textContent = "★ NEW 3D (BETA): " + (SAVE.n3 === 1 ? (N3.on ? "ON" : "NOT AVAILABLE") : "OFF"); $("betaBtn").classList.toggle("on", N3.on);
+}
+// Light, haze and shadows for the weather in use
+function n3Look() {
+  if (N3.wx === WX && N3.lq === G3.q) return; N3.wx = WX; N3.lq = G3.q;
+  const night = !!WX.stars, wet = !!WX.rain, snow = WX.fall === "snow", dawn = WX.dark > 0.12 && !wet;
+  // where the sun (or moon) stands: low for the dawn and the snow, so the trees throw long shadows across the road
+  const d = night ? [0.35, 0.8, 0.45] : dawn ? [-0.6, 0.36, -0.72] : snow ? [-0.55, 0.48, 0.6] : wet ? [0.2, 1, 0.3] : WX.fall ? [0.5, 0.6, 0.62] : [-0.52, 0.58, 0.55], l = Math.hypot(d[0], d[1], d[2]);
+  N3.sun = [d[0] / l, d[1] / l, d[2] / l];
+  G3.sun.intensity = (night ? 0.55 : wet ? 0.7 : dawn ? 1.0 : 1.15) * 1.18; G3.hemi.intensity = (night ? 0.95 : wet ? 0.85 : 0.8) * 0.86;
+  const f = G3.scene.fog; f.near = wet ? 12000 : night ? 20000 : 28000; f.far = wet ? 210000 : night ? 300000 : 390000;
+  N3.fogCss = "#" + f.color.getHexString();
+  N3.shadows = G3.q >= 1 && !wet; G3.sun.castShadow = N3.shadows;
+  const sh = G3.sun.shadow, size = G3.q >= 2 ? 2048 : 1024, S = N3.SH = 13000, c = sh.camera;
+  if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
+  c.left = -S; c.right = S; c.top = S; c.bottom = -S; c.near = 1000; c.far = 80000; c.updateProjectionMatrix(); sh.bias = -0.0004; sh.normalBias = 30;
+}
+// The sun follows the kart, so its shadows are always drawn where you are looking
+function n3Light() {
+  const d = N3.sun, o = N3.t1, sun = G3.sun, tex = 2 * N3.SH / sun.shadow.mapSize.x;
+  n3At(G.pos + HIT_Z + 7000, 0, o);
+  // the shadow box moves a whole number of its own squares at a time, so shadow edges do not crawl
+  const rl = Math.hypot(d[2], d[0]), rx = d[2] / rl, rz = -d[0] / rl, ux = d[1] * rz, uy = d[2] * rx - d[0] * rz, uz = -d[1] * rx;
+  const a = o.x * rx + o.z * rz, b = o.x * ux + o.y * uy + o.z * uz, da = Math.round(a / tex) * tex - a, db = Math.round(b / tex) * tex - b;
+  const cx = o.x + rx * da + ux * db, cy = o.y + uy * db, cz = o.z + rz * da + uz * db;
+  sun.target.position.set(cx, cy, cz); sun.position.set(cx + d[0] * 40000, cy + d[1] * 40000, cz + d[2] * 40000); sun.target.updateMatrixWorld();
+}
+// The camera. On a straight it sees exactly what the other drawings see (same height, same distance behind the kart, same horizon),
+// so the answer signs fill the screen as they always have; on a bend it looks round the bend, towards where the signs are.
+// It never tilts, so the horizon stays where the sky picture expects it.
+function n3Camera(shx, shy) {
+  const cam = G3.cam, RW = CFG.ROAD_W, A = H / W, Hc = CFG.CAM_H * A, a = N3.t1, b = N3.t2;
+  n3At(G.pos, G.px * RW, a); n3At(G.pos + N3.LOOK, G.px * RW * 0.5, b);
+  let ex = a.x, ez = a.z, ey = roadY(G.pos + HIT_Z) + Hc, yaw = Math.atan2(b.x - ex, -(b.z - ez));
+  if (G.state === "grid" && G.t < 0) {
+    // the opening shot: from low beside the grid, looking back along it, the camera flies back down the line of karts and swings round behind yours
+    const u = Math.max(0, Math.min(1, 1 + G.t / N3.SWEEP)), e = u * u * (3 - 2 * u), v = Math.max(0, Math.min(1, (u - 0.25) / 0.75)), ev = v * v * (3 - 2 * v);
+    n3At(G.pos + (1 - e) * 13000, G.px * RW * e + (1 - e) * 1.18 * RW, a);
+    ex = a.x; ez = a.z; ey = a.y + 780 + (ey - a.y - 780) * e; yaw -= (Math.PI - 0.5) * (1 - ev);
+  }
+  N3.yaw = yaw;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  cam.matrix.set(cy, 0, -sy, ex, 0, 1, 0, ey, sy, 0, cy, ez, 0, 0, 0, 1);
+  cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrix).invert(); cam.matrixWorldNeedsUpdate = false;
+  const d = DEPTH * CAMZ, n = 150, f = 460000, e = cam.projectionMatrix.elements, oy = 1 - 2 * HY / H;
+  e[0] = d; e[1] = 0; e[2] = 0; e[3] = 0; e[4] = 0; e[5] = d * W / H; e[6] = 0; e[7] = 0;
+  e[8] = -shx * 2 / W; e[9] = -oy + shy * 2 / H; e[10] = -(f + n) / (f - n); e[11] = -1; e[12] = 0; e[13] = 0; e[14] = -2 * f * n / (f - n); e[15] = 0;
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  N3.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  // where the sun is on the screen (for its glow in the sky picture)
+  const E = N3.vp.elements, sd = N3.sun, cw = E[3] * sd[0] + E[7] * sd[1] + E[11] * sd[2];
+  if (cw > 0.02) { N3.sunX = ((E[0] * sd[0] + E[4] * sd[1] + E[8] * sd[2]) / cw + 1) * W / 2; N3.sunY = (1 - (E[1] * sd[0] + E[5] * sd[1] + E[9] * sd[2]) / cw) * H / 2; } else N3.sunX = -99999;
+}
+// project() for this drawing: the same question ("where on the screen is the point wx across the road, wy high, dz ahead of the camera?"),
+// answered with the real camera, so everything the game draws on the top canvas (answer signs first of all) sits on the 3D road.
+function n3Project(wx, wy, dz) {
+  const o = n3At(G.pos + dz, wx, N3.t4), y = o.y + (wy - o.y) * (H / W), e = N3.vp.elements;
+  const cw = e[3] * o.x + e[7] * y + e[11] * o.z + e[15];
+  if (cw < 1) return { x: -99999, y: -99999, u: 0.0001 };
+  return { x: ((e[0] * o.x + e[4] * y + e[8] * o.z + e[12]) / cw + 1) * W / 2, y: (1 - (e[1] * o.x + e[5] * y + e[9] * o.z + e[13]) / cw) * H / 2, u: DEPTH * CAMZ * W / 2 / cw };
+}
+
+/* ---------- one frame ---------- */
+function n3Draw(dt, playing, grid, sh) {
+  const SL = CFG.SEG_LEN, RW = CFG.ROAD_W, T = G3.T, o = N3.t3;
+  g3Size(); g3Weather(); n3Look(); n3Build();
+  const racing = playing && !grid && G.state !== "end";
+  CAMZ += ((racing && (G.boost || G.turboT > 0) ? 0.9 : 1) - CAMZ) * Math.min(1, dt * 4); ROLL = 0;
+  n3Camera((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  // the sky on the back canvas, turning with the camera
+  const front = ctx; ctx = bgCtx; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  let turn = N3.yaw - (N3.yaw0 == null ? N3.yaw : N3.yaw0); turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI)); N3.yawSum = (N3.yawSum || 0) + turn; N3.yaw0 = N3.yaw;   // (counted on from frame to frame, so the sky never jumps when the heading passes right round)
+  G.bgX = N3.yawSum * DEPTH * W / 2;
+  drawBackground();
+  ctx.fillStyle = N3.fogCss; ctx.fillRect(0, HY, W, H - HY);
+  ctx = front;
+  // ----- karts -----
+  const put = (k, s, lat, opt) => {
+    g3Kart(k, opt); n3At(s, lat, N3.t3);
+    const p = N3.t3, slope = Math.atan((roadY(s + 350) - roadY(s - 350)) / 700);
+    k.g.position.set(p.x, p.y, p.z); k.g.rotation.set(slope, -p.psi - (opt.turn || 0) + (opt.spin > 0 ? opt.spin * 13 : 0), 0, "YXZ");
+    k.shadow.visible = !N3.shadows; k.n3.visible = true;
+  };
+  G3.karts.forEach(k => k.g.visible = false); G3.tags = [];
+  if (playing) for (const r of (G.ghostKart ? G.rivals.concat(G.ghostKart) : G.rivals)) {
+    const ez = effZ(r), dz = ez - G.pos, k = r.ghost ? G3.karts[10] : G3.karts[r.id % 9]; if (!k) continue;
+    const wx = (r.x + 0.04 * Math.sin(G.time * 0.9 + r.ph)) * RW;
+    put(k, ez, wx, { colour: r.colour, belt: r.belt == null ? 10 : r.belt, steer: Math.max(-1, Math.min(1, curveAt(ez) / 4)), spin: r.spin, boost: r.boosting, shield: r.shieldT, ph: r.ph || 0, hop: r.hop || 0 });
+    if (!r.ghost && dz > 300 && dz < 34000) G3.tags.push({ r, wx, ez, dz });
+  }
+  const me = G3.karts[9], racingNow = G.state !== "start" && G.state !== "end" && G.state !== "grid";
+  G3.turn = (G3.turn || 0) + ((racingNow && G.spin <= 0 ? Math.max(-1, Math.min(1, G.pvx / CFG.STEER)) * 0.2 : 0) - (G3.turn || 0)) * Math.min(1, dt * 9);
+  put(me, G.pos + HIT_Z, G.px * RW, { colour: myKart.body, belt: G.myBelt == null ? 10 : G.myBelt, turn: G3.turn, steer: G.pvx / CFG.STEER, spin: G.spin, boost: racingNow && (G.turboT > 0 || G.boost),
+                                      brake: racingNow && (keys.brake || gpad.brake), shield: G.shieldT, ph: 0, hop: G.hop || 0, pitch: G.hopPitch || 0 });
+  N3.kx = n3Project(G.px * RW, roadY(kartZ()), HIT_Z).x;
+  // ----- oil slicks -----
+  let on = 0;
+  if (playing) for (const h of G.hazards) {
+    const dz = relTo(h.z, kartZ()) + HIT_Z; if (dz < -20000 || dz > 110000 || on >= G3.oil.length) continue;
+    const m = G3.oil[on++], hop = h.age < DROP_TIME ? Math.sin(Math.PI * h.age / DROP_TIME) * 260 : 0;
+    n3At(G.pos + dz, h.x * RW, o); m.visible = true; m.position.set(o.x, o.y + 10 + hop, o.z); m.rotation.y = -o.psi; m.scale.set(620, 1, 760);
+  }
+  for (let i = on; i < G3.oil.length; i++) G3.oil[i].visible = false;
+  // ----- the crowd cheers when you are near the grandstand -----
+  const cr = N3.crowd;
+  if (cr && cr.n && Math.hypot(cr.x[0] - G3.cam.matrix.elements[12], cr.z[0] - G3.cam.matrix.elements[14]) < 60000) {
+    for (let i = 0; i < cr.n; i++) { const h = cr.h[i]; if (h % 3) continue; N3.M.makeTranslation(cr.x[i], cr.y[i] + Math.abs(Math.sin(G.time * 7 + h)) * 70, cr.z[i]); G3.crowdShirt.setMatrixAt(i, N3.M); G3.crowdHead.setMatrixAt(i, N3.M); }
+    G3.crowdShirt.instanceMatrix.needsUpdate = G3.crowdHead.instanceMatrix.needsUpdate = true;
+  }
+  n3Light();
+  G3.r.render(G3.scene, G3.cam);
+  if (dt && playing) g3Pace(dt);
+  // ----- top canvas: signs, flying foot guards, sparks, weather and the HUD (all the game's own drawing) -----
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (playing) { g3Shots(); g3Orbits(); }
+  drawMarks();
+  if (!grid) drawSpeedLines(dt);
+  if (playing) g3Tags();
+  const shot = grid && G.t < 0;              // the opening shot: nothing over the picture but the weather
+  if (shot !== N3.shot) { N3.shot = shot; $("rocketBtn").style.visibility = shot ? "hidden" : ""; }
+  if (!shot) drawParticles();
+  drawWeather();
+  if (playing && !shot) { drawRaceHud(); if (G.mode !== "tt") drawItemBox(); drawLights(); drawWideHud(); }
+}
+
 let lastT = 0;
 function frame(now) {
   let dt = Math.min(0.05, (now - lastT) / 1000 || 0);
@@ -4939,7 +5492,8 @@ function frame(now) {
   CAMY = roadY(G.pos + HIT_Z) + CFG.CAM_H;   // the camera rides over the hills with the kart
   const sh = playing && G.shake > 0 ? G.shake * 40 : 0;   // shake the picture briefly after a collision
   ctx.setTransform(DPR, 0, 0, DPR, (Math.random() - 0.5) * sh * DPR, (Math.random() - 0.5) * sh * DPR);
-  if (G3.on) g3Draw(dt, playing, grid, sh);
+  if (N3.live) n3Draw(dt, playing, grid, sh);
+  else if (G3.on) g3Draw(dt, playing, grid, sh);
   else {
     drawBackground();
     drawRoad();
@@ -4971,6 +5525,7 @@ resize();
 g3Set();
 previewTrack();
 renderMenu();
+n3Paint();
 requestAnimationFrame(frame);
 <\/script>
 </body>
@@ -15612,7 +16167,7 @@ function devBoxes(id){
 function devBarHTML(){const n=devCount();
   return `<div class="devBar" id="devBar"><b>Developer mode</b> · <span id="devN">${n} change${n===1?'':'s'}</span><br>Edit Pronounced / MP3, then press play to hear it.
     <div class="row"><button data-dev="review" class="devRev">🎧 Review audio (${arevList().filter(f=>!AREV.r[f.file]).length} to check)</button><button data-dev="copy">Copy changes</button><button data-dev="export">Export spreadsheet</button><button data-dev="undo">Undo all</button></div></div>`}
-function devSwHTML(){return `<label class="devSw">Developer mode<input type="checkbox" id="devSw" ${DEV.on?'checked':''}></label><label class="devSw">Grading Simulator (beta)<input type="checkbox" id="gsSw" ${GS.on?'checked':''}></label>`}
+function devSwHTML(){return `<label class="devSw">Developer mode<input type="checkbox" id="devSw" ${DEV.on?'checked':''}></label><label class="devSw">Grading Simulator (beta)<input type="checkbox" id="gsSw" ${GS.on?'checked':''}></label><label class="devSw">See beta releases<input type="checkbox" id="betaSw" ${BETA.on?'checked':''}></label>`}
 function devSet(on){DEV.on=on;devSave();if(!on){sgStop();$('#devSwBox')&&setTimeout(()=>{const b=$('#devSwBox');if(b&&!DEV.on)b.innerHTML=''},400)}
   if(!$('#study').classList.contains('hide'))renderStudy();}
 $('#sgRevChk').onchange=e=>{DEV.rev=e.target.checked;try{localStorage.setItem('tkdDevRev',DEV.rev?'1':'0')}catch(_){}sgStop();renderStudy()};
@@ -15849,6 +16404,9 @@ $('#gpGo').onclick=()=>{
    its own frame. Its terminology questions (GS_MAKE) and the Korean techniques called in line work (GS_TERMS)
    come from the central syllabus for the grade being taken, whatever topics are ticked on the main menu. */
 const GS={on:false};try{GS.on=localStorage.getItem('tkdGs')==='1'}catch(e){}
+// Beta releases (developer mode only): unfinished new versions of a game, offered beside the normal one. So far: Grand Prix NEW 3D.
+const BETA={on:false};try{BETA.on=localStorage.getItem('tkdBeta')==='1'}catch(e){}
+window.GP_BETA=()=>DEV.on&&BETA.on;
 const gsKey=g=>GRADES[g].name.toLowerCase().replace(/\s+/g,'-');          // "9th Kup" -> "9th-kup"
 const gsIx=key=>GRADES.findIndex((G,i)=>gsKey(i)===key);
 const gsAll=fn=>[...T.filter(t=>fn(t.g)).map(t=>({...t,k:'term'})),...P.filter(p=>fn(p.g)).map(p=>({...p,k:'pat'})),
@@ -17790,8 +18348,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.111';
+const APP_VERSION='3.112';
 const VERSION_NOTES=[
+['3.112','Grand Prix: a first look at a NEW 3D version, for testing only. It is hidden: switch on developer mode, tick “See beta releases”, then press “NEW 3D (BETA)” on the Grand Prix menu. The normal game is unchanged.'],
 ['3.111','Grading Simulator (still hidden): the button that tells you what to say now fits on the screen (it wraps onto two lines), and the step sparring pictures load before they are needed, so the “Image pending” card no longer flashes up. The question section is spoken in one voice again.'],
 ['3.110','Grading Simulator (still hidden): when it is you, the examiner says “Your turn.” and you say your own lines out loud, then tap. The game no longer speaks for you.'],
 ['3.109','Grading Simulator (still hidden): in step sparring the pair now step the same distance in every number.'],
@@ -17921,7 +18480,8 @@ $('#verBtn').onclick=()=>{
   $('#verTitle').onclick=()=>{const now=Date.now();taps=now-tt<1500?taps+1:1;tt=now;
     if(taps>=5&&!DEV.on){taps=0;devSet(true);renderHome();$('#devSwBox').innerHTML=devSwHTML();toast('Developer mode on')}};
   $('#devSwBox').onchange=e=>{if(e.target.id==='devSw'){devSet(e.target.checked);renderHome();toast(e.target.checked?'Developer mode on':'Developer mode off')}
-    if(e.target.id==='gsSw'){GS.on=e.target.checked;try{localStorage.setItem('tkdGs',GS.on?'1':'0')}catch(_){}renderHome();toast(GS.on?'Grading Simulator shown on the menu':'Grading Simulator hidden')}};
+    if(e.target.id==='gsSw'){GS.on=e.target.checked;try{localStorage.setItem('tkdGs',GS.on?'1':'0')}catch(_){}renderHome();toast(GS.on?'Grading Simulator shown on the menu':'Grading Simulator hidden')}
+    if(e.target.id==='betaSw'){BETA.on=e.target.checked;try{localStorage.setItem('tkdBeta',BETA.on?'1':'0')}catch(_){}toast(BETA.on?'Beta releases on: open Grand Prix and press NEW 3D (BETA)':'Beta releases off')}};
 };
 
 renderHome();
