@@ -1809,6 +1809,7 @@ const HOST = window.parent !== window ? window.parent : null;
 const questions = (HOST && HOST.GP_MAKE ? HOST.GP_MAKE() : []);
 if (!questions.length) questions.push({ question: "No questions in this grade range", answers: ["OK"], correct: "OK" });
 const GP_HELPER = !!(HOST && HOST.GP_HELPER);
+try { if (HOST && HOST.TKD_MUSIC_WARM) HOST.TKD_MUSIC_WARM("gp"); } catch (e) {}   // 3.115: get both tunes ready in the background
 
 /* =====================================================================
    SAVED PROGRESS  -  kept on this device only (localStorage, "tkd_" keys, so the
@@ -2092,22 +2093,30 @@ const TUNES = {
   neon:    { bpm: 132, root: 45, wave: "sawtooth", chords: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]] },
   snow:    { bpm: 116, root: 53, wave: "sine",     chords: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]] }
 };
-const MUSIC = { gain: null, next: 0, step: 0, on: false, tune: TUNES.park };
+const MUSIC = { gain: null, next: 0, step: 0, on: false, tune: TUNES.park, ext: !!(HOST && HOST.TKD_MUSIC_GET), src: null, want: false };
 function musicVol() {
   // The MUSIC VOLUME setting (0-100) sets how loud the tune is; 100 is four times as loud as the tune used to be.
   // The music button and the sound-effects button each silence the music too.
-  if (MUSIC.gain) MUSIC.gain.gain.setTargetAtTime(G.muted || !SAVE.music ? 0 : SAVE.musicVol / 100 * 2, audio.currentTime, 0.05);
+  if (MUSIC.gain) MUSIC.gain.gain.setTargetAtTime(G.muted || !SAVE.music ? 0 : SAVE.musicVol / 100 * (MUSIC.ext ? 0.6 : 2), audio.currentTime, 0.05);
   const b = $("musicBtn"); if (b) b.classList.toggle("off", !SAVE.music || !SAVE.musicVol);
 }
 function musicStart() {
   try {
     if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
     if (!MUSIC.gain) { MUSIC.gain = audio.createGain(); MUSIC.gain.gain.value = 0; MUSIC.gain.connect(audio.destination); }
-    MUSIC.tune = TUNES[TH.music] || TUNES.park; MUSIC.step = 0; MUSIC.next = audio.currentTime + 0.15; MUSIC.on = true;
+    if (MUSIC.ext) {
+      // 3.115: one of two made tunes from the app (Dust Horizon / Copper Canyon), picked at random each race, looping
+      if (!MUSIC.src && !MUSIC.want) {
+        MUSIC.want = true;
+        HOST.TKD_MUSIC_GET(HOST.TKD_MUSIC_PICK("gp"), r => { if (!MUSIC.want || MUSIC.src || !r) return; try { MUSIC.src = HOST.TKD_MUSIC_LOOP(audio, r, MUSIC.gain); } catch (e) {} });
+      }
+    } else { MUSIC.tune = TUNES[TH.music] || TUNES.park; MUSIC.step = 0; MUSIC.next = audio.currentTime + 0.15; MUSIC.on = true; }
     musicVol();
   } catch (e) { /* sound is optional */ }
 }
-function musicStop() { MUSIC.on = false; }
+function musicStop() { MUSIC.on = false; MUSIC.want = false; if (MUSIC.src) { try { MUSIC.src.stop(); } catch (e) {} MUSIC.src = null; } }
+// the looping tune would carry on with the phone locked, so the sound pauses while the app is hidden
+document.addEventListener("visibilitychange", () => { try { if (audio) document.hidden ? audio.suspend() : audio.resume(); } catch (e) {} });
 function musicNote(freq, t, dur, type, vol) {
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type; o.frequency.value = freq;
@@ -9199,6 +9208,7 @@ body.nu .fly{font-size:2.2rem}
     </div>
     <button class="go" id="startBtn">Start</button>
     <button class="ghost" id="soundBtn" aria-pressed="true">Sound on</button>
+    <button class="ghost" id="musicBtn" aria-pressed="true">Music on</button>
     <button class="ghost" id="backBtn">Back</button>
   </section>
 
@@ -9252,7 +9262,28 @@ function beep(good) {
 }
 
 let game = null;
-function show(id) { for (const s of ["start", "game", "end"]) $(s).hidden = s !== id; }
+function show(id) { for (const s of ["start", "game", "end"]) $(s).hidden = s !== id; bpMusic(id === "game"); }
+/* ---- MUSIC (3.115): one of two made tunes from the app (Picnic Parade / Biscuit Beach), picked at random each game, looping
+   while the balloons fly. The Music button turns it off (remembered); its loudness follows the app's shared music volume. ---- */
+let musicOn = (() => { try { return localStorage.getItem("tkd_bp_music") !== "0"; } catch (e) { return true; } })();
+const BM = { src: null, gain: null, want: false };
+function bpMusicVol() { try { const v = +(JSON.parse(localStorage.getItem("tkd_gp") || "{}").musicVol); return (isFinite(v) ? Math.max(0, Math.min(100, v)) : 70) / 100 * 0.8; } catch (e) { return 0.56; } }
+function bpMusic(on) {
+  if (!on || !musicOn || !HOST || !HOST.TKD_MUSIC_GET) {
+    BM.want = false;
+    if (BM.src) { try { BM.src.stop(); } catch (e) {} BM.src = null; }
+    return;
+  }
+  if (BM.src || BM.want) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume();
+    if (!BM.gain) { BM.gain = actx.createGain(); BM.gain.connect(actx.destination); }
+    BM.gain.gain.value = bpMusicVol();
+  } catch (e) { return; }
+  BM.want = true;
+  HOST.TKD_MUSIC_GET(HOST.TKD_MUSIC_PICK("bp"), r => { if (!BM.want || BM.src || !r) return; try { BM.src = HOST.TKD_MUSIC_LOOP(actx, r, BM.gain); } catch (e) {} });
+}
+document.addEventListener("visibilitychange", () => { try { if (actx) document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
 
 function startGame() {
   const all = hostQuestions();   // a fresh set from the app every game
@@ -9531,6 +9562,13 @@ $("soundBtn").addEventListener("click", e => {
   e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off";
   e.currentTarget.setAttribute("aria-pressed", soundOn);
 });
+function paintMusicBtn() { const m = $("musicBtn"); m.textContent = musicOn ? "Music on" : "Music off"; m.setAttribute("aria-pressed", musicOn); }
+$("musicBtn").addEventListener("click", () => {
+  musicOn = !musicOn; try { localStorage.setItem("tkd_bp_music", musicOn ? "1" : "0"); } catch (e) {}
+  paintMusicBtn();
+});
+paintMusicBtn();
+try { if (HOST && HOST.TKD_MUSIC_WARM) HOST.TKD_MUSIC_WARM("bp"); } catch (e) {}   // get both tunes ready in the background
 nuSet(true);
 <\/script>
 
@@ -17220,7 +17258,7 @@ function tuPreview(){
   tBike(150,H/2+3,H*.62,b.col,b.dark,true,false,0,false);
   tText('TURBO',300,H/2,34,'#fff');
 }
-function openTurbo(){stopTimers();tuNote='';renderTurboSetup();show('tSetup');rgMount()}
+function openTurbo(){stopTimers();tuNote='';renderTurboSetup();show('tSetup');rgMount();try{TKD_MUSIC_WARM('turbo')}catch(e){}}
 $('#tuGo').onclick=()=>startTurbo();
 // GRAPHICS: 3D (the default) or Classic (the original flat drawing, for older phones). Saved on this device.
 $('#tuGfx').onclick=()=>{
@@ -17271,7 +17309,7 @@ function startTurbo(){
       rd:{n:0,phase:'wait',t:TURBO.ROUND_FIRST},wPool:tWordPool(),wUsed:new Set(),
       stats:{crash:0,wRight:0,wWrong:0,wSpawned:0,rounds:[],bestStreak:0,perfect:0,saves:0},tp0:tuTP(),last:performance.now(),raf:0,timer:null};
   if(!t3On())t3Off();          // 3D graphics when they are available and switched on, otherwise the classic drawing
-  tQbar();show('turbo');taStart();
+  tQbar();show('turbo');TA.name=null;taStart();
   requestAnimationFrame(()=>{tResize();TT.last=performance.now();TT.raf=requestAnimationFrame(tLoop)});
 }
 function tResize(){
@@ -17549,9 +17587,43 @@ document.addEventListener('keydown',e=>{
 });
 $('#tuSnd').onclick=()=>{TA.on=!TA.on;lsSet('tkd_turbo_snd',TA.on);taPaint();if(TA.on&&TT&&!TT.dead&&TT.phase!=='done')taStart();else taStop()};   // the speaker button in the game: all sound on / off
 
+/* GAME MUSIC (3.115): six looping tunes Dave chose from "Overdrive", a sound test ChatGPT made for him (its code used as given,
+   only these six tunes kept). A tune takes a second or two to work out, so it is made in a background worker (the screen never
+   freezes) and kept; then it loops. Games call TKD_MUSIC_GET(name, cb) -> cb({sr, ch:[Float32Array..]}) or cb(null).
+   Grand Prix: Dust Horizon / Copper Canyon. Turbo: Tunnel Frequency / Night Interchange. Balloon Pop: Picnic Parade / Biscuit Beach.
+   Each time a game starts it picks one of its two at random (TKD_MUSIC_PICK). */
+const TKD_MUSIC_SRC="const banks=[];\nbanks[3]=[];banks[3][0]=['Picnic Parade',112,48,'47429740',0];banks[3][5]=['Biscuit Beach',126,55,'c9742974',0];\nbanks[4]=[];banks[4][0]=['Dust Horizon',148,40,'7aceca75','0368be',0];banks[4][5]=['Copper Canyon',132,41,'ac7a5370','03689dc',2];\nbanks[5]=[];banks[5][0]=['Tunnel Frequency',146,38,'07c0a753','236abe',0];banks[5][1]=['Night Interchange',132,41,'ca75703a','269be',1];\nconst R=32000,nums=s=>[...s].map(x=>parseInt(x,20)),sin=Math.sin;\nfunction platform(bank,id){\nconst fast=bank===2,[,tempo,key,h,style]=banks[bank][id],minor=fast?style===2:style===4,waltz=!fast&&style===3,water=!fast&&style===2,B=waltz?12:16,u=15/tempo,N=Math.round(16*B*u*R),out=new Float32Array(N),motif=nums(h);\nlet seed=777;\nfunction sound(s,n,l,k,v){\nlet j=Math.round(s*u*R),d=l*u,f=6.2831853*440*2**((n-69)/12);\nfor(let i=0;i<(d+.04)*R;i++){\nlet t=i/R,p=f*t,e=Math.min(1,t*250)*Math.exp(-Math.max(0,t-d)*145),z;\nif(k===0)z=(sin(p+(.4+1.5*Math.exp(-27*t))*sin(p))+.3*sin(p))*Math.exp(-2*t);\nelse if(k===1)z=sin(p+2*Math.exp(-14*t)*sin(3*p))*Math.exp(-6*t);\nelse if(k===2){p+=.19*sin(35*t)*Math.min(1,t*7);z=sin(p+(.55+.8*Math.exp(-14*t))*sin(2*p))+.31*sin(2.006*p)+.14*sin(3*p)}\nelse if(k===3)z=(sin(p)+.36*sin(3*p)+.18*sin(5*p)+.12*sin(7*p))*Math.exp(-3*t);\nelse if(k===4)z=sin(6.283*(55*t+3*(1-Math.exp(-50*t))))*Math.exp(-20*t);\nelse if(k===5){seed=seed*16807%2147483647;z=(seed/1073741824-1)*Math.exp(-36*t)}\nelse z=(sin(p)+.34*sin(2.01*p)+.12*sin(4*p))*Math.exp(-4*t);\nout[(j+i)%N]+=z*e*v}}\nlet rhythms=fast?['03689ce','03679be','02568ac','036a ce'.replace(' ', '')]:waltz?['0468','0248']:water?['069c','048ac']:['0368ce','0269c','047ac','036bce'];\nfor(let b=0;b<16;b++){\nlet j=b*B,q=b%4,mid=b>=8&&b<12,prog=minor?[0,-4,3,-2]:mid?[5,4,2,7]:id%2?[0,5,2,7]:[0,9,5,7],r=key+prog[q],m=minor?q===0:prog[q]===9||[2,4].includes(prog[q]),tri=[0,m?3:4,7,m?10:11],pat=nums(rhythms[(id+(b%2)+Number(mid))%rhythms.length]);\nif(b===15)r=key;\nfor(let x of fast?[0,3,6,8,11,14]:waltz?[0]:[0,8])sound(j+x,r-12+(x===8&&!fast?-5:x%2?12:x===6?7:0),fast?1.7:3,0,.25);\nfor(let x of fast?[2,7,10,14]:waltz?[4,8]:[4,12])for(let n of tri.slice(0,fast?4:3))sound(j+x,r+n,water?3:1.5,fast?1:6,.077);\nfor(let x=0;x<B;x+=2){if(x===0||fast&&(x===6||x===10))sound(j+x,40,2,4,fast?.46:.26);if(!water)sound(j+x,40,1,5,x%8===4?.21:.046);\nif(mid||water||fast&&b>=4)sound(j+x,r+12+tri[(x/2+b)%4],1.6,1,.058)}\npat.forEach((x,i)=>{\nif(q===3&&i>2)return;\nlet a=motif[(i+(b%2?3:0)+(mid?4:0))%8],n=key+12+a+(mid?5:0);\nif(i===0)n=r+12+tri[(b+id)%3];if(q===3&&i===2)n=b===15?key+12:r+12;\nlet l=q===3&&i===2?B-x-1:((pat[i+1]??B)-x)*(water?.95:fast?.81:.57),s=j+x+(!fast&&style===0&&x%4===2?.56:0),k=fast?2:water||waltz?6:3;\nsound(s,n,l,k,.175);if(fast||water)sound(s+3,n,l,k,.042);if(b>=12&&i%2===0)sound(s,n-12,l,1,.08)\n});\nif(q===3&&b!==15)for(let i=0;i<3;i++)sound(j+B-3+i,key+12+motif[i],.8,1,.12)\n}return out.map(x=>Math.tanh(1.48*x))}\n\nfunction stereo(bank,id){\nlet [,bpm,key,h,r,v]=banks[bank][id],club=bank===5,u=15/bpm,N=Math.round(256*u*R),L=new Float32Array(N),D=new Float32Array(N),cache={},seed=71,hook=nums(h),rh=nums(r).sort((a,b)=>a-b);\nfunction hit(s,k,n,l,vol,pan=0){\nlet key=[k,n,l].join(),a=cache[key],d=l*u,j=Math.round(s*u*R);\nif(!a){\na=cache[key]=new Float32Array(Math.ceil((d+.055)*R));\nlet f=6.283185*440*2**((n-69)/12),last=0,lp=0;\nfor(let i=0;i<a.length;i++){\nlet t=i/R,p=f*t,z=0,e=Math.min(1,t*430)*Math.exp(-Math.max(0,t-d)*105);\nseed=seed*16807%2147483647;let x=seed/1073741824-1;\nswitch(k){\ncase 'K':z=sin(6.283*(49*t+3.6*(1-Math.exp(-45*t))))*Math.exp(-(club?11:16)*t)+x*.25*Math.exp(-260*t);break;\ncase 'S':z=(.6*sin(1190*t)+x)*Math.exp(-18*t)+.43*x*Math.exp(-9*t);break;\ncase 'H':z=(x-last)*Math.exp(-5*t/d);break;\ncase 'B':z=sin(p)+.45*sin(2*p+1.5*Math.exp(-25*t)*sin(p))+.17*sin(3*p);break;\ncase 'G':z=Math.tanh(2.6*(sin(p)+.87*sin(1.499*p)+.26*sin(2.01*p)))*Math.exp(-3*t);break;\ncase 'F':p+=.3*sin(34*t)*Math.min(1,5*t)-.9*(1-Math.exp(-50*t));z=Math.tanh(1.65*(sin(p)+.44*sin(2*p)+.23*sin(3.003*p)))+.21*sin(1.005*p);break;\ncase 'P':z=(sin(p)+sin(p*1.006)+.35*sin(2*p))*Math.min(1,t*9)*.6;break;\ncase 'A':z=Math.tanh(1.6*sin(p+(.3+2.4*Math.exp(-13*t))*sin(p)))*Math.exp(-4*t);break;\ndefault:z=(sin(p+1.6*Math.exp(-15*t)*sin(2*p))+sin(.994*p)+.4*sin(2.008*p))*Math.exp(-5*t)*.65\n}\nlast=x;lp+=.34*(z-lp);a[i]=e*(k==='G'||k==='F'?lp:z)\n}}\nfor(let i=0;i<a.length;i++){let q=(j+i)%N;L[q]+=a[i]*vol*(1-pan);D[q]+=a[i]*vol*(1+pan)}\n}\nfor(let b=0;b<16;b++){\nlet s=b*16,q=b%4,breakdown=b>=8&&b<10,root=key+[[0,-4,3,-2],[0,3,5,-2],[0,-2,-4,-2],[0,5,3,7]][v][(q+(b>=8&&b<12?2:0))%4],ch=[0,[0,5,7].includes(root-key)?3:4,7,10];\nif(!breakdown){\nfor(let t of (club&&v!==2?[0,4,8,12]:[[0,6,8,11],[0,3,8,10],[0,6,10,13],[0,7,8,14]][v]))hit(s+t,'K',0,3,.62);\nfor(let t of q===3?[4,12,14,15]:[4,12])hit(s+t,'S',0,2,.34);\nfor(let t=0;t<16;t+=v===2?1:2)hit(s+t,'H',0,t%4===2?1.4:.45,t%4===2?.115:.058,t%4?.32:-.28);\nif(!q)hit(s,'H',0,6,.13,-.4);\n}\nch.forEach((n,i)=>hit(s,'P',root+12+n,15,breakdown?.078:.034,i%2?.53:-.53));\nif(club){\nif(!breakdown)rh.forEach((t,i)=>hit(s+t,'B',root+(hook[i]%12===7?7:0)-(root>=41?12:0),1.5,.27));\nfor(let t of v===1?[2,7,10,14]:[3,10])ch.forEach((n,i)=>hit(s+t,'C',root+12+n,2,.076,i%2?.38:-.38));\nif(b>=4||q%2)for(let i=0;i<8;i++){let t=i*2+(v===3?1:0);hit(s+t,v===1?'C':'A',root+12+hook[(i+q*2)%8],1.65,.155,i%2?.36:-.36)}\n}else{\nfor(let t of [0,2,4,6,8,10,12,14])hit(s+t,'B',root+(t===6?7:t===14?12:0),1.65,.195);\nif(!breakdown)for(let t of rh){hit(s+t,'G',root+12,1.7,.118,-.63);hit(s+t+.12,'G',root+12,1.7,.099,.63)}\nrh.forEach((t,i)=>{if(q===3&&i>2)return;let n=key+24+hook[(i+q*2+(b>=8?3:0))%8],l=q===3&&i===2?7:((rh[i+1]??16)-t)*.91;hit(s+t,breakdown?'C':'F',n,l,.19);hit(s+t+3,'F',n,l,.044,.65)})\n}}\nfor(let i=0;i<N;i++){let j=(i+N-Math.round(u*3*R))%N;let l=L[i],d=D[i];L[i]=Math.tanh(1.19*(l+.11*D[j]));D[i]=Math.tanh(1.19*(d+.11*L[j]))}\nreturn [L,D]}\nconst LIST={'Picnic Parade':[3,0],'Biscuit Beach':[3,5],'Dust Horizon':[4,0],'Copper Canyon':[4,5],'Tunnel Frequency':[5,0],'Night Interchange':[5,1]},cache={};\nfunction REND(name){const w=LIST[name];if(!w)return null;const [b,i]=w,a=b>=4?stereo(b,i):[platform(b,i)];return{sr:R,ch:a}}\n";
+const TKD_MUSIC_SETS={gp:['Dust Horizon','Copper Canyon'],turbo:['Tunnel Frequency','Night Interchange'],bp:['Picnic Parade','Biscuit Beach']};
+const TKD_MUS={w:null,cache:{},wait:{}};
+function tkdMusSync(name){let r=null;try{r=new Function(TKD_MUSIC_SRC+'return REND;')()(name)}catch(e){}return r}
+function tkdMusDone(name,r){TKD_MUS.cache[name]=r||false;const f=TKD_MUS.wait[name]||[];delete TKD_MUS.wait[name];f.forEach(cb=>{try{cb(r||null)}catch(e){}})}
+function tkdMusWorker(){
+  if(TKD_MUS.w!==null)return TKD_MUS.w;
+  try{
+    const w=new Worker(URL.createObjectURL(new Blob([TKD_MUSIC_SRC+'onmessage=e=>{let r=null;try{r=REND(e.data)}catch(x){}if(r)postMessage({name:e.data,sr:r.sr,ch:r.ch},r.ch.map(a=>a.buffer));else postMessage({name:e.data})};'],{type:'text/javascript'})));
+    w.onmessage=e=>{const d=e.data;tkdMusDone(d.name,d.ch?{sr:d.sr,ch:d.ch}:null)};
+    w.onerror=()=>{TKD_MUS.w=false;Object.keys(TKD_MUS.wait).forEach(n=>tkdMusDone(n,tkdMusSync(n)))};
+    TKD_MUS.w=w;
+  }catch(e){TKD_MUS.w=false}
+  return TKD_MUS.w;
+}
+function TKD_MUSIC_GET(name,cb){
+  const c=TKD_MUS.cache[name];
+  if(c!==undefined){if(cb)cb(c||null);return}
+  if(TKD_MUS.wait[name]){if(cb)TKD_MUS.wait[name].push(cb);return}
+  TKD_MUS.wait[name]=cb?[cb]:[];
+  const w=tkdMusWorker();
+  if(w)w.postMessage(name);else setTimeout(()=>tkdMusDone(name,tkdMusSync(name)),0);
+}
+function TKD_MUSIC_PICK(game){const s=TKD_MUSIC_SETS[game];return s?s[Math.floor(Math.random()*s.length)]:null}
+function TKD_MUSIC_WARM(game){(TKD_MUSIC_SETS[game]||[]).forEach(n=>TKD_MUSIC_GET(n))}
+// Plays a made tune on a loop into an audio node (each game has its own audio context, so the samples are copied in).
+function TKD_MUSIC_LOOP(ctx,res,dest){const b=ctx.createBuffer(res.ch.length,res.ch[0].length,res.sr);res.ch.forEach((a,i)=>b.copyToChannel(a,i));const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(dest);s.start();return s}
+Object.assign(window,{TKD_MUSIC_GET,TKD_MUSIC_PICK,TKD_MUSIC_WARM,TKD_MUSIC_LOOP});
+
 /* ---- SOUND: a few effects, an engine note and a quiet looping tune, all made here (no audio files).
    One button (top right) turns the lot on or off; the choice is remembered on this device. ---- */
-const TA={ctx:null,on:lsGet('tkd_turbo_snd')!==false,eng:null,engGain:null,mus:null,next:0,step:0,playing:false,noise:null};
+const TA={ctx:null,on:lsGet('tkd_turbo_snd')!==false,eng:null,engGain:null,mus:null,next:0,step:0,playing:false,noise:null,ext:typeof TKD_MUSIC_GET==='function',src:null,name:null,want:false};
 const TA_TUNES=[   // one per scenery theme: beats per minute, root note (MIDI number), lead sound, four bars of chords (semitones above the root)
   {bpm:126,root:48,wave:'square',  chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]]},
   {bpm:112,root:50,wave:'triangle',chords:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]]},
@@ -17599,13 +17671,21 @@ function taStart(){
     }
     taMusOut();taApply();
     TA.step=0;TA.next=a.currentTime+.2;TA.playing=true;
+    taMusic();
   }catch(e){}
 }
 // The music has its own volume control. MUSIC VOLUME 0-100 maps to a loudness of 0-2 (the same scale as Grand Prix).
+// 3.115: the tune is one of two made tunes (TKD_MUSIC), picked at random for each ride, looping
+function taMusic(){
+  if(!TA.ext||TA.src||TA.want)return;
+  TA.want=true;TA.name=TA.name||TKD_MUSIC_PICK('turbo');
+  TKD_MUSIC_GET(TA.name,r=>{if(!TA.want||TA.src||!r||!TA.ctx||!TA.mus)return;try{TA.src=TKD_MUSIC_LOOP(TA.ctx,r,TA.mus)}catch(e){}});
+}
 function taMusOut(){if(!TA.mus&&TA.ctx){TA.mus=TA.ctx.createGain();TA.mus.gain.value=0;TA.mus.connect(TA.ctx.destination)}}
-function taApply(){try{if(TA.mus)TA.mus.gain.setTargetAtTime(TA.on&&tuMusicOn()?tuVol()/100*2:0,TA.ctx.currentTime,.05)}catch(e){}}
+function taApply(){try{if(TA.mus)TA.mus.gain.setTargetAtTime(TA.on&&tuMusicOn()?tuVol()/100*(TA.ext?.6:2):0,TA.ctx.currentTime,.05)}catch(e){}}
 function taStop(){
-  TA.playing=false;
+  TA.playing=false;TA.want=false;
+  if(TA.src){try{TA.src.stop()}catch(e){}TA.src=null}
   try{if(TA.engGain)TA.engGain.gain.setTargetAtTime(0,TA.ctx.currentTime,.05);if(TA.mus)TA.mus.gain.setTargetAtTime(0,TA.ctx.currentTime,.05)}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)taStop();else if(TT&&!TT.dead&&TT.phase!=='done'&&!$('#turbo').classList.contains('hide'))taStart()});
@@ -17618,6 +17698,7 @@ function taTick(){
     TA.engGain.gain.setTargetAtTime(racing?.03:.018,now,.1);
   }
   if(TA.next<now-.3)TA.next=now+.05;                              // the tab was in the background
+  if(TA.ext)return;                                               // 3.115: the made tune loops by itself
   const T=TA_TUNES[TU_THEMES[TT.th].tune],sd=60/(T.bpm*(TT.rd.final?1.1:1))/4,hz=n=>440*Math.pow(2,(n-69)/12),soft=T.wave==='sine'||T.wave==='triangle';
   while(TA.next<now+.2){
     const s=TA.step%16,bar=Math.floor(TA.step/16),ch=T.chords[bar%4],d=TA.next-now,alt=bar%8>=4;
@@ -18548,8 +18629,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.114';
+const APP_VERSION='3.115';
 const VERSION_NOTES=[
+['3.115','New music in Grand Prix, Taekwondo Turbo and Balloon Pop: each game has two new tunes and picks one at random each time you play. Balloon Pop now has music too, with a Music on/off button on its start screen.'],
 ['3.114','Balloon Pop: the new look is now the normal game for everyone (no longer a beta), and a game is now 5 questions instead of 10.'],
 ['3.113','Balloon Pop: a NEW LOOK to try, for testing only (developer mode, tick “See beta releases”, then press “New look (beta)” on the Balloon Pop start screen). The spreadsheet has two new tabs, Grand Prix and Balloon Pop, for things like the rival karts’ names and how many balloons there are.'],
 ['3.112','Grand Prix: a first look at a NEW 3D version, for testing only. It is hidden: switch on developer mode, tick “See beta releases”, then press “NEW 3D (BETA)” on the Grand Prix menu. The normal game is unchanged.'],

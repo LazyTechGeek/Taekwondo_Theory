@@ -1,0 +1,161 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Overdrive • Sound Test</title>
+<style>
+*{box-sizing:border-box}body{--c:#58f0df;background:#0c101d;color:#faf9ff;font:16px system-ui;margin:0}body.rock{--c:#ff9757}main{max-width:780px;margin:auto;padding:24px 16px}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font:italic 950 clamp(25px,6vw,42px) Arial;margin:0;letter-spacing:-1px}small,span{font:12px monospace;color:#aab5cf}b{color:var(--c)}button{cursor:pointer;background:#1c2439;border:1px solid transparent;border-radius:8px;color:inherit;padding:13px;font:600 15px system-ui}button:hover{border-color:var(--c)}nav{margin:22px 0 12px}nav button{flex:1}button.on,#play{color:#091421;background:var(--c)}article{background:linear-gradient(120deg,#26304b,#13192a);border-radius:14px;padding:20px;margin-bottom:14px}h2{margin:5px 0 14px}canvas{width:100%;height:62px}section{margin-top:14px}input{width:100%;accent-color:var(--c)}label{display:flex;gap:6px;align-items:center;width:38%;margin-left:auto}#list{display:grid;grid-template-columns:1fr 1fr;gap:7px}#list button{display:flex;align-items:center;gap:10px;text-align:left}#list span{margin-left:auto}#list .selected{border-color:var(--c);color:var(--c)}footer{margin-top:18px;color:#aab5cf;font-size:13px}#play{min-width:94px}@media(max-width:620px){#list{grid-template-columns:1fr}section{flex-wrap:wrap}label{width:100%}header small{display:none}article{padding:14px}}
+nav{display:grid;grid-template-columns:repeat(2,1fr)}body.sonic{--c:#70bfff}body.mario{--c:#ff878c}</style><main><header><h1>OVER<b>DRIVE</b></h1><small>16 + 32-BIT / SOUND TEST</small></header><nav><button>Super Hang-On</button><button>Road Rash II</button><button>Sonic 1–3</button><button>Mario</button><button>Sega Rally</button><button>Ridge Racer</button></nav><article><small id=info></small><h2></h2><canvas width=700 height=62></canvas><section><button id=prev aria-label="Previous track">◀</button><button id=play>▶ Play</button><button id=next aria-label="Next track">▶</button><button id=stop>Stop</button><label>Volume<input type=range value=40></label></section></article><div id=list></div><footer>60 original synth loops inspired by classic games. Select a title to play it on repeat.</footer></main>
+<script>
+const banks=[
+[['Sunset Apex',148,50,[0,2,-1,4],'cegjechge','023578ac','036a'],
+['Pacific Blue',136,45,[0,5,7,5],'749cba754','04689ce','068b'],
+['Neon Slipstream',164,47,[0,-4,-2,3],'7acefeca7','03567ace','038a'],
+['Palm Circuit',128,48,[0,9,5,7],'47bce97b9','03689bd','06ab'],
+['Horizon Chase',156,52,[0,-2,-4,-2],'ca7afeca3','024679ce','028e'],
+['Skyway Radio',142,46,[0,2,4,7],'97cegcb74','02589ac','0368'],
+['Afterglow',132,49,[0,-4,3,-2],'37acfeac7','034789d','068e'],
+['Turbo Lagoon',172,43,[0,5,9,7],'cgec97479','02458ace','037a'],
+['Silver Coast',152,53,[0,-5,-3,0],'e97c49724','025689be','058b'],
+['Final Overpass',160,48,[0,3,-2,-4],'7cfjea737','03468abd','036ae']],
+[['Chain Reaction',152,40,[0,3,5,-2],'003050760','023568abce','038a'],
+['Blacktop Riot',172,38,[0,0,6,5],'070360531','01246789ace','0268b'],
+['Oil Slick',118,41,[0,-2,3,5],'03a057650','03679abe','039b'],
+['Hard Shoulder',146,42,[0,5,3,1],'010076301','012458acde','048ab'],
+['Rust & Rubber',162,40,[0,7,6,5],'0c0a07530','0245689bce','0368e'],
+['Wrong Lane',132,43,[0,-5,-2,1],'065030a70','035689cd','058a'],
+['Redline Fever',184,39,[0,1,0,3],'000310650','01234689abcde','02468a'],
+['Scrap Metal',124,38,[0,5,6,3],'075306510','02378abe','037b'],
+['Tunnel Vision',158,44,[0,-2,-5,-4],'030a70650','013568acd','0369e'],
+['Last Exit',168,40,[0,3,-2,5],'0c7503653','0234678abcef','0268ae']]];
+const R=32000,nums=s=>[...s].map(x=>parseInt(x,20)),sin=Math.sin;
+banks.push([
+['Ocean Springs',152,50,'479b9742',0],['Skyline Shuffle',136,48,'9c974257',1],['Quartz Rapids',168,45,'37ac7532',2],['Pinball Plaza',142,53,'b9c97469',1],['Tidal Tunnel',126,47,'a75327ac',2],['Cloud Express',160,46,'79ce9742',0],['Disco Dunes',122,52,'497b9c74',1],['Glacier Lights',144,49,'c97e9747',0],['Voltage Works',158,48,'573a7ca5',2],['Victory Vista',172,50,'47cegb97',0]],
+[['Picnic Parade',112,48,'47429740',0],['Pipework Polka',132,53,'74024797',1],['Lantern Lake',94,50,'97c97452',2],['Mushroom Waltz',156,46,'479c9747',3],['Moonlit Manor',108,45,'370a7532',4],['Biscuit Beach',126,55,'c9742974',0],['Clockwork Caves',140,47,'037a7537',4],['Cloud Carousel',174,48,'9747c974',3],['Bubble Lagoon',102,53,'47ce9742',2],['Festival Finale',148,50,'024797c7',1]]);
+function platform(bank,id){
+const fast=bank===2,[,tempo,key,h,style]=banks[bank][id],minor=fast?style===2:style===4,waltz=!fast&&style===3,water=!fast&&style===2,B=waltz?12:16,u=15/tempo,N=Math.round(16*B*u*R),out=new Float32Array(N),motif=nums(h);
+let seed=777;
+function sound(s,n,l,k,v){
+let j=Math.round(s*u*R),d=l*u,f=6.2831853*440*2**((n-69)/12);
+for(let i=0;i<(d+.04)*R;i++){
+let t=i/R,p=f*t,e=Math.min(1,t*250)*Math.exp(-Math.max(0,t-d)*145),z;
+if(k===0)z=(sin(p+(.4+1.5*Math.exp(-27*t))*sin(p))+.3*sin(p))*Math.exp(-2*t);
+else if(k===1)z=sin(p+2*Math.exp(-14*t)*sin(3*p))*Math.exp(-6*t);
+else if(k===2){p+=.19*sin(35*t)*Math.min(1,t*7);z=sin(p+(.55+.8*Math.exp(-14*t))*sin(2*p))+.31*sin(2.006*p)+.14*sin(3*p)}
+else if(k===3)z=(sin(p)+.36*sin(3*p)+.18*sin(5*p)+.12*sin(7*p))*Math.exp(-3*t);
+else if(k===4)z=sin(6.283*(55*t+3*(1-Math.exp(-50*t))))*Math.exp(-20*t);
+else if(k===5){seed=seed*16807%2147483647;z=(seed/1073741824-1)*Math.exp(-36*t)}
+else z=(sin(p)+.34*sin(2.01*p)+.12*sin(4*p))*Math.exp(-4*t);
+out[(j+i)%N]+=z*e*v}}
+let rhythms=fast?['03689ce','03679be','02568ac','036a ce'.replace(' ', '')]:waltz?['0468','0248']:water?['069c','048ac']:['0368ce','0269c','047ac','036bce'];
+for(let b=0;b<16;b++){
+let j=b*B,q=b%4,mid=b>=8&&b<12,prog=minor?[0,-4,3,-2]:mid?[5,4,2,7]:id%2?[0,5,2,7]:[0,9,5,7],r=key+prog[q],m=minor?q===0:prog[q]===9||[2,4].includes(prog[q]),tri=[0,m?3:4,7,m?10:11],pat=nums(rhythms[(id+(b%2)+Number(mid))%rhythms.length]);
+if(b===15)r=key;
+for(let x of fast?[0,3,6,8,11,14]:waltz?[0]:[0,8])sound(j+x,r-12+(x===8&&!fast?-5:x%2?12:x===6?7:0),fast?1.7:3,0,.25);
+for(let x of fast?[2,7,10,14]:waltz?[4,8]:[4,12])for(let n of tri.slice(0,fast?4:3))sound(j+x,r+n,water?3:1.5,fast?1:6,.077);
+for(let x=0;x<B;x+=2){if(x===0||fast&&(x===6||x===10))sound(j+x,40,2,4,fast?.46:.26);if(!water)sound(j+x,40,1,5,x%8===4?.21:.046);
+if(mid||water||fast&&b>=4)sound(j+x,r+12+tri[(x/2+b)%4],1.6,1,.058)}
+pat.forEach((x,i)=>{
+if(q===3&&i>2)return;
+let a=motif[(i+(b%2?3:0)+(mid?4:0))%8],n=key+12+a+(mid?5:0);
+if(i===0)n=r+12+tri[(b+id)%3];if(q===3&&i===2)n=b===15?key+12:r+12;
+let l=q===3&&i===2?B-x-1:((pat[i+1]??B)-x)*(water?.95:fast?.81:.57),s=j+x+(!fast&&style===0&&x%4===2?.56:0),k=fast?2:water||waltz?6:3;
+sound(s,n,l,k,.175);if(fast||water)sound(s+3,n,l,k,.042);if(b>=12&&i%2===0)sound(s,n-12,l,1,.08)
+});
+if(q===3&&b!==15)for(let i=0;i<3;i++)sound(j+B-3+i,key+12+motif[i],.8,1,.12)
+}return out.map(x=>Math.tanh(1.48*x))}
+
+function render(bank,id){if(bank>=2)return platform(bank,id);
+let [,tempo,key,roots,m,r,k]=banks[bank][id],u=15/tempo,N=Math.round(256*u*R),a=new Float32Array(N),seed=85,hook=nums(m),rh=nums(r),kick=nums(k);
+function put(s,d,fn){let j=Math.round(s*u*R);for(let i=0;i<d*R;i++)a[(j+i)%N]+=fn(i/R)}
+function voice(s,n,l,type,v){
+let w=6.2831853*440*2**((n-69)/12),d=l*u;
+put(s,d+.055,t=>{let p=w*t,e=Math.min(1,t*330)*Math.exp(-Math.max(0,t-d)*110);
+if(type===0)return v*e*Math.exp(-2*t)*(sin(p+(.48+1.3*Math.exp(-29*t))*sin(p))+.42*sin(p));
+if(type===1)return v*e*Math.exp(-5*t)*sin(p+2.7*Math.exp(-13*t)*sin(3*p));
+if(type===2)return v*e*Math.tanh(2.3*(sin(p+.8*sin(p))+sin(1.498*p+.6*sin(1.498*p))+.35*sin(2.01*p)))*(.66+.34*Math.exp(-14*t));
+p+=Math.min(1,t*6)*.24*sin(36*t);
+return v*e*(.76+.24*Math.exp(-14*t))*(sin(p+(.44+id%3*.22+1.3*Math.exp(-20*t))*sin((bank?1:2)*p))+.3*sin(2.005*p)+.16*sin(3*p))})}
+for(let b=0;b<16;b++){
+let s=b*16,ix=b%4,bridge=b>=8&&b<12,root=key+roots[bridge?(ix+2)%4:ix],minor=bank||[2,4,6,9].includes(id),third=minor?3:4;
+for(let x of kick)put(s+x,.24,t=>.59*sin(6.283*(51*t+3.7*(1-Math.exp(-44*t))))*Math.exp(-19*t));
+for(let x=0;x<16;x++){let sn=x==4||x==12||(ix==3&&x>=14),hat=x%2==0||ix==3;if(!sn&&!hat)continue;
+let last=0;put(s+x,.24,t=>{seed=seed*16807%2147483647;let z=seed/1073741824-1,h=z-last;last=z;return sn?(.29*z+.29*sin(1170*t))*Math.exp(-(bank?18:24)*t):h*(x%4?.064:.038)*Math.exp(-(x==14?27:78)*t)})}
+if(bank){
+rh.forEach((x,i)=>{let n=root+hook[(i+(ix%2?2:0))%hook.length],l=(rh[i+1]??16)-x;
+voice(s+x,n-12+(n<36?12:0),l*.8,0,.22);voice(s+x,n,bridge?l*.9:Math.min(1.6,l*.71),2,.196)});
+if(b%4==3||bridge||b>=12)[0,3,6,10,12].forEach((x,i)=>voice(s+x,root+24+[7,10,12,15,12,10,7,5][i+id%4],i==4?3:1.7,3,.117))
+}else{
+[0,3,6,8,10,14].forEach((x,i)=>voice(s+x,root-12+[0,12,7,0,12,7][i],i==0?2.7:1.45,0,.248));
+for(let x of [2,7,10,14])for(let n of [third,7,minor?10:11,14])voice(s+x,root+n,1.7,1,.055);
+rh.forEach((x,i)=>{if(ix===3&&i>4||bridge&&i%2)return;
+let n=root+12+hook[(i+(ix%2?3:0)+(bridge?2:0))%hook.length],l=ix==3&&i==4?5:((rh[i+1]??16)-x)*.86;
+voice(s+x,n,l,3,.146);voice(s+x+3,n,l,3,.037);if(b>=12)voice(s+x,n-12,l,3,.064)})
+}
+}return a.map(x=>Math.tanh(x*1.42))}
+banks.push([
+['Dust Horizon',148,40,'7aceca75','0368be',0],['Alpine Rush',162,42,'37acfeb7','02579ce',1],['Coastal Service',126,45,'ca757a37','03679e',2],['Gravel Heart',154,38,'0357a753','02368ace',3],['Forest Split',142,43,'7cfeca73','0469bc',1],['Copper Canyon',132,41,'ac7a5370','03689dc',2],['Stage Lights',168,40,'cegfeac7','02478be',0],['Over the Crest',138,47,'37a7cafe','0358ae',3],['Rain on Tarmac',120,42,'ea7ca573','0367ace',2],['Podium Run',158,45,'57acegca','02469bc',0]],
+[['Tunnel Frequency',146,38,'07c0a753','236abe',0],['Night Interchange',132,41,'ca75703a','269be',1],['Laser Traffic',158,40,'00370675','023568ace',2],['Sub Bass City',140,43,'070a03c7','13678ae',3],['Slip Angle',152,39,'c73ac075','0269ace',0],['Vapour Lane',128,45,'375acfa7','23679e',1],['Break Point',166,42,'060375a0','013679bde',2],['Late Checkpoint',136,38,'07a3c735','0368be',3],['Chrome Pulse',150,40,'a70c7503','12468abe',0],['Last Train West',144,41,'37aceca7','03679ce',1]]);
+function stereo(bank,id){
+let [,bpm,key,h,r,v]=banks[bank][id],club=bank===5,u=15/bpm,N=Math.round(256*u*R),L=new Float32Array(N),D=new Float32Array(N),cache={},seed=71,hook=nums(h),rh=nums(r).sort((a,b)=>a-b);
+function hit(s,k,n,l,vol,pan=0){
+let key=[k,n,l].join(),a=cache[key],d=l*u,j=Math.round(s*u*R);
+if(!a){
+a=cache[key]=new Float32Array(Math.ceil((d+.055)*R));
+let f=6.283185*440*2**((n-69)/12),last=0,lp=0;
+for(let i=0;i<a.length;i++){
+let t=i/R,p=f*t,z=0,e=Math.min(1,t*430)*Math.exp(-Math.max(0,t-d)*105);
+seed=seed*16807%2147483647;let x=seed/1073741824-1;
+switch(k){
+case 'K':z=sin(6.283*(49*t+3.6*(1-Math.exp(-45*t))))*Math.exp(-(club?11:16)*t)+x*.25*Math.exp(-260*t);break;
+case 'S':z=(.6*sin(1190*t)+x)*Math.exp(-18*t)+.43*x*Math.exp(-9*t);break;
+case 'H':z=(x-last)*Math.exp(-5*t/d);break;
+case 'B':z=sin(p)+.45*sin(2*p+1.5*Math.exp(-25*t)*sin(p))+.17*sin(3*p);break;
+case 'G':z=Math.tanh(2.6*(sin(p)+.87*sin(1.499*p)+.26*sin(2.01*p)))*Math.exp(-3*t);break;
+case 'F':p+=.3*sin(34*t)*Math.min(1,5*t)-.9*(1-Math.exp(-50*t));z=Math.tanh(1.65*(sin(p)+.44*sin(2*p)+.23*sin(3.003*p)))+.21*sin(1.005*p);break;
+case 'P':z=(sin(p)+sin(p*1.006)+.35*sin(2*p))*Math.min(1,t*9)*.6;break;
+case 'A':z=Math.tanh(1.6*sin(p+(.3+2.4*Math.exp(-13*t))*sin(p)))*Math.exp(-4*t);break;
+default:z=(sin(p+1.6*Math.exp(-15*t)*sin(2*p))+sin(.994*p)+.4*sin(2.008*p))*Math.exp(-5*t)*.65
+}
+last=x;lp+=.34*(z-lp);a[i]=e*(k==='G'||k==='F'?lp:z)
+}}
+for(let i=0;i<a.length;i++){let q=(j+i)%N;L[q]+=a[i]*vol*(1-pan);D[q]+=a[i]*vol*(1+pan)}
+}
+for(let b=0;b<16;b++){
+let s=b*16,q=b%4,breakdown=b>=8&&b<10,root=key+[[0,-4,3,-2],[0,3,5,-2],[0,-2,-4,-2],[0,5,3,7]][v][(q+(b>=8&&b<12?2:0))%4],ch=[0,[0,5,7].includes(root-key)?3:4,7,10];
+if(!breakdown){
+for(let t of (club&&v!==2?[0,4,8,12]:[[0,6,8,11],[0,3,8,10],[0,6,10,13],[0,7,8,14]][v]))hit(s+t,'K',0,3,.62);
+for(let t of q===3?[4,12,14,15]:[4,12])hit(s+t,'S',0,2,.34);
+for(let t=0;t<16;t+=v===2?1:2)hit(s+t,'H',0,t%4===2?1.4:.45,t%4===2?.115:.058,t%4?.32:-.28);
+if(!q)hit(s,'H',0,6,.13,-.4);
+}
+ch.forEach((n,i)=>hit(s,'P',root+12+n,15,breakdown?.078:.034,i%2?.53:-.53));
+if(club){
+if(!breakdown)rh.forEach((t,i)=>hit(s+t,'B',root+(hook[i]%12===7?7:0)-(root>=41?12:0),1.5,.27));
+for(let t of v===1?[2,7,10,14]:[3,10])ch.forEach((n,i)=>hit(s+t,'C',root+12+n,2,.076,i%2?.38:-.38));
+if(b>=4||q%2)for(let i=0;i<8;i++){let t=i*2+(v===3?1:0);hit(s+t,v===1?'C':'A',root+12+hook[(i+q*2)%8],1.65,.155,i%2?.36:-.36)}
+}else{
+for(let t of [0,2,4,6,8,10,12,14])hit(s+t,'B',root+(t===6?7:t===14?12:0),1.65,.195);
+if(!breakdown)for(let t of rh){hit(s+t,'G',root+12,1.7,.118,-.63);hit(s+t+.12,'G',root+12,1.7,.099,.63)}
+rh.forEach((t,i)=>{if(q===3&&i>2)return;let n=key+24+hook[(i+q*2+(b>=8?3:0))%8],l=q===3&&i===2?7:((rh[i+1]??16)-t)*.91;hit(s+t,breakdown?'C':'F',n,l,.19);hit(s+t+3,'F',n,l,.044,.65)})
+}}
+for(let i=0;i<N;i++){let j=(i+N-Math.round(u*3*R))%N;let l=L[i],d=D[i];L[i]=Math.tanh(1.19*(l+.11*D[j]));D[i]=Math.tanh(1.19*(d+.11*L[j]))}
+return [L,D]}
+
+
+const $=s=>document.querySelector(s),tabs=document.querySelectorAll('nav button'),cv=$('canvas'),g=cv.getContext('2d');
+let bank=0,id=0,ctx,gain,src,buf,offset=0,start=0,playing=false;
+function pos(){return playing?(ctx.currentTime-start)%buf.duration:offset}
+function draw(){
+document.body.style.setProperty('--c',['#58f0df','#ff9757','#70bfff','#ff878c','#bee967','#df9eff'][bank]);document.body.classList.toggle('rock',bank===1);document.body.classList.toggle('sonic',bank===2);document.body.classList.toggle('mario',bank===3);tabs.forEach((t,i)=>t.classList.toggle('on',bank==i));
+$('#list').replaceChildren(...banks[bank].map(([name,bpm],i)=>{let el=document.createElement('button');el.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+name+'<span>'+bpm+' BPM</span>';el.classList.toggle('selected',i==id);el.onclick=()=>select(i);return el}));
+$('h2').textContent=banks[bank][id][0];$('#info').textContent=(['FM RACING','FM ROCK','FM PLATFORM','PLATFORM MIX','SATURN / RALLY ROCK','PLAYSTATION / RAVE'][bank])+' / '+banks[bank][id][1]+' BPM / '+(playing?'PLAYING':offset?'PAUSED':'READY');$('#play').textContent=playing?'Ⅱ Pause':'▶ Play'}
+function end(pause=false){offset=pause?pos():0;if(src){src.stop();src=null}playing=false;draw()}
+function begin(){
+if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.connect(ctx.destination);$('input').oninput()}ctx.resume();
+if(!buf){let a=bank>=4?stereo(bank,id):[render(bank,id)];buf=ctx.createBuffer(a.length,a[0].length,R);a.forEach((x,i)=>buf.copyToChannel(x,i))}
+src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);start=ctx.currentTime-offset;src.start(0,offset);playing=true;draw()}
+function select(i){end();id=(i+10)%10;buf=null;begin()}
+tabs.forEach((el,i)=>el.onclick=()=>{if(i===bank)return;let resume=playing;end();bank=i;id=0;buf=null;if(resume)begin();else draw()});
+$('#play').onclick=()=>playing?end(true):begin();$('#stop').onclick=()=>end();$('#next').onclick=()=>select(id+1);$('#prev').onclick=()=>select(id-1);
+$('input').oninput=()=>{if(gain)gain.gain.setTargetAtTime($('input').value/100,ctx.currentTime,.01)};
+function paint(){g.clearRect(0,0,700,62);let p=buf?pos()/buf.duration:0,data=buf?.getChannelData(0);
+for(let i=0;i<100;i++){let h=3;if(data)for(let j=0;j<80;j++)h=Math.max(h,58*Math.abs(data[Math.floor(data.length*i/100)+j*41]));g.fillStyle=i/100<=p?(['#58f0df','#ff9757','#70bfff','#ff878c','#bee967','#df9eff'][bank]):'#52607c';g.fillRect(i*7,31-h/2,4,h)}requestAnimationFrame(paint)}
+draw();paint()
+</script></html>
