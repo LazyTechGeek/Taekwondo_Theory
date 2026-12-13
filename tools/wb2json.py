@@ -162,6 +162,31 @@ if 'Grading by Grade' in wb.sheetnames:
             if not m:probs.append(f'{w}: cannot read "{det}" (write e.g. "2 questions, side table")')
             else:e['n']=int(m.group(1));e['where']=m.group(2)
         out['gplan'].append(e)
+# Game settings tabs (optional): one tab per game, columns Setting / Value / Notes. A setting repeated on several rows is a list.
+GAMES={'Grand Prix':('gp',{'Rival name':None}),
+       'Balloon Pop':('bp',{'Questions per game':(1,20),'Balloons per question':(4,20),'Right balloons per question':(1,19),'Menu balloon word':None})}
+out['games']={}
+for tab,(key,known) in GAMES.items():
+    if tab not in wb.sheetnames:continue
+    g={}
+    for d in rows(tab):
+        st,v=d.get('Setting',''),d.get('Value','')
+        if not st and not v:continue
+        if st not in known:probs.append(f'{tab}: unknown setting "{st}" (settings are {sorted(known)})');continue
+        if v=='':continue
+        if known[st]:
+            lo,hi=known[st]
+            if not _re.match(r'^\d+(\.0)?$',v) or not lo<=int(float(v))<=hi:probs.append(f'{tab}: "{st}" must be a whole number from {lo} to {hi} (it says "{v}")');continue
+            v=str(int(float(v)))
+        g.setdefault(st,[]).append(v)
+    out['games'][key]=g
+n=len(out['games'].get('gp',{}).get('Rival name',[]))
+if 0<n<9:probs.append(f'Grand Prix: {n} rival names, but the game needs at least 9 (or none at all, to use the pattern names)')
+for v in out['games'].get('gp',{}).get('Rival name',[]):
+    if len(v)>16:probs.append(f'Grand Prix: rival name "{v}" is too long for the name tag (16 letters at most)')
+b_=out['games'].get('bp',{})
+if b_.get('Balloons per question') and b_.get('Right balloons per question') and int(b_['Right balloons per question'][0])>=int(b_['Balloons per question'][0]):probs.append('Balloon Pop: "Right balloons per question" must be fewer than "Balloons per question"')
+if 0<len(b_.get('Menu balloon word',[]))<3:probs.append('Balloon Pop: give 3 "Menu balloon word" rows (or none)')
 json.dump(out,open(sys.argv[2],'w'),ensure_ascii=False)
 print(len(out['linework']),'line work,',len(out['stepspar']),'step sparring,',len(out['gplan']),'grading plan rows,',len(out.get('questions',[])),'questions,',len(out['body']),'body parts,',len(out['terms']),'terms,',len(out['patterns']),'patterns,',len(out['belts']),'belts,',sum(1 for p in out['patterns'] if p['video']),'videos')
 print('PROBLEMS:' if probs else 'No problems found.');[print(' -',p) for p in probs]
