@@ -1043,10 +1043,13 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
 /* ===== NEW MENU (3.116, beta: developer mode + "See beta releases"; body.nm) =====
    Tabs along the bottom (Learn / Games / Game Shows / Settings), picture cards from img/menu/ (made in ChatGPT, sources in art/menu/). */
 .nmPic,#nmTabs,.nmChip{display:none}
-body.nm #home{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-body.nm .hHero{min-height:108px;display:flex;align-items:center;background:linear-gradient(90deg,#0b1120 40%,#0b1120aa 58%,#0b112000 74%),url(img/menu/header.webp) right -30px center/auto 125% no-repeat,#0b1120}
+body.nm #home{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body.nm .hHero{min-height:0;padding:9px 12px 11px;border-radius:16px;margin-bottom:10px;display:flex;align-items:center;background:linear-gradient(90deg,#0b1120 40%,#0b1120aa 58%,#0b112000 74%),url(img/menu/header.webp) right -30px center/auto 125% no-repeat,#0b1120}
 body.nm .hHangul{display:none}
-body.nm #home .hSec{margin-top:18px}
+body.nm .hTaeguk{width:40px;height:40px}body.nm .hTop{gap:10px}
+body.nm #home h1{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:clamp(1.2rem,5.6vw,1.5rem);white-space:nowrap}
+body.nm .nmItf{font-family:system-ui,sans-serif;font-size:.6rem;font-weight:800;letter-spacing:.14em;line-height:1;padding:3px 7px 2px;border-radius:5px;background:linear-gradient(90deg,#e0343f,#2d5fd3);color:#fff;text-shadow:none}
+body.nm #home .hSec{margin:14px 2px 10px;padding-bottom:7px}body.nm #home .hSec .hH{font-size:1.25rem}body.nm .nmChip{min-height:40px!important;padding:5px 12px!important}
 body.nm #home[data-tab=learn] :is(.hPanel,#miniHead,.hMini,#showHead,.hShows,.ver),
 body.nm #home[data-tab=games] :is(.hPanel,#learnHead,.hPractice,#showHead,.hShows,.ver),
 body.nm #home[data-tab=shows] :is(.hPanel,#learnHead,.hPractice,#miniHead,.hMini,.ver),
@@ -1054,19 +1057,20 @@ body.nm #home[data-tab=settings] :is(#learnHead,.hPractice,#miniHead,.hMini,#sho
 body.nm .nmChip{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 12px;border-radius:14px;border:1px solid #2c3860;background:#0c1222;color:#cfd7ea;font-size:.86rem;text-align:left}
 body.nm .nmChip b{color:#fff}body.nm .nmChip .belt{flex:none;width:46px!important;height:12px!important}
 body.nm .nmChip i{margin-left:auto;font-style:normal;font-weight:700;color:#9cc0ff;white-space:nowrap}
-body.nm .hPractice,body.nm .hMini,body.nm #home.simple .hPractice,body.nm #home.simple .hMini{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-body.nm #home .mode.pr,body.nm #home .mode.mg{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:0;min-height:146px;padding:12px 13px;border-radius:18px;overflow:hidden;
+body.nm .hPractice,body.nm .hMini,body.nm #home.simple .hPractice,body.nm #home.simple .hMini{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+body.nm #home .mode.pr,body.nm #home .mode.mg{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:0;min-height:112px;padding:10px 12px;border-radius:16px;overflow:hidden;
   background:radial-gradient(85% 85% at 100% 0%,color-mix(in srgb,var(--ac) 42%,transparent),transparent 68%),linear-gradient(160deg,color-mix(in srgb,var(--ac) 24%,#1a2340),#10172a 78%);
   border:1.5px solid color-mix(in srgb,var(--ac) 55%,#28345a);box-shadow:0 4px 0 color-mix(in srgb,var(--ac) 38%,#070b15),0 10px 22px #0008}
 body.nm #home .mode.pr:active,body.nm #home .mode.mg:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 38%,#070b15)}
 body.nm #home .mode.pr::after{display:none}
 body.nm #home .mode .hIc,body.nm #home .mode.pr .hTx span,body.nm #home .mode.mg>span:last-child{display:none!important}
-body.nm #home .nmPic{display:block;position:absolute;top:6px;right:4px;width:64%;max-width:118px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 10px #000b);pointer-events:none}
-body.nm #home .mode.pr b,body.nm #home .mode.mg b{position:relative;margin:0;font-size:1.04rem;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000}
+body.nm #home .nmPic{display:block;position:absolute;top:6px;right:6px;width:46%;max-width:80px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 10px #000b);pointer-events:none}
+body.nm #home .mode.pr b,body.nm #home .mode.mg b{position:relative;margin:0;font-size:.98rem;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000}
 body.nm #nmTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:720px;margin:0 auto;
-  padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#151d33f5,#0b1120fa);border:1px solid #28345a;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 24px #0009;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#nmTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#9aa6c2;font-size:.74rem;font-weight:700;line-height:1.1}
-#nmTabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#151d33f5,#0b1120fa);border:1px solid #28345a;border-bottom:0;border-radius:18px 18px 0 0;transition:transform .25s ease;box-shadow:0 -8px 24px #0009;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#nmTabs.away{transform:translateY(110%)}
+#nmTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 2px;border:0;border-radius:14px;background:none;color:#9aa6c2;font-size:.74rem;font-weight:700;line-height:1.1}
+#nmTabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #nmTabs button.on{color:#fff;background:linear-gradient(180deg,#e0343f,#a51f2a);box-shadow:0 4px 14px #e0343f55,inset 0 1px 0 #ffffff33}
 </style>
 
@@ -1089,7 +1093,7 @@ body.nm #nmTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;positio
         <circle cx="50" cy="50" r="49" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>
       </svg>
       <div>
-        <h1>ITF Taekwondo Theory</h1>
+        <h1><span class="nmItf">ITF</span> <span class="nmTtl">Taekwondo Theory</span></h1>
       </div>
     </div>
   </header>
@@ -16690,9 +16694,12 @@ document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[
 function nmApply(){const on=BETA_ON();document.body.classList.toggle('nm',on);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
   document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
   const c=document.querySelector('#nmChip');if(c&&on)c.innerHTML=`${beltHTML(S.grade)}<b>${GRADES[S.grade].name}</b><span>${(SCOPES.find(x=>x[0]===S.scope)||['',''])[1]}</span><i>Change ›</i>`}
-function nmTab(t){NM.tab=t;try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
+function nmTab(t){NM.tab=t;document.querySelector('#nmTabs').classList.remove('away');try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
 document.querySelector('#nmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nmTab(b.dataset.tab)});
 document.querySelector('#nmChip').addEventListener('click',()=>nmTab('settings'));
+{let y0=0,t=0;const bar=document.querySelector('#nmTabs');   // the tab bar slides away while scrolling down, back on scrolling up or stopping
+ addEventListener('scroll',()=>{const y=scrollY,dy=y-y0;y0=y;if(!document.body.classList.contains('nm'))return;
+  if(dy>6&&y>60)bar.classList.add('away');else if(dy<-6)bar.classList.remove('away');clearTimeout(t);t=setTimeout(()=>bar.classList.remove('away'),900)},{passive:true})}
 nmApply();
 const gsKey=g=>GRADES[g].name.toLowerCase().replace(/\s+/g,'-');          // "9th Kup" -> "9th-kup"
 const gsIx=key=>GRADES.findIndex((G,i)=>gsKey(i)===key);
@@ -18678,8 +18685,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.116';
+const APP_VERSION='3.117';
 const VERSION_NOTES=[
+['3.117','New menu (beta): smaller cards and pictures, a slim header with an ITF badge, a slimmer tab bar that slides out of the way while you scroll, a new Patterns picture (block) and a Body Map picture with target spots and High / Middle / Low lines.'],
 ['3.116','New menu look to try (developer mode with See beta releases on): tabs along the bottom for Learn, Games, Game Shows and Settings, and picture cards. Everyone else keeps the current menu.'],
 ['3.115','New music in Grand Prix, Taekwondo Turbo and Balloon Pop: each game has two new tunes and picks one at random each time you play. Balloon Pop now has music too, with a Music on/off button on its start screen.'],
 ['3.114','Balloon Pop: the new look is now the normal game for everyone (no longer a beta), and a game is now 5 questions instead of 10.'],
