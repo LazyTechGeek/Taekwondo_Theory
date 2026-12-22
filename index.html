@@ -1039,6 +1039,35 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
 .gpHelp input{width:24px;height:24px;flex:none;accent-color:var(--good)}
 .gpHelp b{display:block}.gpHelp small{color:var(--muted);font-size:.8rem}
 #gp iframe,#bp iframe,#tl iframe,#gs iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#0b0620}
+
+/* ===== NEW MENU (3.116, beta: developer mode + "See beta releases"; body.nm) =====
+   Tabs along the bottom (Learn / Games / Game Shows / Settings), picture cards from img/menu/ (made in ChatGPT, sources in art/menu/). */
+.nmPic,#nmTabs,.nmChip{display:none}
+body.nm #home{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+body.nm .hHero{min-height:108px;display:flex;align-items:center;background:linear-gradient(90deg,#0b1120 40%,#0b1120aa 58%,#0b112000 74%),url(img/menu/header.webp) right -30px center/auto 125% no-repeat,#0b1120}
+body.nm .hHangul{display:none}
+body.nm #home .hSec{margin-top:18px}
+body.nm #home[data-tab=learn] :is(.hPanel,#miniHead,.hMini,#showHead,.hShows,.ver),
+body.nm #home[data-tab=games] :is(.hPanel,#learnHead,.hPractice,#showHead,.hShows,.ver),
+body.nm #home[data-tab=shows] :is(.hPanel,#learnHead,.hPractice,#miniHead,.hMini,.ver),
+body.nm #home[data-tab=settings] :is(#learnHead,.hPractice,#miniHead,.hMini,#showHead,.hShows,.nmChip){display:none!important}
+body.nm .nmChip{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 12px;border-radius:14px;border:1px solid #2c3860;background:#0c1222;color:#cfd7ea;font-size:.86rem;text-align:left}
+body.nm .nmChip b{color:#fff}body.nm .nmChip .belt{flex:none;width:46px!important;height:12px!important}
+body.nm .nmChip i{margin-left:auto;font-style:normal;font-weight:700;color:#9cc0ff;white-space:nowrap}
+body.nm .hPractice,body.nm .hMini,body.nm #home.simple .hPractice,body.nm #home.simple .hMini{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+body.nm #home .mode.pr,body.nm #home .mode.mg{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:0;min-height:146px;padding:12px 13px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(85% 85% at 100% 0%,color-mix(in srgb,var(--ac) 42%,transparent),transparent 68%),linear-gradient(160deg,color-mix(in srgb,var(--ac) 24%,#1a2340),#10172a 78%);
+  border:1.5px solid color-mix(in srgb,var(--ac) 55%,#28345a);box-shadow:0 4px 0 color-mix(in srgb,var(--ac) 38%,#070b15),0 10px 22px #0008}
+body.nm #home .mode.pr:active,body.nm #home .mode.mg:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 38%,#070b15)}
+body.nm #home .mode.pr::after{display:none}
+body.nm #home .mode .hIc,body.nm #home .mode.pr .hTx span,body.nm #home .mode.mg>span:last-child{display:none!important}
+body.nm #home .nmPic{display:block;position:absolute;top:6px;right:4px;width:64%;max-width:118px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 10px #000b);pointer-events:none}
+body.nm #home .mode.pr b,body.nm #home .mode.mg b{position:relative;margin:0;font-size:1.04rem;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000}
+body.nm #nmTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:720px;margin:0 auto;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#151d33f5,#0b1120fa);border:1px solid #28345a;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 24px #0009;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#nmTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#9aa6c2;font-size:.74rem;font-weight:700;line-height:1.1}
+#nmTabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#nmTabs button.on{color:#fff;background:linear-gradient(180deg,#e0343f,#a51f2a);box-shadow:0 4px 14px #e0343f55,inset 0 1px 0 #ffffff33}
 </style>
 
 
@@ -1064,6 +1093,7 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
       </div>
     </div>
   </header>
+  <button class="nmChip" id="nmChip" data-tab="settings"></button>
 
   <!-- SETTINGS -->
   <div class="hPanel">
@@ -1091,7 +1121,7 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
   </div>
 
   <!-- PRACTICE -->
-  <div class="hSec"><h2 class="hH">Learn and Practice</h2><small>Learn and revise</small></div>
+  <div class="hSec" id="learnHead"><h2 class="hH">Learn and Practice</h2><small>Learn and revise</small></div>
   <div class="hPractice">
     <button class="mode pr" data-mode="quiz" style="--ac:#3b6cf0">
       <span class="hIc"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M9.8 7.6a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.4v.4"/><circle cx="12" cy="13.6" r=".3"/></svg></span>
@@ -1186,6 +1216,12 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
     </button>
   </div>
   <button class="ver" id="verBtn"></button>
+  <nav id="nmTabs" aria-label="Menu">
+    <button data-tab="learn"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2z"/><path d="M12 6.5v13"/></svg>Learn</button>
+    <button data-tab="games"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.8 6.4l-.6 2a2.6 2.6 0 0 1-4.4 1L15 15.5H9l-1.8 1.9a2.6 2.6 0 0 1-4.4-1l-.6-2A5 5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="16" cy="11" r=".6"/><circle cx="17.6" cy="13" r=".6"/></svg>Games</button>
+    <button data-tab="shows"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3M8 20h8l-1-3H9z"/></svg>Game Shows</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>Settings</button>
+  </nav>
 </section>
 <!-- PATTERNS: every pattern with its movements, meaning, read-aloud button and video -->
 <section id="pat" class="hide">
@@ -15537,6 +15573,7 @@ function seg(el,list,key,num){el.innerHTML=list.map(([v,l],i)=>`<button class="$
 
 const BELT_NAMES=['White Belt','Yellow Tag','Yellow Belt','Green Tag','Green Belt','Blue Tag','Blue Belt','Red Tag','Red Belt','Black Tag','Black Belt','Black Belt','Black Belt','Black Belt','Black Belt'];
 function renderHome(){
+  if(window.BETA_ON)nmApply();
   $('#gsMode').classList.toggle('hide',!(DEV.on&&GS.on));     // the Grading Simulator only shows when switched on in developer mode
   $('#grades').innerHTML=GRADES.map((G,i)=>`<button class="gOpt ${i===S.grade?'on':''}" data-g="${i}" role="option" aria-selected="${i===S.grade}">${beltHTML(i)}<b>${G.name}</b><small>${BELT_NAMES[i]}</small></button>`).join('');
   $('#gSelBtn').innerHTML=`${beltHTML(S.grade)}<b>${GRADES[S.grade].name}</b><small>${BELT_NAMES[S.grade]}</small>`;
@@ -16402,7 +16439,7 @@ function devBarHTML(){const n=devCount();
   return `<div class="devBar" id="devBar"><b>Developer mode</b> · <span id="devN">${n} change${n===1?'':'s'}</span><br>Edit Pronounced / MP3, then press play to hear it.
     <div class="row"><button data-dev="review" class="devRev">🎧 Review audio (${arevList().filter(f=>!AREV.r[f.file]).length} to check)</button><button data-dev="copy">Copy changes</button><button data-dev="export">Export spreadsheet</button><button data-dev="undo">Undo all</button></div></div>`}
 function devSwHTML(){return `<label class="devSw">Developer mode<input type="checkbox" id="devSw" ${DEV.on?'checked':''}></label><label class="devSw">Grading Simulator (beta)<input type="checkbox" id="gsSw" ${GS.on?'checked':''}></label><label class="devSw">See beta releases<input type="checkbox" id="betaSw" ${BETA.on?'checked':''}></label>`}
-function devSet(on){DEV.on=on;devSave();if(!on){sgStop();$('#devSwBox')&&setTimeout(()=>{const b=$('#devSwBox');if(b&&!DEV.on)b.innerHTML=''},400)}
+function devSet(on){DEV.on=on;devSave();nmApply();if(!on){sgStop();$('#devSwBox')&&setTimeout(()=>{const b=$('#devSwBox');if(b&&!DEV.on)b.innerHTML=''},400)}
   if(!$('#study').classList.contains('hide'))renderStudy();}
 $('#sgRevChk').onchange=e=>{DEV.rev=e.target.checked;try{localStorage.setItem('tkdDevRev',DEV.rev?'1':'0')}catch(_){}sgStop();renderStudy()};
 function devRefreshCount(){const n=devCount(),el=$('#devN');if(el)el.textContent=`${n} change${n===1?'':'s'}`}
@@ -16645,6 +16682,18 @@ const GS={on:false};try{GS.on=localStorage.getItem('tkdGs')==='1'}catch(e){}
 const BETA={on:false};try{BETA.on=localStorage.getItem('tkdBeta')==='1'}catch(e){}
 window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a game with a beta then shows an extra button on its own menu
 window.GP_BETA=window.BETA_ON;
+
+/* NEW MENU (3.116): only while developer mode + "See beta releases" are on (BETA_ON). Tabs, picture cards, grade chip. */
+const NM={tab:'learn',PICS:{quiz:'quick-quiz',patterns:'pattern-quiz',pat:'patterns',flash:'flashcards',study:'study-guide',body:'body-map',turbo:'turbo',sl:'snakes-ladders',match:'memory-match',clock:'beat-the-clock',ws:'word-search',hm:'hangman',gp:'grand-prix',bp:'balloon-pop',gs:'grading-simulator'}};
+try{NM.tab=localStorage.getItem('tkdMenuTab')||'learn'}catch(e){}
+document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[b.dataset.mode];if(f)b.insertAdjacentHTML('afterbegin',`<img class="nmPic" src="img/menu/${f}.webp" alt="" loading="lazy">`)});
+function nmApply(){const on=BETA_ON();document.body.classList.toggle('nm',on);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
+  document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
+  const c=document.querySelector('#nmChip');if(c&&on)c.innerHTML=`${beltHTML(S.grade)}<b>${GRADES[S.grade].name}</b><span>${(SCOPES.find(x=>x[0]===S.scope)||['',''])[1]}</span><i>Change ›</i>`}
+function nmTab(t){NM.tab=t;try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
+document.querySelector('#nmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nmTab(b.dataset.tab)});
+document.querySelector('#nmChip').addEventListener('click',()=>nmTab('settings'));
+nmApply();
 const gsKey=g=>GRADES[g].name.toLowerCase().replace(/\s+/g,'-');          // "9th Kup" -> "9th-kup"
 const gsIx=key=>GRADES.findIndex((G,i)=>gsKey(i)===key);
 const gsAll=fn=>[...T.filter(t=>fn(t.g)).map(t=>({...t,k:'term'})),...P.filter(p=>fn(p.g)).map(p=>({...p,k:'pat'})),
@@ -16766,7 +16815,7 @@ window.TL_MAKE=()=>{
   }
   return out;
 };
-window.TL_EXIT=()=>{goHome();setTimeout(()=>{const h=$('#showHead');if(h)h.scrollIntoView({block:'start'})},0)};   // back to the Game Shows part of the menu
+window.TL_EXIT=()=>{goHome();if(BETA_ON()){nmTab('shows');return}setTimeout(()=>{const h=$('#showHead');if(h)h.scrollIntoView({block:'start'})},0)};   // back to the Game Shows part of the menu
 {const m=$('#tlSrc').textContent.match(/class="game-logo" src="([^"]+)"/);if(m)$('#tlLogo').src=m[1]}                 // reuse the game's own logo on its menu card
 function tlKill(){const f=document.querySelector('#tl iframe');if(f)f.remove()}
 
@@ -18378,7 +18427,7 @@ function tDeco(type,x,cy,s){
    Both games draw from items(inScope) — the same grade, material and
    topic settings (and the same syllabus lists) as every other game.
    ===================================================================== */
-function backToMini(){goHome();setTimeout(()=>{const h=$('#miniHead');if(h)h.scrollIntoView({block:'start'})},0)}
+function backToMini(){goHome();if(BETA_ON()){nmTab('games');return}setTimeout(()=>{const h=$('#miniHead');if(h)h.scrollIntoView({block:'start'})},0)}
 function gradeLabel(){return RG_ON?rgText():`${GRADES[S.grade].name} · ${SCOPES.find(x=>x[0]===S.scope)[1].toLowerCase()}`}
 
 /* =====================================================================
@@ -18629,8 +18678,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.115';
+const APP_VERSION='3.116';
 const VERSION_NOTES=[
+['3.116','New menu look to try (developer mode with See beta releases on): tabs along the bottom for Learn, Games, Game Shows and Settings, and picture cards. Everyone else keeps the current menu.'],
 ['3.115','New music in Grand Prix, Taekwondo Turbo and Balloon Pop: each game has two new tunes and picks one at random each time you play. Balloon Pop now has music too, with a Music on/off button on its start screen.'],
 ['3.114','Balloon Pop: the new look is now the normal game for everyone (no longer a beta), and a game is now 5 questions instead of 10.'],
 ['3.113','Balloon Pop: a NEW LOOK to try, for testing only (developer mode, tick “See beta releases”, then press “New look (beta)” on the Balloon Pop start screen). The spreadsheet has two new tabs, Grand Prix and Balloon Pop, for things like the rival karts’ names and how many balloons there are.'],
@@ -18765,7 +18815,7 @@ $('#verBtn').onclick=()=>{
     if(taps>=5&&!DEV.on){taps=0;devSet(true);renderHome();$('#devSwBox').innerHTML=devSwHTML();toast('Developer mode on')}};
   $('#devSwBox').onchange=e=>{if(e.target.id==='devSw'){devSet(e.target.checked);renderHome();toast(e.target.checked?'Developer mode on':'Developer mode off')}
     if(e.target.id==='gsSw'){GS.on=e.target.checked;try{localStorage.setItem('tkdGs',GS.on?'1':'0')}catch(_){}renderHome();toast(GS.on?'Grading Simulator shown on the menu':'Grading Simulator hidden')}
-    if(e.target.id==='betaSw'){BETA.on=e.target.checked;try{localStorage.setItem('tkdBeta',BETA.on?'1':'0')}catch(_){}toast(BETA.on?'Beta releases on: games with a beta version now show an extra button on their own menu':'Beta releases off')}};
+    if(e.target.id==='betaSw'){BETA.on=e.target.checked;try{localStorage.setItem('tkdBeta',BETA.on?'1':'0')}catch(_){}nmApply();toast(BETA.on?'Beta releases on: games with a beta version now show an extra button on their own menu':'Beta releases off')}};
 };
 
 renderHome();
