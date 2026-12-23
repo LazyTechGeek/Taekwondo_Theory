@@ -16738,7 +16738,7 @@ window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a
 window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
-const PIC_V='5e255798';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
+const PIC_V='9c2816ce';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
@@ -18744,8 +18744,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.123';
+const APP_VERSION='3.124';
 const VERSION_NOTES=[
+['3.124','Training manual theme: the Taekwondo Turbo picture now shows the bike racing for the answer signs, past a broken-down car.'],
 ['3.123','Training manual theme: the Grand Prix picture is now a proper race, with a rival firing a foot guard at the leader.'],
 ['3.122','Changed menu pictures now show straight away instead of the phone keeping the old copy.'],
 ['3.121','Training manual theme: the Snakes & Ladders picture now has a student climbing the ladder, watched by the snake.'],
