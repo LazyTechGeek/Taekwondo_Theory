@@ -1098,7 +1098,7 @@ body.mt #home .mode.pr,body.mt #home .mode.mg,body.mt #home .mode.show{display:f
   background:var(--card);border:1.5px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 #52657f;transition:transform .08s,box-shadow .08s}
 body.mt #home .mode:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #52657f!important}
 body.mt #home .mode .nmPic{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;height:98px;aspect-ratio:auto;padding:7px 10px;object-fit:contain;filter:none;border-radius:10px;background:#f1dfbd url(img/menu-manual/parchment.webp) center/cover}
-body.mt #home .mode[data-mode=turbo] .nmPic{padding:2px 4px}   /* has its own scene, so it can fill the panel */
+body.mt #home .mode:is([data-mode=turbo],[data-mode=sl]) .nmPic{padding:2px 4px}   /* these have their own scene, so they can fill the panel */
 body.mt #home .mode.pr .hTx{display:block}
 body.mt #home .mode.pr b,body.mt #home .mode.mg b,body.mt #home .mode.show b{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:34px;margin:0;padding:2px 4px;font-size:.95rem;font-weight:700;line-height:1.12;text-align:center;color:#fff;text-shadow:none}
 body.mt #home .mode.show::before,body.mt #home .mode.show::after,body.mt #home .mode.show :is(.hLights,.portrait,.hTrophy,.hTlLogo,.hShowTx>span,.hPlay){display:none!important}
@@ -18743,8 +18743,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.120';
+const APP_VERSION='3.121';
 const VERSION_NOTES=[
+['3.121','Training manual theme: the Snakes & Ladders picture now has a student climbing the ladder, watched by the snake.'],
 ['3.120','Training manual theme: the Taekwondo Turbo picture now shows the blue bike and rider from the game, with a light road scene behind.'],
 ['3.119','Developer mode has a Theme choice for the menu: Classic, Cartoon or the new Training manual look (ink drawings on parchment and realistic belts). Everyone else keeps the Classic menu.'],
 ['3.118','New menu (beta): the Grand Prix picture no longer has a helmet.'],
