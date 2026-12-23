@@ -1118,6 +1118,17 @@ body.mt .gSelBtn{gap:10px}body.mt .gSelBtn b{font-size:1.15rem;white-space:nowra
 body.mt .gOpt .beltPic{display:block;flex:none;width:72px;height:38px;object-fit:contain}
 body.mt :is(.gSelBtn,.gOpt) .belt{display:none}
 @media (min-width:560px){body.mt .hShows{grid-template-columns:repeat(3,minmax(0,1fr))}body.mt #home .mode .nmPic{height:130px}}
+/* 3.127: Learn / Games / Game Shows always fill exactly one screen, whatever the phone: the cards share the space between the heading and the tab bar. No grade card here (Dave: it only belongs in Settings). */
+body.mt #nmChip{display:none!important}
+body.mt #home:not(.hide):is([data-tab=learn],[data-tab=games],[data-tab=shows]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100vh - 14px);min-height:calc(100dvh - 14px);margin-bottom:-40px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.mt #home:is([data-tab=learn],[data-tab=games],[data-tab=shows])>*{flex:none}
+body.mt #home[data-tab=learn] .hPractice,body.mt #home[data-tab=games] .hMini,body.mt #home[data-tab=shows] .hShows{flex:1 1 0;min-height:max-content;margin:0;grid-auto-rows:minmax(84px,1fr)}
+body.mt #home .mode .nmPic{flex:1 1 0;height:0!important;min-height:44px}
+@media (max-height:600px){body.mt #home:is([data-tab=learn],[data-tab=games],[data-tab=shows]) .hSec{display:none}body.mt #home .mode:is(.pr,.mg) b{font-size:.84rem;min-height:26px}body.mt .hMini{gap:8px!important}}
+@media (max-height:800px){body.mt #home[data-tab=games]:has(#gsMode:not(.hide):not([hidden])) .hSec{display:none}body.mt #home:has(#gsMode:not(.hide):not([hidden])) .mode.mg b{font-size:.84rem;min-height:26px}body.mt #home:has(#gsMode:not(.hide):not([hidden])) .hMini{gap:9px!important}}   /* nine cards (Grading Simulator switched on) */
+body.mt .wrap:has(>#chSetup:not(.hide)){padding-bottom:12px}
+@media (max-height:760px){body.mt #chSetup .rules{font-size:.82rem;line-height:1.35;padding:10px 12px}body.mt #chSetup h2{margin-top:8px;margin-bottom:6px}body.mt #chSetup .chHero .portrait{width:92px;height:92px}}
+body.mt #home .mode :is(.hTx,.hShowTx),body.mt #home .mode>b{flex:none}
 .thSw{margin:12px 0 0;padding:10px 12px 12px;border-radius:12px;background:#2a2410;border:1.5px solid #f0c24b;color:#fff;font-weight:700}
 .thSw div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .thSw button{min-height:44px;padding:4px;border-radius:10px;border:1.5px solid #7a6930;background:#171307;color:#fff;font-size:.84rem;font-weight:700;line-height:1.15}
@@ -15620,7 +15631,7 @@ const GM_SVG=`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" widt
 <path d="M68 98 Q72 124 86 132 Q92 160 100 178 Q108 160 114 132 Q128 124 132 98 Q120 114 100 114 Q80 114 68 98Z" fill="#f1f1f1"/>
 <path d="M100 108 Q86 104 74 118 Q88 112 100 115 Q112 112 126 118 Q114 104 100 108Z" fill="#fafafa"/>
 <path d="M91 121 Q100 117 109 121" stroke="#5b3a26" stroke-width="2.2" fill="none"/></g></svg>`;
-document.querySelectorAll('.portrait').forEach(p=>p.innerHTML=GM_SVG);
+document.querySelectorAll('.portrait').forEach((p,i)=>p.innerHTML=GM_SVG.replace(/\b(gmbg|gmsk|gmc)\b/g,'$1'+i));   // own colour ids per copy: shared ones vanish when the first copy's screen is hidden
 
 function beltHTML(g){const G=GRADES[g];let s=`<span class="belt" style="background:${G.c}">`;if(G.tag)s+=`<i class="tag" style="background:${G.tag}"></i>`;if(G.d)for(let i=0;i<G.d;i++)s+=`<i class="bar" style="right:${5+i*6}px"></i>`;return s+'</span>'}
 function seg(el,list,key,num){el.innerHTML=list.map(([v,l],i)=>`<button class="${(num?i:v)===S[key]?'on':''}" data-v="${num?i:v}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=num?+b.dataset.v:b.dataset.v;save();renderHome()}}
@@ -18744,8 +18755,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.126';
+const APP_VERSION='3.127';
 const VERSION_NOTES=[
+['3.127','Training manual theme: Learn, Games and Game Shows now always fit one screen on any phone, with no sliding. Your grade is only shown in Settings. Also fixed for everyone: the Chaser had lost his skin colour on his start screen.'],
 ['3.126','Training manual theme: the Hangman picture is now a nearly solved word (MA?G_).'],
 ['3.125','Training manual theme: the Beat the Clock picture now has the hand racing round with a trail behind it.'],
 ['3.124','Training manual theme: the Taekwondo Turbo picture now shows the bike racing for the answer signs, past a broken-down car.'],
