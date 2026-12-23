@@ -16738,18 +16738,19 @@ window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a
 window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
+const PIC_V='bc06574e';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
 const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
 const BELT_PICS=['white','white-yellow','yellow','yellow-green','green','green-blue','blue','blue-red','red','red-black'];   // by grade; every Dan grade = black
-function beltPic(g){return themeNow()==='manual'?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp" alt="">`:''}
+function beltPic(g){return themeNow()==='manual'?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp?v=${PIC_V}" alt="">`:''}
 /* NEW MENU (3.116): tabs, picture cards, grade chip; used by the Cartoon and Training manual themes. */
 const NM={tab:'learn',PICS:{quiz:'quick-quiz',patterns:'pattern-quiz',pat:'patterns',flash:'flashcards',study:'study-guide',body:'body-map',turbo:'turbo',sl:'snakes-ladders',match:'memory-match',clock:'beat-the-clock',ws:'word-search',hm:'hangman',gp:'grand-prix',bp:'balloon-pop',gs:'grading-simulator',chaser:'chaser',hof:'theory-master',tl:'taerigi-it-lucky'}};   // the last three only have a Training manual picture
 try{NM.tab=localStorage.getItem('tkdMenuTab')||'learn'}catch(e){}
 document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[b.dataset.mode];if(f)b.insertAdjacentHTML('afterbegin',`<img class="nmPic" data-f="${f}" alt="">`)});
 function nmApply(){const th=themeNow(),on=NM_ON(),mt=th==='manual';document.body.classList.toggle('nm',on);document.body.classList.toggle('mt',mt);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
-  if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&i.closest('.show'))return;const u=`img/${mt?'menu-manual':'menu'}/${i.dataset.f}.webp`;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them
+  if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&i.closest('.show'))return;const u=`img/${mt?'menu-manual':'menu'}/${i.dataset.f}.webp?v=${PIC_V}`;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them
   document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
   const c=document.querySelector('#nmChip');if(c&&on){const sc=(SCOPES.find(x=>x[0]===S.scope)||['',''])[1],nm=GRADES[S.grade].name;c.innerHTML=mt?`${beltPic(S.grade)}<span class="nmG"><b>${nm}</b>${sc}</span><i></i>`:`${beltHTML(S.grade)}<b>${nm}</b><span>${sc}</span><i>Change ›</i>`;c.setAttribute('aria-label',`${nm}, ${sc}. Change`)}}
 function nmTab(t){NM.tab=t;document.querySelector('#nmTabs').classList.remove('away');try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
@@ -18743,8 +18744,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.121';
+const APP_VERSION='3.122';
 const VERSION_NOTES=[
+['3.122','Changed menu pictures now show straight away instead of the phone keeping the old copy.'],
 ['3.121','Training manual theme: the Snakes & Ladders picture now has a student climbing the ladder, watched by the snake.'],
 ['3.120','Training manual theme: the Taekwondo Turbo picture now shows the blue bike and rider from the game, with a light road scene behind.'],
 ['3.119','Developer mode has a Theme choice for the menu: Classic, Cartoon or the new Training manual look (ink drawings on parchment and realistic belts). Everyone else keeps the Classic menu.'],
