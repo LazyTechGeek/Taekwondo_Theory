@@ -32,3 +32,9 @@ for main,tag in [('white',None),('white','yellow'),('yellow',None),('yellow','gr
         k=(1-s if main=='black' else s) if tag else 1; col+=(np.clip(shade-.72,0,1)*70*k)[...,None]
     o=np.dstack([np.clip(col,0,255),b[...,3]]).astype('uint8')
     Image.fromarray(o).save(OUT+'belt-'+main+('-'+tag if tag else '')+'.webp',quality=84,method=6)
+
+# new picture code for the app, so phones fetch the new pictures instead of their saved copies
+import hashlib,re
+h=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(OUT+'*.webp')+glob.glob('img/menu/*.webp')))).hexdigest()[:8]
+t=open('index.html',encoding='utf-8',newline='').read(); t2,k=re.subn(r"const PIC_V='[^']*'","const PIC_V='"+h+"'",t); assert k==1
+open('index.html','w',encoding='utf-8',newline='').write(t2); print('PIC_V',h)
