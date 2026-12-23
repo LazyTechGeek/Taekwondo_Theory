@@ -1098,7 +1098,7 @@ body.mt #home .mode.pr,body.mt #home .mode.mg,body.mt #home .mode.show{display:f
   background:var(--card);border:1.5px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 #52657f;transition:transform .08s,box-shadow .08s}
 body.mt #home .mode:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #52657f!important}
 body.mt #home .mode .nmPic{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;height:98px;aspect-ratio:auto;padding:7px 10px;object-fit:contain;filter:none;border-radius:10px;background:#f1dfbd url(img/menu-manual/parchment.webp) center/cover}
-body.mt #home .mode:is([data-mode=turbo],[data-mode=sl],[data-mode=gp]) .nmPic{padding:2px 4px}   /* these have their own scene, so they can fill the panel */
+body.mt #home .mode:is([data-mode=turbo],[data-mode=sl],[data-mode=gp],[data-mode=clock]) .nmPic{padding:2px 4px}   /* these have their own scene, so they can fill the panel */
 body.mt #home .mode.pr .hTx{display:block}
 body.mt #home .mode.pr b,body.mt #home .mode.mg b,body.mt #home .mode.show b{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:34px;margin:0;padding:2px 4px;font-size:.95rem;font-weight:700;line-height:1.12;text-align:center;color:#fff;text-shadow:none}
 body.mt #home .mode.show::before,body.mt #home .mode.show::after,body.mt #home .mode.show :is(.hLights,.portrait,.hTrophy,.hTlLogo,.hShowTx>span,.hPlay){display:none!important}
@@ -16738,7 +16738,7 @@ window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a
 window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
-const PIC_V='9c2816ce';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
+const PIC_V='4354f563';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
@@ -18744,8 +18744,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.124';
+const APP_VERSION='3.125';
 const VERSION_NOTES=[
+['3.125','Training manual theme: the Beat the Clock picture now has the hand racing round with a trail behind it.'],
 ['3.124','Training manual theme: the Taekwondo Turbo picture now shows the bike racing for the answer signs, past a broken-down car.'],
 ['3.123','Training manual theme: the Grand Prix picture is now a proper race, with a rival firing a foot guard at the leader.'],
 ['3.122','Changed menu pictures now show straight away instead of the phone keeping the old copy.'],
