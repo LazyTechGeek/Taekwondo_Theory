@@ -1040,7 +1040,7 @@ section#hf .life.used::after,section#hf .lstack .life.used::after{inset:auto;lef
 .gpHelp b{display:block}.gpHelp small{color:var(--muted);font-size:.8rem}
 #gp iframe,#bp iframe,#tl iframe,#gs iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#0b0620}
 
-/* ===== NEW MENU (3.116, beta: developer mode + "See beta releases"; body.nm) =====
+/* ===== NEW MENU (3.116, beta: developer mode -> Theme (Cartoon or Training manual); body.nm) =====
    Tabs along the bottom (Learn / Games / Game Shows / Settings), picture cards from img/menu/ (made in ChatGPT, sources in art/menu/). */
 .nmPic,#nmTabs,.nmChip{display:none}
 body.nm #home{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
@@ -1072,6 +1072,55 @@ body.nm #nmTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;positio
 #nmTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 2px;border:0;border-radius:14px;background:none;color:#9aa6c2;font-size:.74rem;font-weight:700;line-height:1.1}
 #nmTabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #nmTabs button.on{color:#fff;background:linear-gradient(180deg,#e0343f,#a51f2a);box-shadow:0 4px 14px #e0343f55,inset 0 1px 0 #ffffff33}
+
+/* ===== TRAINING MANUAL THEME (3.119; body.nm.mt = the tabbed menu above, redressed) =====
+   Navy cards with a parchment panel and an ink drawing (img/menu-manual/, made by art/menu-manual/export.py), realistic belts. Menu screen only. */
+.beltPic{display:none}
+body:has(.overlay.show) #nmTabs{display:none!important}   /* the tab bar must not cover a pop-up */
+body.nm:not(.mt) #home .mode.show .nmPic{display:none}
+body.mt{background:#0a1326}
+body.mt #home{--hd:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--edge:#7f93b5;--card:#0f1c33;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+body.mt #home .hH,body.mt #home h1,body.mt #home .mode.show b{font-weight:800;letter-spacing:-.01em;text-shadow:none}
+body.mt .hHero{background:none;border:0;box-shadow:none;border-radius:0;padding:2px 2px 4px;margin-bottom:8px;overflow:visible}
+body.mt .hHero::before,body.mt .hHero::after{display:none}
+body.mt .hTaeguk{width:36px;height:36px;filter:none}
+body.mt #home h1{display:block;font-size:clamp(1.25rem,6.2vw,1.7rem);line-height:1.1}
+body.mt .nmItf{all:unset}
+body.mt .nmChip{min-height:78px!important;padding:6px 14px 6px 10px!important;gap:0;background:var(--card);border:1.5px solid var(--edge);border-radius:14px}
+body.mt .nmChip .beltPic{display:block;flex:none;width:44%;max-width:170px;height:64px;object-fit:contain}
+body.mt .nmChip .nmG{display:flex;flex-direction:column;gap:1px;margin-left:12px;padding:6px 0 6px 14px;border-left:1.5px solid var(--edge);font-size:.86rem;color:#d5dded}
+body.mt .nmChip .nmG b{font-size:1.3rem;line-height:1.15}
+body.mt .nmChip i{width:10px;height:10px;border-right:2.5px solid #fff;border-top:2.5px solid #fff;transform:rotate(45deg);flex:none}
+body.mt #home .hSec{margin:10px 2px 9px;padding:0 0 5px;border:0}body.mt #home .hSec::after{display:none}body.mt #home .hSec small{display:none}
+body.mt #home .hSec .hH{font-size:1.35rem}
+body.mt .hPractice,body.mt .hMini,body.mt #home.simple .hPractice,body.mt #home.simple .hMini{gap:11px 10px}
+body.mt #home .mode.pr,body.mt #home .mode.mg,body.mt #home .mode.show{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:3px;overflow:hidden;
+  background:var(--card);border:1.5px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 #52657f;transition:transform .08s,box-shadow .08s}
+body.mt #home .mode:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #52657f!important}
+body.mt #home .mode .nmPic{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;height:98px;aspect-ratio:auto;padding:7px 10px;object-fit:contain;filter:none;border-radius:10px;background:#f1dfbd url(img/menu-manual/parchment.webp) center/cover}
+body.mt #home .mode.pr .hTx{display:block}
+body.mt #home .mode.pr b,body.mt #home .mode.mg b,body.mt #home .mode.show b{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:34px;margin:0;padding:2px 4px;font-size:.95rem;font-weight:700;line-height:1.12;text-align:center;color:#fff;text-shadow:none}
+body.mt #home .mode.show::before,body.mt #home .mode.show::after,body.mt #home .mode.show :is(.hLights,.portrait,.hTrophy,.hTlLogo,.hShowTx>span,.hPlay){display:none!important}
+body.mt .hShows{grid-template-columns:minmax(0,1fr);gap:12px}
+body.mt #home .mode.show .nmPic{height:clamp(78px,12.4vh,138px)}
+body.mt #home .mode.show .hShowTx{width:100%}body.mt #home .mode.show b{font-size:1.02rem;min-height:38px}
+body.mt #nmTabs{grid-template-columns:1fr 1fr 1.3fr 1fr;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a1326;border:0;border-top:1px solid #2b3a57;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.mt #nmTabs svg{display:none}
+body.mt #nmTabs button{min-height:44px;padding:4px 2px;border:1.5px solid #7f93b5;border-radius:10px;color:#fff;font-size:.84rem;font-weight:600;white-space:nowrap;background:#0f1c33}
+body.mt #nmTabs button.on{background:#c0323a;border-color:#ef7b80;box-shadow:none;font-weight:700}
+body.mt .hPanel{background:var(--card);border:1.5px solid var(--edge);border-radius:14px;box-shadow:none}
+body.mt .hSimple[aria-checked="true"]{box-shadow:none}
+body.mt .gSelBtn{border-color:var(--edge);min-height:76px}
+body.mt .gSelBtn .beltPic{display:block;flex:none;width:118px;height:60px;object-fit:contain}
+body.mt .gSelBtn{gap:10px}body.mt .gSelBtn b{font-size:1.15rem;white-space:nowrap}
+@media (max-width:380px){body.mt .gSelBtn .beltPic{width:98px}}
+body.mt .gOpt .beltPic{display:block;flex:none;width:72px;height:38px;object-fit:contain}
+body.mt :is(.gSelBtn,.gOpt) .belt{display:none}
+@media (min-width:560px){body.mt .hShows{grid-template-columns:repeat(3,minmax(0,1fr))}body.mt #home .mode .nmPic{height:130px}}
+.thSw{margin:12px 0 0;padding:10px 12px 12px;border-radius:12px;background:#2a2410;border:1.5px solid #f0c24b;color:#fff;font-weight:700}
+.thSw div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.thSw button{min-height:44px;padding:4px;border-radius:10px;border:1.5px solid #7a6930;background:#171307;color:#fff;font-size:.84rem;font-weight:700;line-height:1.15}
+.thSw button.on{background:#f0c24b;border-color:#f0c24b;color:#1a1400}
 </style>
 
 
@@ -15579,8 +15628,8 @@ const BELT_NAMES=['White Belt','Yellow Tag','Yellow Belt','Green Tag','Green Bel
 function renderHome(){
   if(window.BETA_ON)nmApply();
   $('#gsMode').classList.toggle('hide',!(DEV.on&&GS.on));     // the Grading Simulator only shows when switched on in developer mode
-  $('#grades').innerHTML=GRADES.map((G,i)=>`<button class="gOpt ${i===S.grade?'on':''}" data-g="${i}" role="option" aria-selected="${i===S.grade}">${beltHTML(i)}<b>${G.name}</b><small>${BELT_NAMES[i]}</small></button>`).join('');
-  $('#gSelBtn').innerHTML=`${beltHTML(S.grade)}<b>${GRADES[S.grade].name}</b><small>${BELT_NAMES[S.grade]}</small>`;
+  $('#grades').innerHTML=GRADES.map((G,i)=>`<button class="gOpt ${i===S.grade?'on':''}" data-g="${i}" role="option" aria-selected="${i===S.grade}">${beltHTML(i)}${beltPic(i)}<b>${G.name}</b><small>${BELT_NAMES[i]}</small></button>`).join('');
+  $('#gSelBtn').innerHTML=`${beltHTML(S.grade)}${beltPic(S.grade)}<b>${GRADES[S.grade].name}</b><small>${BELT_NAMES[S.grade]}</small>`;
   $('#home').classList.toggle('simple',!!S.simple);$('#simpleBtn').setAttribute('aria-checked',S.simple?'true':'false');
   seg($('#scope'),SCOPES,'scope');
   seg($('#dir'),DIRS,'dir');
@@ -16442,7 +16491,7 @@ function devBoxes(id){
 function devBarHTML(){const n=devCount();
   return `<div class="devBar" id="devBar"><b>Developer mode</b> · <span id="devN">${n} change${n===1?'':'s'}</span><br>Edit Pronounced / MP3, then press play to hear it.
     <div class="row"><button data-dev="review" class="devRev">🎧 Review audio (${arevList().filter(f=>!AREV.r[f.file]).length} to check)</button><button data-dev="copy">Copy changes</button><button data-dev="export">Export spreadsheet</button><button data-dev="undo">Undo all</button></div></div>`}
-function devSwHTML(){return `<label class="devSw">Developer mode<input type="checkbox" id="devSw" ${DEV.on?'checked':''}></label><label class="devSw">Grading Simulator (beta)<input type="checkbox" id="gsSw" ${GS.on?'checked':''}></label><label class="devSw">See beta releases<input type="checkbox" id="betaSw" ${BETA.on?'checked':''}></label>`}
+function devSwHTML(){return `<label class="devSw">Developer mode<input type="checkbox" id="devSw" ${DEV.on?'checked':''}></label><label class="devSw">Grading Simulator (beta)<input type="checkbox" id="gsSw" ${GS.on?'checked':''}></label><label class="devSw">See beta releases<input type="checkbox" id="betaSw" ${BETA.on?'checked':''}></label><div class="thSw">Theme<div id="thSw">${THEMES.map(([v,l])=>`<button data-th="${v}" class="${v===THEME.v?'on':''}" aria-pressed="${v===THEME.v}">${l}</button>`).join('')}</div></div>`}
 function devSet(on){DEV.on=on;devSave();nmApply();if(!on){sgStop();$('#devSwBox')&&setTimeout(()=>{const b=$('#devSwBox');if(b&&!DEV.on)b.innerHTML=''},400)}
   if(!$('#study').classList.contains('hide'))renderStudy();}
 $('#sgRevChk').onchange=e=>{DEV.rev=e.target.checked;try{localStorage.setItem('tkdDevRev',DEV.rev?'1':'0')}catch(_){}sgStop();renderStudy()};
@@ -16687,13 +16736,21 @@ const BETA={on:false};try{BETA.on=localStorage.getItem('tkdBeta')==='1'}catch(e)
 window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a game with a beta then shows an extra button on its own menu
 window.GP_BETA=window.BETA_ON;
 
-/* NEW MENU (3.116): only while developer mode + "See beta releases" are on (BETA_ON). Tabs, picture cards, grade chip. */
-const NM={tab:'learn',PICS:{quiz:'quick-quiz',patterns:'pattern-quiz',pat:'patterns',flash:'flashcards',study:'study-guide',body:'body-map',turbo:'turbo',sl:'snakes-ladders',match:'memory-match',clock:'beat-the-clock',ws:'word-search',hm:'hangman',gp:'grand-prix',bp:'balloon-pop',gs:'grading-simulator'}};
+/* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
+const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
+try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
+if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
+const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
+const BELT_PICS=['white','white-yellow','yellow','yellow-green','green','green-blue','blue','blue-red','red','red-black'];   // by grade; every Dan grade = black
+function beltPic(g){return themeNow()==='manual'?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp" alt="">`:''}
+/* NEW MENU (3.116): tabs, picture cards, grade chip; used by the Cartoon and Training manual themes. */
+const NM={tab:'learn',PICS:{quiz:'quick-quiz',patterns:'pattern-quiz',pat:'patterns',flash:'flashcards',study:'study-guide',body:'body-map',turbo:'turbo',sl:'snakes-ladders',match:'memory-match',clock:'beat-the-clock',ws:'word-search',hm:'hangman',gp:'grand-prix',bp:'balloon-pop',gs:'grading-simulator',chaser:'chaser',hof:'theory-master',tl:'taerigi-it-lucky'}};   // the last three only have a Training manual picture
 try{NM.tab=localStorage.getItem('tkdMenuTab')||'learn'}catch(e){}
-document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[b.dataset.mode];if(f)b.insertAdjacentHTML('afterbegin',`<img class="nmPic" src="img/menu/${f}.webp" alt="" loading="lazy">`)});
-function nmApply(){const on=BETA_ON();document.body.classList.toggle('nm',on);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
+document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[b.dataset.mode];if(f)b.insertAdjacentHTML('afterbegin',`<img class="nmPic" data-f="${f}" alt="">`)});
+function nmApply(){const th=themeNow(),on=NM_ON(),mt=th==='manual';document.body.classList.toggle('nm',on);document.body.classList.toggle('mt',mt);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
+  if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&i.closest('.show'))return;const u=`img/${mt?'menu-manual':'menu'}/${i.dataset.f}.webp`;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them
   document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
-  const c=document.querySelector('#nmChip');if(c&&on)c.innerHTML=`${beltHTML(S.grade)}<b>${GRADES[S.grade].name}</b><span>${(SCOPES.find(x=>x[0]===S.scope)||['',''])[1]}</span><i>Change ›</i>`}
+  const c=document.querySelector('#nmChip');if(c&&on){const sc=(SCOPES.find(x=>x[0]===S.scope)||['',''])[1],nm=GRADES[S.grade].name;c.innerHTML=mt?`${beltPic(S.grade)}<span class="nmG"><b>${nm}</b>${sc}</span><i></i>`:`${beltHTML(S.grade)}<b>${nm}</b><span>${sc}</span><i>Change ›</i>`;c.setAttribute('aria-label',`${nm}, ${sc}. Change`)}}
 function nmTab(t){NM.tab=t;document.querySelector('#nmTabs').classList.remove('away');try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
 document.querySelector('#nmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nmTab(b.dataset.tab)});
 document.querySelector('#nmChip').addEventListener('click',()=>nmTab('settings'));
@@ -16822,7 +16879,7 @@ window.TL_MAKE=()=>{
   }
   return out;
 };
-window.TL_EXIT=()=>{goHome();if(BETA_ON()){nmTab('shows');return}setTimeout(()=>{const h=$('#showHead');if(h)h.scrollIntoView({block:'start'})},0)};   // back to the Game Shows part of the menu
+window.TL_EXIT=()=>{goHome();if(NM_ON()){nmTab('shows');return}setTimeout(()=>{const h=$('#showHead');if(h)h.scrollIntoView({block:'start'})},0)};   // back to the Game Shows part of the menu
 {const m=$('#tlSrc').textContent.match(/class="game-logo" src="([^"]+)"/);if(m)$('#tlLogo').src=m[1]}                 // reuse the game's own logo on its menu card
 function tlKill(){const f=document.querySelector('#tl iframe');if(f)f.remove()}
 
@@ -18434,7 +18491,7 @@ function tDeco(type,x,cy,s){
    Both games draw from items(inScope) — the same grade, material and
    topic settings (and the same syllabus lists) as every other game.
    ===================================================================== */
-function backToMini(){goHome();if(BETA_ON()){nmTab('games');return}setTimeout(()=>{const h=$('#miniHead');if(h)h.scrollIntoView({block:'start'})},0)}
+function backToMini(){goHome();if(NM_ON()){nmTab('games');return}setTimeout(()=>{const h=$('#miniHead');if(h)h.scrollIntoView({block:'start'})},0)}
 function gradeLabel(){return RG_ON?rgText():`${GRADES[S.grade].name} · ${SCOPES.find(x=>x[0]===S.scope)[1].toLowerCase()}`}
 
 /* =====================================================================
@@ -18685,8 +18742,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.118';
+const APP_VERSION='3.119';
 const VERSION_NOTES=[
+['3.119','Developer mode has a Theme choice for the menu: Classic, Cartoon or the new Training manual look (ink drawings on parchment and realistic belts). Everyone else keeps the Classic menu.'],
 ['3.118','New menu (beta): the Grand Prix picture no longer has a helmet.'],
 ['3.117','New menu (beta): smaller cards and pictures, a slim header with an ITF badge, a slimmer tab bar that slides out of the way while you scroll, a new Patterns picture (block) and a Body Map picture with target spots and High / Middle / Low lines.'],
 ['3.116','New menu look to try (developer mode with See beta releases on): tabs along the bottom for Learn, Games, Game Shows and Settings, and picture cards. Everyone else keeps the current menu.'],
@@ -18822,9 +18880,11 @@ $('#verBtn').onclick=()=>{
   let taps=0,tt=0;
   $('#verTitle').onclick=()=>{const now=Date.now();taps=now-tt<1500?taps+1:1;tt=now;
     if(taps>=5&&!DEV.on){taps=0;devSet(true);renderHome();$('#devSwBox').innerHTML=devSwHTML();toast('Developer mode on')}};
+  $('#devSwBox').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;THEME.v=b.dataset.th;try{localStorage.setItem('tkdTheme',THEME.v)}catch(_){}
+    renderHome();document.querySelectorAll('#thSw button').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)});toast('Theme: '+b.textContent)};
   $('#devSwBox').onchange=e=>{if(e.target.id==='devSw'){devSet(e.target.checked);renderHome();toast(e.target.checked?'Developer mode on':'Developer mode off')}
     if(e.target.id==='gsSw'){GS.on=e.target.checked;try{localStorage.setItem('tkdGs',GS.on?'1':'0')}catch(_){}renderHome();toast(GS.on?'Grading Simulator shown on the menu':'Grading Simulator hidden')}
-    if(e.target.id==='betaSw'){BETA.on=e.target.checked;try{localStorage.setItem('tkdBeta',BETA.on?'1':'0')}catch(_){}nmApply();toast(BETA.on?'Beta releases on: games with a beta version now show an extra button on their own menu':'Beta releases off')}};
+    if(e.target.id==='betaSw'){BETA.on=e.target.checked;try{localStorage.setItem('tkdBeta',BETA.on?'1':'0')}catch(_){}toast(BETA.on?'Beta releases on: games with a beta version now show an extra button on their own menu':'Beta releases off')}};
 };
 
 renderHome();
