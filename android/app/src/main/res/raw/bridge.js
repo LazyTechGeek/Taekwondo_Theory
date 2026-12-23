@@ -49,7 +49,7 @@
   };
 
   // Check for updates
-  const card = document.createElement('div');
+  const card = document.createElement('div'); card.id = 'tkdCard';
   card.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:#000a;font-family:inherit';
   const show = (title, text, buttons = [], pc = null) => {
     card.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:340px;background:#121c33;color:#eef1f7;border:1px solid #6f85ad;border-radius:16px;padding:20px;text-align:center"><b style="display:block;font-size:1.15rem;margin-bottom:8px"></b><div class="t" style="line-height:1.45;color:#c4cde0"></div><div class="p" style="height:10px;border-radius:5px;background:#26334f;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;background:#2d5fd3"></i></div><div class="b" style="display:flex;gap:10px;margin-top:18px"></div></div>';

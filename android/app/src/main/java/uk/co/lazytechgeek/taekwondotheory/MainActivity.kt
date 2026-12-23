@@ -86,7 +86,16 @@ class MainActivity : Activity() {
                 "html" -> "text/html"; "webp" -> "image/webp"; "png" -> "image/png"; "mp3" -> "audio/mpeg"; "mp4" -> "video/mp4"; "json" -> "application/json"
                 else -> "application/octet-stream"
             }
-            return WebResourceResponse(type, if (type.startsWith("text")) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-store", "Accept-Ranges" to "bytes"), s)
+            val head = mutableMapOf("Cache-Control" to "no-store", "Accept-Ranges" to "bytes")
+            // Skipping about in a video or sound asks for part of a file. The WebView moves the stream to the right place by itself, but it must be told so (206).
+            val part = r.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value?.let { Regex("""bytes=(\d+)-(\d*)""").matchEntire(it.trim()) }
+            val total = s.available().toLong()
+            if (part != null && total > 0 && part.groupValues[1].toLong() < total) {
+                val from = part.groupValues[1].toLong(); val to = part.groupValues[2].toLongOrNull()?.coerceAtMost(total - 1) ?: (total - 1)
+                head["Content-Range"] = "bytes $from-$to/$total"
+                return WebResourceResponse(type, null, 206, "Partial Content", head, s)
+            }
+            return WebResourceResponse(type, if (type.startsWith("text")) "utf-8" else null, 200, "OK", head, s)
         }
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
             if (!r.isForMainFrame || r.url.toString().startsWith(HOME)) return false

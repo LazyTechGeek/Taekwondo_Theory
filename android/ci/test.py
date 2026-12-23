@@ -26,15 +26,20 @@ class Page:
                 return 'JS ERROR '+json.dumps(r['exceptionDetails'])[:400] if 'exceptionDetails' in r else r.get('result',{}).get('value')
 def check(name,ok,info=''):
     global bad;bad+=not ok;say('PASS' if ok else 'FAIL',name,info)
-def start():sh(f'am start -W -n {PKG}/.MainActivity');time.sleep(4);p=Page();time.sleep(2);return p
+def start():sh(f'am start -W -n {PKG}/.MainActivity');time.sleep(4);p=Page();time.sleep(2);say('  focus',sh('dumpsys window | grep mCurrentFocus'));return p
 def wait(p,e,n=60):
     for _ in range(n):
         v=p.js(e)
         if v and not str(v).startswith('JS ERR'):return v
         time.sleep(1)
-CARD="(document.querySelector('[role=dialog][aria-modal=true] b')||{}).textContent"
-def press(p,t):return p.js("(()=>{const b=[...document.querySelectorAll('[role=dialog] button')].find(x=>x.textContent===%s);if(b)b.click();return !!b})()"%json.dumps(t))
+CARD="(document.querySelector('#tkdCard b')||{}).textContent"
+def press(p,t):return p.js("(()=>{const b=[...document.querySelectorAll('#tkdCard button')].find(x=>x.textContent===%s);if(b)b.click();return !!b})()"%json.dumps(t))
 W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1])
+for _ in range(12):                                                         # the emulator's own home screen often hangs at first: close its pop-up
+    sh('settings put global hide_error_dialogs 1');f=sh('dumpsys window | grep mCurrentFocus')
+    if 'Not Responding' in f:sh('am crash com.google.android.apps.nexuslauncher');sh('am force-stop com.google.android.apps.nexuslauncher');sh('input keyevent 3')
+    time.sleep(5)
+say('focus at start',sh('dumpsys window | grep mCurrentFocus'))
 sh('svc wifi disable; svc data disable');time.sleep(3)                      # first run with no internet at all
 p=start();shot('01-first-run-offline')
 v0=p.js('APP_VERSION');check('opens offline',bool(v0),v0);say('webview',p.js('navigator.userAgent'))
@@ -46,7 +51,7 @@ for n,s in(('chon-ji',36),('yul-gok',100)):
     a=p.js(VID%(n,s));check('video seeks '+n,isinstance(a,list) and s<a[1]<s+5,a)
 p.js("document.querySelector('#tkdUpd').click()");time.sleep(3);shot('02-update-offline');t=p.js(CARD);check('update check offline says so',t=='Could not update',t);press(p,'OK')
 sh('svc wifi enable; svc data enable');time.sleep(12)
-p.js("document.querySelector('#tkdUpd').click()");t=wait(p,"((x)=>x&&x!=='Checking…'&&x!=='Check for updates'?x:'')("+CARD+")");shot('03-update-found');check('finds the newer version',t=='Update ready',str(t)+' '+str(p.js("(document.querySelector('[role=dialog][aria-modal=true] .t')||{}).textContent")))
+p.js("document.querySelector('#tkdUpd').click()");t=wait(p,"((x)=>x&&x!=='Checking…'&&x!=='Check for updates'?x:'')("+CARD+")");shot('03-update-found');check('finds the newer version',t=='Update ready',str(t)+' '+str(p.js("(document.querySelector('#tkdCard .t')||{}).textContent")))
 press(p,'Download');time.sleep(.5);shot('04-downloading');t=wait(p,f"(x=>x&&x!=='Downloading'?x:'')({CARD})",120);shot('05-updated');check('downloads it',t=='Updated',t)
 p.js("localStorage.setItem('tkd_test','kept')");press(p,'Open it');time.sleep(4);p=Page();v1=p.js('APP_VERSION');check('new version is running',v1 and v1!=v0,f'{v0} -> {v1}')
 sh('am force-stop '+PKG);p=start();check('still new after a restart',p.js('APP_VERSION')==v1);check('scores kept',p.js("localStorage.getItem('tkd_test')")=='kept')
@@ -68,7 +73,7 @@ for i,m in enumerate(modes or[]):
         sh('input keyevent 4');time.sleep(1.2)
     check(f'Back works from {m}',p.js("!document.querySelector('#home').classList.contains('hide')"),sec)
 p.js("nmTab('settings')");p.js("document.querySelector('#gdExport').click()");time.sleep(5);shot('10-save-file');say('front window',sh('dumpsys window | grep mCurrentFocus'));sh('input keyevent 4');time.sleep(2)
-p.js("nmTab('learn'),document.querySelector('#home .mode[data-mode=pat]').click()");time.sleep(1);say('video buttons',p.js("[...document.querySelectorAll('#pat button')].map(b=>b.textContent.trim()).filter(t=>/watch|video/i.test(t)).length"));p.js("[...document.querySelectorAll('#pat button')].find(b=>/watch|video/i.test(b.textContent)).click()");time.sleep(15);shot('11-youtube');say('youtube',p.js("[...document.querySelectorAll('#vidOv iframe')].map(f=>f.src.slice(0,120))"),p.js("document.querySelector('#vidMsg').textContent"))
+p.js("S.grade=5,renderHome(),1");p.js("nmTab('learn'),document.querySelector('#home .mode[data-mode=pat]').click()");time.sleep(1);say('video buttons',p.js("[...document.querySelectorAll('#pat button')].map(b=>b.textContent.trim()).filter(t=>/watch|video/i.test(t)).length"));p.js("[...document.querySelectorAll('#pat button')].find(b=>/watch|video/i.test(b.textContent)).click()");time.sleep(15);shot('11-youtube');say('youtube',p.js("[...document.querySelectorAll('#vidOv iframe')].map(f=>f.src.slice(0,120))"),p.js("document.querySelector('#vidMsg').textContent"))
 sh('input keyevent 4');time.sleep(1);check('Back closes the video',p.js("document.querySelector('#vidOv').classList.contains('hide')"))
 sh('input keyevent 3');time.sleep(2);sh(f'input swipe {W//2} {H*4//5} {W//2} {H//5} 200');time.sleep(2);shot('12-icon')
 say('crashes:',sh('logcat -d -b crash | tail -30') or 'none');say('page errors:',sh('logcat -d -s chromium:E | grep -i "Uncaught" | tail -10') or 'none')

@@ -27,6 +27,12 @@ jobs:
         run: |
           android/bundle.sh e46ab5f
           cd android && gradle :app:assembleDebug 2>&1 | tee ../build.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Check that a signed release builds (with a throwaway key)
+        run: |
+          export ANDROID_KEY_FILE=$RUNNER_TEMP/t.p12 ANDROID_KEY_PASS=throwaway
+          keytool -genkeypair -storetype PKCS12 -keystore $ANDROID_KEY_FILE -storepass $ANDROID_KEY_PASS -alias taekwondo -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 36500 -dname "CN=test"
+          cd android && gradle :app:assembleRelease 2>&1 | tee -a ../build.log; test ${PIPESTATUS[0]} -eq 0
+          $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner verify -v app/build/outputs/apk/release/app-release.apk | head -8 | tee -a ../sign.txt; ls -l app/build/outputs/apk/release | tee -a ../sign.txt
       - name: Allow the emulator to use the machine's virtualisation
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -46,7 +52,7 @@ jobs:
       - name: Keep the results
         if: always()
         run: |
-          mkdir -p out; tail -60 build.log > out/build.txt || true; grep -E "^e: |error:" build.log >> out/build.txt || true
+          mkdir -p out; cp sign.txt out/ || true; tail -60 build.log > out/build.txt || true; grep -E "^e: |error:" build.log >> out/build.txt || true
           cd out && git init -q && git checkout -q -b android-test-results && git add -A
           git -c user.name=LazyTechGeek -c user.email=dave@lazytechgeek.co.uk commit -qm "Android test results, run ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-test-results
