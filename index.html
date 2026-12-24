@@ -10937,8 +10937,9 @@ const POSE = {
   squat: { y: 4.3, ln: 0.42, L: [2.8, 3.4, -1.5], R: [2.8, 3.4, 1.5], l: [0.5, 0.75, -1.25], r: [0.3, 0.75, 1.25] },
   peer: { y: 9.0, ln: 0.12, tw: 0.15, L: [1.4, 8.2, -1.5], R: [2.3, 14.6, 0.9], l: [0, 0.75, -1.2], r: [0, 0.75, 1.2] },
   cheer: { y: 9.1, L: [1.2, 16.6, -2.2], R: [1.2, 16.6, 2.2], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
-  tell: { y: 9.1, ln: 0.08, L: [-0.2, 8.3, -1.9], R: [4.9, 13.2, 1.0], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
-  tell2: { y: 9.1, ln: 0.14, L: [-0.2, 8.3, -1.9], R: [4.7, 10.2, 1.0], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
+  // both hands out in front, patting the air: down you go
+  tell: { y: 9.1, ln: 0.06, L: [4.3, 12.4, -1.5], R: [4.3, 12.4, 1.5], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
+  tell2: { y: 9.05, ln: 0.12, L: [4.2, 9.3, -1.6], R: [4.2, 9.3, 1.6], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
   pointL: { y: 9.1, L: [1.2, 14.6, -6.2], R: [-0.2, 8.3, 1.9], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
 };
 const swap = p => { const f = q => [q[0], q[1], -q[2]]; return { ...p, tw: -(p.tw || 0), L: f(p.R), R: f(p.L), l: f(p.r), r: f(p.l), lead: 1 }; };
@@ -10964,10 +10965,11 @@ const SEATED = line([[0, 0.3, "floor", 0], [POINT + 0.3, 0.3, "clap", 0], [15.4,
 
 // THE JOKE ON THE MENU (3.144, Dave's idea; anyone who has been to a competition has heard it): three people sitting round the match get up,
 // an official gets out of his chair to tell them, and they sit down again, the last one a bit late
-const JOKE = 19, SAY = [6.3, 10.2];
+// they are all up before the camera goes over to them. Plays ONCE each time the level is picked, not on a loop
+const JOKE = 13, SAY = [5.5, 9.4];
 const upDown = (a, b, how) => line([[0, 0.1, "floor", 0], [a, 0.4, "squat", 0], [a + 0.4, 0.45, how, 0], [b, 0.4, "squat", 0], [b + 0.4, 0.4, "floor", 0]], JOKE);
-const UPS = [upDown(2.6, 7.9, "peer"), upDown(3.3, 8.3, "cheer"), upDown(4.0, 9.7, "peer")];
-const TELLER = line([[0, 0.1, "chair", 0, 0], [5.3, 0.6, "tell", 2.6, 0.24], [6.7, 0.25, "tell2", 2.6, 0.24], [7.1, 0.25, "tell", 2.6, 0.24], [7.6, 0.25, "tell2", 2.6, 0.24], [8.0, 0.25, "tell", 2.6, 0.24], [8.9, 0.25, "tell2", 2.6, 0.24], [9.3, 0.25, "tell", 2.6, 0.24], [10.6, 0.4, "ease", 2.6, 0.24], [11.6, 0.6, "chair", 0, 0]], JOKE);
+const UPS = [upDown(1.2, 7.1, "peer"), upDown(1.7, 7.5, "cheer"), upDown(2.2, 8.9, "peer")];
+const TELLER = line([[0, 0.1, "chair", 0, 0], [4.6, 0.6, "tell", 2.6, 0.24], [5.9, 0.28, "tell2", 2.6, 0.24], [6.35, 0.28, "tell", 2.6, 0.24], [6.9, 0.28, "tell2", 2.6, 0.24], [7.35, 0.28, "tell", 2.6, 0.24], [8.2, 0.28, "tell2", 2.6, 0.24], [8.65, 0.28, "tell", 2.6, 0.24], [9.2, 0.28, "tell2", 2.6, 0.24], [9.8, 0.4, "ease", 2.6, 0.24], [10.8, 0.6, "chair", 0, 0]], JOKE);
 
 /* ---------- working out one person ---------- */
 const FV = {}; for (const k of ["a", "b", "c", "d", "e", "x", "y", "z", "p"]) FV[k] = null;
@@ -11003,7 +11005,7 @@ function folkDraw(o, time) {
     folkLimb(S, H, LIMB.UA, LIMB.FA, el, base, "ua", "fa", C.top); FM.b.setPosition(H);
     if (o.gloves) { const g = o.gloves[s < 0 ? 0 : 1]; V.x.set(0, 1, 0).transformDirection(FM.b); V.z.set(-V.x.z, 0, V.x.x).normalize(); V.y.crossVectors(V.z, V.x); g.matrix.copy(base).multiply(FM.g.makeBasis(V.x, V.y, V.z).setPosition(H.x + V.x.x * 0.1, H.y - 0.5, H.z + V.x.z * 0.1).scale(V.p.set(0.5, 0.5, 0.5 * (s < 0 ? 1 : -1) * 1))); }
     else put("hand", FM.b, C.skin);
-    if (o.flags) { FM.g.makeRotationZ(h[1] > 9 ? 0 : -1.25).setPosition(H); FM.f.multiplyMatrices(FM.f.makeRotationY(-p.w), FM.g); FM.f.setPosition(H); put("flag", FM.f, null); put("cloth", FM.f, s < 0 ? C.f0 : C.f1); }
+    if (o.flags && !(FOLK.joke && o.joke)) { FM.g.makeRotationZ(h[1] > 9 ? 0 : -1.25).setPosition(H); FM.f.multiplyMatrices(FM.f.makeRotationY(-p.w), FM.g); FM.f.setPosition(H); put("flag", FM.f, null); put("cloth", FM.f, s < 0 ? C.f0 : C.f1); }
     // the leg
     const f = s < 0 ? p.l : p.r, J = V.a.set(p.x - sw * s * 0.72 , p.y - 0.35, cw * s * 0.72), A = V.b.set(f[0], f[1], f[2]), up = f[1] > 2;
     const kn = V.p.set(cw - sw * s * 0.28, up ? 0.5 : 0.15, sw + cw * s * 0.28); if (p.out) kn.set(lerp(kn.x, 0.5, p.out), lerp(kn.y, 0.7, p.out), lerp(kn.z, s * 2.2, p.out));
@@ -11055,13 +11057,13 @@ function buildFolk(g, solid0, soft, placed0) {
 }
 // what the official says, in a speech bubble over his head
 function sayIt(cam) {
-  const el = $("say"), t = FOLK.jt % JOKE, on = FOLK.joke && t > SAY[0] && t < SAY[1]; if (el.classList.contains("on") !== on) el.classList.toggle("on", on); if (!on) return;
+  const el = $("say"), t = FOLK.jt, on = FOLK.joke && t > SAY[0] && t < SAY[1]; if (el.classList.contains("on") !== on) el.classList.toggle("on", on); if (!on) return;
   const o = FOLK.teller, p = FV.p.set(o.x + Math.cos(o.a) * 2.6 * o.s, 18.6 * o.s, o.z + Math.sin(o.a) * 2.6 * o.s).project(cam), w = innerWidth, x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * innerHeight, h = el.offsetWidth / 2, side = w > innerHeight ? $("title").querySelector("b").getBoundingClientRect().right + 12 + h : 0, c = clamp(Math.max(x, side), h + 8, w - h - 8);      // (beside the title on a phone held sideways)
   el.style.transform = "translate(" + Math.round(c - h) + "px," + Math.round(y - el.offsetHeight - 13) + "px)"; el.style.setProperty("--tip", Math.round(clamp(x - c + h, 18, h * 2 - 18)) + "px");
 }
 // just before the picture is drawn: work out everybody the camera can see
 function drawFolk(cam, dt) {
-  FOLK.joke = G.state === "menu" && !!FOLK.teller; FOLK.jt = FOLK.joke ? FOLK.jt + dt : 0; if (FUN.kick) for (const m of [FUN.kick.k.g, FUN.kick.thigh, FUN.kick.shin, FUN.kick.knee, FUN.kick.foot, FUN.kick.sh]) m.visible = !FOLK.joke; if (!FOLK.m) return; FOLK.t += dt; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!FOLK.all.length) return;
+  FOLK.joke = G.state === "menu" && !!FOLK.teller; FOLK.jt = FOLK.joke ? Math.min(JOKE - 0.01, FOLK.jt + dt) : JOKE - 0.01; if (FUN.kick) for (const m of [FUN.kick.k.g, FUN.kick.thigh, FUN.kick.shin, FUN.kick.knee, FUN.kick.foot, FUN.kick.sh]) m.visible = !FOLK.joke; if (!FOLK.m) return; FOLK.t += dt; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!FOLK.all.length) return;
   // the class shout on their fourth punch, if you are driving past
   if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 12 * BIG, P.z - 30 * BIG) < 110) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
   cam.updateMatrixWorld(); FOLK.fr.setFromProjectionMatrix(FOLK.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); FOLK.n = 0;
@@ -11521,7 +11523,7 @@ function draw(raw) {
   if (G.state === "menu") {
     // behind the start screen: a slow look round the hall while the cars drive themselves
     const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
-    if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); const jt = FOLK.joke ? FOLK.jt % JOKE : 0, j = clamp((jt - 1.2) / 1.6, 0, 1) * clamp((12.6 - jt) / 1.8, 0, 1), k = j * j * (3 - 2 * j);      // (a look across at the people who have stood up)
+    if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); const jt = FOLK.joke ? FOLK.jt : 0, j = clamp((jt - 3.1) / 1.4, 0, 1) * clamp((12.6 - jt) / 1.8, 0, 1), k = j * j * (3 - 2 * j);      // (a look across at the people who have stood up)
       cam.position.x += 40 * k; cam.position.z += 6 * k; cam.lookAt(V.at[0], V.at[1] - 12 + 15 * k, V.at[2] - 30 * k); W3.banner.visible = true; } else {
     cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
@@ -20786,8 +20788,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.144';
+const APP_VERSION='3.145';
 const VERSION_NOTES=[
+['3.145','Micro Taekwondo (still for testing only): the sit-down joke plays once when you pick Sparring Squiggle, and the official just uses his hands.'],
 ['3.144','Micro Taekwondo (still for testing only): some of the crowd get told to sit down on the Sparring Squiggle menu.'],
 ['3.143','Micro Taekwondo (still for testing only): the karts are now as tiny as a computer mouse next to the people, and each race opens on the whole hall and zooms in.'],
 ['3.142','Micro Taekwondo (still for testing only): a class trains in the middle of the Training Hall, a sparring match goes on in Sparring Squiggle, and far less gear lies on the track.'],
