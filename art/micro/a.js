@@ -23,6 +23,7 @@ const CFG = {
   // your own steering (Dave: it was far too twitchy): a tap is a nudge, holding turns harder bit by bit
   TAP: 0.3, HOLD_T: 0.55, MY_TURN: 2.35,   // how hard at first touch, seconds to full lock, full lock
   HELP: 0.55, STRAIGHTEN: 1.7, MAX_OFF: 0.62,   // share of a bend the car takes by itself; how fast it lines up when you let go; most it can point away from the track (radians)
+  LAST: 1.1, LAST_FUN: 1.35, LAST_MUSIC: 1.08,   // the last lap: how much quicker the cars, the giants and the tune go
   AI_JUMP: 0.3,                          // how often a rival takes a short cut
   AI_SKILL: [0.99, 0.97, 0.95],          // the three rivals, as a share of your top speed
   BOOST: 1.42, BOOST_T: 2.2,             // power-up boost
@@ -44,12 +45,14 @@ const STEP = 0.5;                        // the track is worked out as a point e
    so a named circuit is the same every time. */
 const TRACKS = [
   { id: "loop", name: "Warm-up Lap", seed: 11,
-    pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [40, 40], [8, 28], [-26, 40], [-64, 44], [-88, 20], [-86, -18], [-66, -40]] },
+    pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [46, 41], [22, 26], [10, 8], [-8, 8], [-20, 26], [-38, 42], [-66, 42], [-88, 20], [-86, -18], [-66, -40]],
+    fun: { jump: { from: [50, 41], to: [-36, 41], d: -2.7 }, swing: { at: 0.12 } } },
   { id: "squiggle", name: "Sparring Squiggle", seed: 23,
     pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
     fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
   { id: "board", name: "Board Breaker", seed: 37,
-    pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 48], [10, 40], [-10, 22], [-34, 24], [-48, 42], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]] },
+    pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 47], [14, 38], [-2, 18], [-18, 10], [-34, 20], [-48, 41], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]],
+    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 } } },
 ];
 
 const SAVE = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("tkd_micro") || "{}") || {}; } catch (e) {} return Object.assign({ track: "loop", snd: true, music: true, best: {} }, o); })();
@@ -99,7 +102,7 @@ function layout() {
   const N = TR.N, U = TR.units, r = rng(TR.def.seed), taken = [[0, U(26)], [N - U(22), U(22)]];      // keep the start line and grid clear
   const free = (i, gap) => taken.every(([j, g]) => { let d = Math.abs(i - j); d = Math.min(d, N - d); return d > g + gap; });
   const straightest = (i, span) => { let best = i, bk = 1e9; for (let k = -span; k <= span; k += 2) { let s = 0; for (let q = -U(5); q <= U(5); q += 4) s += Math.abs(TR.K[TR.w(i + k + q)]); if (s < bk && free(TR.w(i + k), U(4))) { bk = s; best = TR.w(i + k); } } return best; };
-  const out = { boxes: [], ramps: [], gear: [], bags: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
+  const out = { boxes: [], ramps: [], gear: [], bags: [], rolls: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
   // straights: runs where the track hardly bends
   const runs = []; let a = -1;
   for (let i = 0; i <= N; i++) { const flat = i < N && Math.abs(TR.K[i]) < 1 / 90; if (flat && a < 0) a = i; if (!flat && a >= 0) { runs.push([a, i - a]); a = -1; } }
@@ -117,6 +120,8 @@ function layout() {
     for (let q = 0; q < N / 3 && at < 0; q += 4) for (const g of [q, -q]) if (at < 0 && free(TR.w(c + g), U(6))) at = TR.w(c + g);
     if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 2.95 }); taken.push([at, U(9)]); }
   }
+  // where the runaway head guards of the last lap roll about
+  for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
   const kinds = shuffle(["headguard", "glove", "footguard", "paddle", "beltroll"], r);
   for (let i = U(27); i < N - U(24); i += U(11)) {

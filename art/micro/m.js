@@ -68,6 +68,7 @@ function dashMake(cb) {
 // one tune at a time, whatever is pressed: MUS.want says whether it should be playing, MUS.src is the one that is
 const MUS = { src: null, gain: null, want: false };
 function musicVolume() { let v = 70; try { const o = JSON.parse(localStorage.getItem("tkd_gp") || "{}"); if (isFinite(+o.musicVol)) v = clamp(+o.musicVol, 0, 100); } catch (e) {} return v / 70 * 0.45; }      // the app's own music volume; its usual 70 = the level the tune was made at
+function musicRate(k) { try { if (MUS.src) MUS.src.node.playbackRate.setTargetAtTime(k, actx.currentTime, 0.3); } catch (e) {} }      // the last lap
 function music(on) {
   MUS.want = !!on && SAVE.music;
   if (!MUS.want) {
@@ -80,7 +81,7 @@ function music(on) {
     try {
       if (!MUS.gain) { MUS.gain = actx.createGain(); const comp = actx.createDynamicsCompressor(); MUS.gain.connect(comp); comp.connect(actx.destination); }
       MUS.gain.gain.value = musicVolume();
-      const node = actx.createBufferSource(), fade = actx.createGain(); node.buffer = buf; node.loop = true; node.connect(fade); fade.connect(MUS.gain); node.start(); MUS.src = { node, fade };
+      const node = actx.createBufferSource(), fade = actx.createGain(); node.buffer = buf; node.loop = true; node.connect(fade); fade.connect(MUS.gain); if (G.last) node.playbackRate.value = CFG.LAST_MUSIC; node.start(); MUS.src = { node, fade };
     } catch (e) { console.warn("music", e); }
   });
 }

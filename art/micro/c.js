@@ -75,7 +75,7 @@ function stepCar(c, dt) {
     steerIn *= lerp(CFG.TAP, 1, Math.min(1, c.hold / CFG.HOLD_T)) * clamp((CFG.MAX_OFF - off) / 0.35, 0, 1);
   }
   c.steer += (steerIn - c.steer) * Math.min(1, dt * (mine ? 12 : 10));
-  let top = racing ? CFG.VMAX * c.skill * c.band : 0;
+  let top = racing ? CFG.VMAX * c.skill * c.band * (G.last ? CFG.LAST : 1) : 0;
   if (c.boost > 0) top *= c.boostK;
   if (c.spin > 0) top *= 0.2; else if (c.bump > 0) top *= 0.4;
   if (c.scrape > 0) top *= mine ? 0.85 : 0.7;
@@ -235,7 +235,7 @@ function update(raw) {
     if (G.state === "race" && lap > c.lap && lap > 1) {
       c.lap = lap;
       if (lap > CFG.LAPS) { if (!c.done) { c.done = true; c.doneT = G.raceT; if (c.me) finish(); } }
-      else if (c.me) { msg(lap === CFG.LAPS ? "Final lap!" : "Lap " + lap, "", 1300); sfx.lap(); }
+      else if (c.me) { msg(lap === CFG.LAPS ? "Final lap!" : "Lap " + lap, lap === CFG.LAPS ? "Everything speeds up!" : "", lap === CFG.LAPS ? 1700 : 1300); sfx.lap(); }
     }
   }
   // flying foot guards: they follow the track and steer towards the car in front
@@ -360,6 +360,8 @@ function draw(raw) {
   }
   // a giant the camera would pass through steps out of the picture
   if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
+  if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
+  if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
   W3.r.render(W3.scene, cam);
 }
 
