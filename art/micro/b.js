@@ -8,7 +8,7 @@ const T1 = {}, T2 = {};
 const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
 const BELTS = ["#ffffff", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
-  setPlace(def.theme); TR = makeTrack(def); LAY = layout();
+  CFG.LAPS = def.laps || 3; setPlace(def.theme); TR = makeTrack(def); LAY = layout();
   if (W3.world) { W3.scene.remove(W3.world); W3.world.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
   const g = W3.world = new T.Group(); W3.scene.add(g);
   const N = TR.N, U = TR.units, r = rng(def.seed * 7 + 1), HW = CFG.HALF_W, UP = [0, 1, 0];

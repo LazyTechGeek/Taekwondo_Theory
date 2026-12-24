@@ -311,7 +311,7 @@ function finish() {
   P.place = place; G.place = place;
   music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
-  const id = TR.def.id, old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
+  const id = TR.def.id + "-b", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
 const clock = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1);
 const ORD = ["", "ST", "ND", "RD", "TH"];
@@ -319,7 +319,7 @@ function showEnd() {
   $("hud").hidden = true; $("end").hidden = false;
   $("endHead").textContent = G.place === 1 ? "You won!" : G.place <= 3 ? "Well driven!" : "Race over";
   $("endPlace").innerHTML = G.place + "<sup>" + ORD[G.place] + "</sup>";
-  const best = SAVE.best[TR.def.id];
+  const best = SAVE.best[TR.def.id + "-b"];
   $("endLines").innerHTML = "Time <b>" + clock(G.raceT) + "</b>" + (G.newBest ? " · new best!" : best ? " · best " + clock(best) : "") + "<br>" +
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
@@ -403,7 +403,7 @@ function renderMenu() {
   for (const t of TRACKS) {
     const b = document.createElement("button"); b.className = "trk" + (t.id === TR.def.id ? " on" : "");
     const cv = document.createElement("canvas"); cv.width = 128; cv.height = 96; const keep = TR; TR = t === keep.def ? keep : Object.assign(makeTrack(t), {}); if (!TR.box) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TR.N; i += 4) { x0 = Math.min(x0, TR.X[i]); x1 = Math.max(x1, TR.X[i]); z0 = Math.min(z0, TR.Z[i]); z1 = Math.max(z1, TR.Z[i]); } TR.box = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, span: Math.max(x1 - x0, (z1 - z0) * 4 / 3) }; } drawMap(cv, false); TR = keep;
-    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id] ? "Best " + clock(SAVE.best[t.id]) : "";
+    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-b"] ? "Best " + clock(SAVE.best[t.id + "-b"]) : "";
     b.append(cv, n, s); b.onclick = () => { if (t.id === TR.def.id) return; SAVE.track = t.id; store(); buildWorld(t); grid(true); renderMenu(); sfx.tick(); };
     row.append(b);
   }

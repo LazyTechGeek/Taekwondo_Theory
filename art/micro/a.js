@@ -56,14 +56,14 @@ const THEMES = {
 };
 const TRACKS = [
   { id: "loop", name: "Training Hall", theme: "wood", seed: 11,
-    pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [46, 41], [22, 26], [10, 8], [-8, 8], [-20, 26], [-38, 42], [-66, 42], [-88, 20], [-86, -18], [-66, -40]],
-    fun: { jump: { from: [50, 41], to: [-36, 41], d: -2.7 }, swing: { at: 0.12 } } },
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", seed: 23,
-    pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
-    fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
+    pts: [[32, 62], [-6, 63], [-46, 62], [-84, 54], [-101, 24], [-88, -8], [-60, -21], [-38, -26], [-24, -42], [-14, -60], [4, -68], [22, -60], [30, -42], [42, -26], [64, -20], [90, -8], [101, 24], [84, 54]],
+    fun: { jump: { from: [-46, -24], to: [49, -24], d: 2.7 }, swing: { at: 0.13 } } },
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", laps: 2, seed: 23,
+    pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
+    fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
   { id: "board", name: "Board Breaker", theme: "field", seed: 37,
-    pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 47], [14, 38], [-2, 18], [-18, 10], [-34, 20], [-48, 41], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]],
-    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 }, breakers: 1 } },
+    pts: [[-100, -34], [-101, 6], [-94, 42], [-68, 62], [-32, 64], [10, 58], [54, 46], [90, 28], [101, 2], [88, -24], [62, -34], [40, -26], [28, -8], [10, 4], [-8, -4], [-18, -24], [-32, -46], [-56, -62], [-84, -60]],
+    fun: { jump: { from: [66, -34], to: [-46, -57], d: 2.7 }, chop: { at: 0.27 }, breakers: 1 } },
 ];
 
 const SAVE = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("tkd_micro") || "{}") || {}; } catch (e) {} return Object.assign({ track: "loop", snd: true, music: true, best: {} }, o); })();
@@ -282,8 +282,8 @@ function buildField() {
   // bunting on poles all round
   const flags = (ax, az, bx, bz) => { const n = 10; for (const [x, z] of [[ax, az], [bx, bz]]) add(cyl(0.35, 0.3, 21, 6), "#d9d2c2", x, 10.5, z); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, y = 20.4 - Math.sin(f * Math.PI) * 4; add(t3Ex(t3Poly([[-0.95, 0], [0.95, 0], [0, -2.2]]), 0.06), FL[k % 5], lerp(ax, bx, f), y, lerp(az, bz, f), 0, -Math.atan2(bz - az, bx - ax)); } };
   for (let k = 0; k < 8; k++) for (const e of [-1, 1]) flags(-RX + 4 + k * 29, e * (RZ - 5), -RX + 33 + k * 29, e * (RZ - 5)); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) flags(e * (RX - 5), -RZ + 5 + k * 29, e * (RX - 5), -RZ + 34 + k * 29);
-  // gazebos in the corners, with a table under each
-  for (const [x, z, c] of [[-RX + 22, -RZ + 20, "#d8322f"], [RX - 22, RZ - 20, "#2a62d8"], [-RX + 22, RZ - 20, "#f2f0e8"], [RX - 22, -RZ + 20, "#f2f0e8"]]) { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); }
+  // gazebos well clear of the track, with a table under each
+  for (const [x, z, c] of [[16, -RZ + 21, "#d8322f"], [RX - 22, RZ - 20, "#2a62d8"], [-56, 6, "#f2f0e8"], [RX - 22, -RZ + 20, "#f2f0e8"]]) { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); }
   s.add(new T.Mesh(t3Merge(parts), W3.mLit));
 }
 function buildRoom() {
