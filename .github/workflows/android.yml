@@ -77,6 +77,7 @@ jobs:
           if [ -z "$ANDROID_KEY" ]; then echo "::warning::No ANDROID_KEY secret yet, so nothing was published"; exit 0; fi
           # the secret is one line: password:key file in base64
           export ANDROID_KEY_PASS="${ANDROID_KEY%%:*}" ANDROID_KEY_FILE="$RUNNER_TEMP/key.p12"
+          echo "::add-mask::$ANDROID_KEY_PASS"
           printf '%s' "${ANDROID_KEY#*:}" | base64 -d > "$ANDROID_KEY_FILE"
           android/bundle.sh
           (cd android && gradle :app:assembleRelease)
