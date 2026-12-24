@@ -299,7 +299,7 @@ function startRace() {
   G.state = "count"; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
   const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
-  CARS.forEach((c, k) => c.belt.material.color.set(BELT_MAIN[k ? others[k - 1] : mine]));
+  CARS.forEach((c, k) => { const b = BELT_MAIN[k ? others[k - 1] : mine]; c.belt.material.color.set(b); c.collar.visible = b === "#15151a"; });
   INPUT.ptr.clear(); INPUT.l = INPUT.r = false;
   for (const id of ["menu", "end", "how", "qa"]) $(id).hidden = true;
   $("hud").hidden = false; $("hud").classList.remove("asking"); showItem(); hud(true);

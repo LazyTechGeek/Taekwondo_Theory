@@ -190,6 +190,7 @@ function init3d() {
     const sun = new T.DirectionalLight("#fff3df", 0.72); sun.position.set(50, 90, 35); s.add(sun);
     W3.mLit = new T.MeshLambertMaterial({ vertexColors: true });
     W3.mShiny = new T.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: "#5a5a5a" });
+    W3.mCar = new T.MeshPhongMaterial({ vertexColors: true, shininess: 95, specular: "#8c8c8c" });
     W3.mGlass = new T.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.46, shininess: 90, specular: "#ffffff", depthWrite: false });
     W3.shadowTex = canvasTex(64, 64, c => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, "rgba(0,0,0,.62)"); g.addColorStop(0.55, "rgba(0,0,0,.34)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
     W3.mShadow = new T.MeshBasicMaterial({ map: W3.shadowTex, transparent: true, depthWrite: false, toneMapped: false });
@@ -216,54 +217,70 @@ function size() {
 }
 
 /* ---------- the hall: jigsaw mats, walls, and a few things round the edge ---------- */
-const MAT_RED = "#d9505a", MAT_BLUE = "#3f66c8", TILE = 8;
+const MAT_RED = "#c23a4b", MAT_BLUE = "#2f59b4", TILE = 8;
 function matTexture() {
-  // two by two mats, red and blue, with the jigsaw teeth where they join
+  // two by two foam mats, red and blue, with rounded jigsaw teeth where they join
   return canvasTex(1024, 1024, (c, W) => {
-    const H = W / 2, col = (i, j) => ((i + j) & 1) ? MAT_BLUE : MAT_RED, TEETH = 16, P = H / TEETH, D = 11;
+    const H = W / 2, col = (i, j) => ((i + j) & 1) ? MAT_BLUE : MAT_RED, TEETH = 11, P = H / TEETH, D = 13, F = 4.5, r = rng(5);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = col(i, j); c.fillRect(i * H, j * H, H, H); }
-    const tooth = (x, y, w, h, colour) => { c.fillStyle = colour; c.fillRect(x, y, w, h); };
-    for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) {
-      c.save(); c.translate(ox, oy);
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < TEETH; k++) {
-        const up = k % 2 === 0;
-        // the join along the top of mat (i, j): its teeth go up into the mat above, and that mat's come down into it
-        tooth(i * H + k * P, j * H + (up ? -D : 0), P, D, up ? col(i, j) : col(i, j + 1));
-        tooth(i * H + (up ? -D : 0), j * H + k * P, D, P, up ? col(i, j) : col(i + 1, j));
-      }
-      c.strokeStyle = "rgba(0,0,0,.32)"; c.lineWidth = 2; c.lineJoin = "round";
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        c.beginPath(); for (let k = 0; k < TEETH; k++) { const y = j * H + (k % 2 === 0 ? -D : D); c.lineTo(i * H + k * P, y); c.lineTo(i * H + (k + 1) * P, y); } c.stroke();
-        c.beginPath(); for (let k = 0; k < TEETH; k++) { const x = i * H + (k % 2 === 0 ? -D : D); c.lineTo(x, j * H + k * P); c.lineTo(x, j * H + (k + 1) * P); } c.stroke();
-      }
-      c.restore();
+    // the line of the join, along x from 0 to H: teeth a little wider at the tip than at the neck, with soft corners
+    const join = () => { c.moveTo(0, D); for (let k = 0; k < TEETH; k++) { const a = (k + 0.25) * P, b = (k + 0.75) * P; c.lineTo(a - F, D); c.quadraticCurveTo(a + 1, D, a, D - 8); c.lineTo(a - F, -D + 7); c.quadraticCurveTo(a - F - 1, -D, a + 4, -D); c.lineTo(b - 4, -D); c.quadraticCurveTo(b + F + 1, -D, b + F, -D + 7); c.lineTo(b, D - 8); c.quadraticCurveTo(b - 1, D, b + F, D); } c.lineTo(H, D); };
+    const each = f => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (const v of [0, 1]) { c.save(); c.translate(ox + i * H, oy + j * H); if (v) c.transform(0, 1, 1, 0, 0, 0); f(col(i, j), col(i, j + 1)); c.restore(); } };
+    each((a, b) => { c.fillStyle = b; c.fillRect(0, -1, H, D + 1); c.fillStyle = a; c.beginPath(); join(); c.closePath(); c.fill(); });
+    // the foam: a raised woven pattern, lit from one side
+    for (let y = 0; y < W; y += 8) for (let x = 0; x < W; x += 8) {
+      const o = ((x + y) >> 3) & 1, n = r() * 0.05; c.fillStyle = "rgba(255,255,255," + (0.085 + n) + ")"; if (o) c.fillRect(x + 1, y + 1, 6, 2.4); else c.fillRect(x + 1, y + 1, 2.4, 6);
+      c.fillStyle = "rgba(0,0,20," + (0.13 + n) + ")"; if (o) c.fillRect(x + 1, y + 5, 6, 2.4); else c.fillRect(x + 5, y + 1, 2.4, 6);
     }
-    // the foam: a fine criss-cross and a few specks
-    c.strokeStyle = "rgba(255,255,255,.05)"; c.lineWidth = 1;
-    for (let k = -W; k < W * 2; k += 9) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + W, W); c.stroke(); c.beginPath(); c.moveTo(k, W); c.lineTo(k + W, 0); c.stroke(); }
-    const r = rng(5);
-    for (let k = 0; k < 2600; k++) { c.fillStyle = r() < 0.5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.06)"; c.fillRect(r() * W, r() * W, 2, 2); }
+    // each mat has been walked on: soft lighter and darker patches (drawn round the edges too, so the pattern joins up)
+    for (let k = 0; k < 26; k++) { const x = r() * W, y = r() * W, q = 50 + r() * 110, l = r() < 0.5; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, q); g.addColorStop(0, l ? "rgba(255,255,255,.055)" : "rgba(0,0,30,.075)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(x + ox - q, y + oy - q, q * 2, q * 2); } }
+    // the joins: a dark gap with a light lip beside it
+    each(() => { c.lineJoin = "round"; c.beginPath(); join(); c.save(); c.translate(1.8, 2.2); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 2.4; c.stroke(); c.restore(); c.strokeStyle = "rgba(10,8,30,.6)"; c.lineWidth = 2.6; c.stroke(); });
   }, true);
 }
 function buildRoom() {
-  const s = W3.scene, RX = CFG.ROOM_X, RZ = CFG.ROOM_Z;
+  const s = W3.scene, RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
   const ft = matTexture(); ft.repeat.set(RX / TILE, RZ / TILE); ft.anisotropy = W3.r.capabilities.getMaxAnisotropy();
   const floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: ft })); s.add(floor);
-  // walls: cream above, wooden panels below
-  const wt = canvasTex(256, 512, (c, w, h) => {
-    c.fillStyle = "#efe3cb"; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#b9844f"; c.fillRect(0, h * 0.6, w, h * 0.4);
-    c.fillStyle = "rgba(0,0,0,.16)"; for (let x = 0; x < w; x += 32) c.fillRect(x, h * 0.6, 2, h * 0.4);
-    c.fillStyle = "#8a5a30"; c.fillRect(0, h * 0.6, w, 10); c.fillStyle = "#5b3a20"; c.fillRect(0, h - 22, w, 22);
+  // the walls: cream plaster between oak posts, with a row of small-paned windows along the top
+  const wt = canvasTex(512, 1024, (c, w, h) => {
+    const y = u => h * (1 - u / WH), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f4ead6"); g.addColorStop(1, "#dccbac"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const wx = 60, ww = w - 120, wy = y(40), wh = y(27) - wy, sky = c.createLinearGradient(0, wy, 0, wy + wh); sky.addColorStop(0, "#9cc4ee"); sky.addColorStop(1, "#e4f1fb");
+    c.fillStyle = "#6f4526"; c.fillRect(wx - 14, wy - 14, ww + 28, wh + 28); c.fillStyle = sky; c.fillRect(wx, wy, ww, wh);
+    c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(wx + 40, wy + wh); c.lineTo(wx + 150, wy); c.lineTo(wx + 230, wy); c.lineTo(wx + 120, wy + wh); c.fill();
+    c.fillStyle = "#7d4f2c"; for (let k = 1; k < 5; k++) c.fillRect(wx + ww * k / 5 - 4, wy, 8, wh); for (let k = 1; k < 3; k++) c.fillRect(wx, wy + wh * k / 3 - 4, ww, 8);
+    c.fillStyle = OAK2; c.fillRect(0, y(9), w, h); c.fillStyle = "rgba(50,25,5,.28)"; for (let x = 0; x < w; x += 42) c.fillRect(x, y(9), 4, h); c.fillStyle = "#6f4526"; c.fillRect(0, y(9.6), w, 20); c.fillRect(0, h - 40, w, 40);
+    const q = rng(9); for (let k = 0; k < 260; k++) { c.fillStyle = "rgba(60,30,8," + q() * 0.1 + ")"; c.fillRect(q() * w, y(9) + q() * h * 0.2, 30 + q() * 60, 2); }
   }, true);
-  const WH = 40, wall = (len, x, z, ry) => { const m = wt.clone(); m.needsUpdate = true; m.repeat.set(len / 24, 1); const q = new T.Mesh(new T.PlaneGeometry(len, WH), new T.MeshLambertMaterial({ map: m })); q.position.set(x, WH / 2, z); q.rotation.y = ry; s.add(q); };
+  const wall = (len, x, z, ry) => { const m = wt.clone(); m.needsUpdate = true; m.repeat.set(Math.round(len / 24), 1); const q = new T.Mesh(new T.PlaneGeometry(len, WH), new T.MeshLambertMaterial({ map: m })); q.position.set(x, WH / 2, z); q.rotation.y = ry; s.add(q); };
   wall(RX * 2, 0, -RZ, 0); wall(RX * 2, 0, RZ, Math.PI); wall(RZ * 2, -RX, 0, Math.PI / 2); wall(RZ * 2, RX, 0, -Math.PI / 2);
-  // round the edge of the hall: stacks of spare mats, a bench and two punch bags
-  const parts = [], stack = (x, z, n, ry) => { for (let k = 0; k < n; k++) parts.push({ g: t3Box(20, 1.7, 20), c: k % 2 ? MAT_RED : MAT_BLUE, m: M4(x + (k % 3 - 1) * 0.7, 0.85 + k * 1.72, z + ((k * 2) % 3 - 1) * 0.6, 0, ry + k * 0.05) }); };
-  stack(-RX + 16, -RZ + 15, 5, 0.1); stack(RX - 17, RZ - 15, 4, -0.2); stack(RX - 16, -RZ + 14, 3, 0.3);
-  parts.push({ g: t3Box(46, 1.2, 7), c: "#c08a52", m: M4(-10, 6, -RZ + 5) }, { g: t3Box(1.6, 6, 6), c: "#8a5a30", m: M4(-30, 3, -RZ + 5) }, { g: t3Box(1.6, 6, 6), c: "#8a5a30", m: M4(10, 3, -RZ + 5) });
-  for (const x of [48, 66]) parts.push({ g: cyl(3.3, 3.3, 15, 18), c: "#1d1d24", m: M4(x, 13.5, RZ - 9) }, { g: cyl(3.36, 3.36, 2.2, 18), c: "#c2262c", m: M4(x, 15, RZ - 9) }, { g: cyl(0.25, 0.25, 19, 6), c: "#777777", m: M4(x, 30.5, RZ - 9) });
+  const parts = [], add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) });
+  // posts and beams standing proud of the walls
+  const along = (len, f) => { const n = Math.round(len / 24); for (let k = 0; k <= n; k++) f(-len / 2 + k * len / n); };
+  for (const z of [-1, 1]) { along(RX * 2, x => add(t3Box(2.2, WH, 1.6), OAK, x, WH / 2, z * (RZ - 0.8))); for (const y of [25.5, 42]) add(t3Box(RX * 2, 1.6, 1.3), OAK, 0, y, z * (RZ - 0.65)); }
+  for (const x of [-1, 1]) { along(RZ * 2, z => add(t3Box(1.6, WH, 2.2), OAK, x * (RX - 0.8), WH / 2, z)); for (const y of [25.5, 42]) add(t3Box(1.3, 1.6, RZ * 2), OAK, x * (RX - 0.65), y, 0); }
+  // stacks of spare mats in the corners, and mats stood on end against the wall
+  const stack = (x, z, n, ry) => { for (let k = 0; k < n; k++) add(t3Box(20, 1.7, 20), k % 2 ? "#c2384a" : "#2c54ac", x + (k % 3 - 1) * 0.7, 0.85 + k * 1.72, z + ((k * 2) % 3 - 1) * 0.6, 0, ry + k * 0.05); };
+  stack(-RX + 16, -RZ + 15, 6, 0.1); stack(RX - 17, RZ - 15, 5, -0.2); stack(RX - 16, -RZ + 14, 4, 0.3); stack(-RX + 16, RZ - 15, 3, -0.1);
+  const stood = (x, z, sd) => { for (let k = 0; k < 5; k++) add(t3Box(3, 21, 12), k % 2 ? "#c2384a" : "#2c54ac", x + k * 3.2, 10.6, z + sd * 0.6, sd * -0.09, 0, 0); };
+  stood(-62, -RZ + 8, -1); stood(30, RZ - 8, 1);
+  // benches along all four walls
+  const bench = (x, z, ry) => { const b = M4(x, 0, z, 0, ry), p = (g, c, ...m) => parts.push({ g, c, m: b.clone().multiply(M4(...m)) }); for (const d of [-1.9, 0, 1.9]) p(t3Box(34, 0.8, 1.6), "#bd8650", 0, 6, d); for (const e of [-13, 13]) { p(t3Box(1.4, 5.6, 5), OAK, e, 2.8, 0); } p(t3Box(26, 1, 1), OAK, 0, 2.2, 0); };
+  bench(-14, -RZ + 7, 0); bench(52, -RZ + 7, 0); bench(-30, RZ - 7, 0); bench(-RX + 7, 4, Math.PI / 2); bench(RX - 7, -8, Math.PI / 2);
+  // punch bags on chains
+  for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(3.3, 3.3, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(3.38, 3.38, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(3.3, 0.8, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
   s.add(new T.Mesh(t3Merge(parts), W3.mLit));
+  // framed posters of kicks
+  const poster = (pose, x, z, ry) => {
+    const t = canvasTex(256, 256, (c, w) => {
+      c.fillStyle = "#e9e4d8"; c.fillRect(0, 0, w, w); c.fillStyle = "#d9d2c2"; c.beginPath(); c.arc(128, 122, 88, 0, TAU); c.fill(); c.strokeStyle = c.fillStyle = "#3a3c46"; c.lineCap = c.lineJoin = "round";
+      const L = (wd, ...p) => { c.lineWidth = wd; c.beginPath(); p.forEach(([a, b], n) => n ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); };
+      if (pose) { L(22, [118, 226], [122, 178], [126, 142]); L(24, [128, 140], [172, 104], [216, 66]); L(12, [212, 72], [226, 52]); L(30, [124, 136], [98, 92]); L(13, [98, 88], [76, 112], [92, 128]); L(13, [106, 84], [132, 84], [142, 66]); c.beginPath(); c.arc(82, 62, 16, 0, TAU); c.fill(); }      // a high side kick
+      else { L(20, [112, 178], [92, 200], [108, 222]); L(22, [122, 150], [164, 146], [220, 140]); L(12, [218, 146], [224, 126]); L(30, [118, 144], [104, 98]); L(13, [106, 96], [136, 112], [128, 88]); L(13, [100, 94], [74, 114], [58, 98]); c.beginPath(); c.arc(98, 66, 16, 0, TAU); c.fill(); }      // a flying kick
+    }), m = new T.Mesh(new T.PlaneGeometry(15, 15), new T.MeshLambertMaterial({ map: t })), fr = new T.Mesh(t3Merge([{ g: t3Box(16.4, 16.4, 0.5), c: "#4a2e1a" }]), W3.mLit);
+    m.position.set(0, 0, 0.3); fr.add(m); fr.position.set(x, 17.3, z); fr.rotation.y = ry; s.add(fr);
+  };
+  poster(1, -36, -RZ + 0.5, 0); poster(0, 38, -RZ + 0.5, 0); poster(0, -12, RZ - 0.5, Math.PI); poster(1, -RX + 0.5, 11, Math.PI / 2); poster(0, RX - 0.5, -11, -Math.PI / 2);
 }
 
 /* ---------- the giant things lying about: sparring gear, a water bottle, boards (r = the room each needs) ---------- */
