@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Micro Taekwondo</title>
+<style>
+/* MICRO TAEKWONDO (3.130, beta). A race of tiny toy cars round the floor of a taekwondo training hall.
+   Runs in its own frame inside the ITF Taekwondo Theory app and asks the app for its questions (MT_MAKE). */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#e9dcc3}
+:root{--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right))}
+.pill{background:#0b1226e0;border:2px solid #9fb4de;border-radius:999px;padding:7px 14px;font-weight:800;font-size:.88rem;line-height:1;box-shadow:0 3px 0 #0007}
+.out{color:#ffd23d;text-shadow:-2px -2px 0 #12183a,2px -2px 0 #12183a,-2px 2px 0 #12183a,2px 2px 0 #12183a,0 4px 0 #12183a,0 6px 8px #0008;font-weight:900;font-style:italic;letter-spacing:.5px}
+
+/* ---------- race screen ---------- */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#exitBtn{position:absolute;top:var(--st);left:var(--sl)}
+#lapBox{position:absolute;top:calc(var(--st) + 44px);left:var(--sl);background:#0b1226e0;border-radius:12px;padding:6px 12px 7px;font-weight:900;font-style:italic;font-size:1.25rem;box-shadow:0 3px 0 #0007}
+#lapBox b{color:#ffd23d}
+#map{position:absolute;top:calc(var(--st) + 88px);left:var(--sl);width:96px;height:96px;background:#0b1226cc;border-radius:16px;box-shadow:0 3px 0 #0007}
+#place{position:absolute;top:calc(var(--st) + 2px);right:calc(var(--sr) + 4px);font-size:3.6rem;line-height:1}
+#place sup{font-size:.5em;vertical-align:top;position:relative;top:.12em;margin-left:1px}
+#msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:min(15vw,4.4rem);line-height:1.05;opacity:0;transform:scale(.6);transition:opacity .18s,transform .18s}
+#msg.on{opacity:1;transform:none}
+#msg small{display:block;font-size:.42em;color:#fff;font-style:normal;margin-top:6px}
+#pop{position:absolute;left:0;right:0;top:43%;text-align:center;font-size:1.7rem;opacity:0;transition:opacity .2s}
+#pop.on{opacity:1}
+#pop.bad{color:#ff8d8d}
+.steer{position:absolute;bottom:var(--sb);width:86px;height:86px;border-radius:50%;background:#0b122666;border:3px solid #ffffffb0;display:flex;align-items:center;justify-content:center}
+.steer svg{width:44px;height:44px}
+.steer.on{background:#ffd23d99;border-color:#fff}
+#btnL{left:var(--sl)}#btnR{right:var(--sr)}
+#itemBtn{position:absolute;left:50%;bottom:var(--sb);width:98px;height:98px;margin-left:-49px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff6c9 0,#ffd23d 46%,#f29a12 100%);border:5px solid #fff;box-shadow:0 0 0 3px #12183a,0 6px 0 #12183a99;display:flex;align-items:center;justify-content:center;transition:transform .12s,opacity .2s,filter .2s}
+#itemBtn svg{width:70px;height:70px;filter:drop-shadow(0 2px 0 #0005)}
+#itemBtn.empty{opacity:.42;filter:grayscale(.85)}
+#itemBtn.got{animation:got .5s}
+#itemBtn:active{transform:scale(.92)}
+@keyframes got{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:none}}
+#hud.asking>*:not(#msg):not(#pop){visibility:hidden}
+#shield{position:absolute;left:50%;bottom:calc(var(--sb) + 108px);transform:translateX(-50%);font-size:.8rem}
+
+/* ---------- question ---------- */
+#qa{position:fixed;inset:0;pointer-events:none}
+#qBox{position:absolute;top:calc(var(--st) + 6px);left:var(--sl);right:var(--sr);background:#0f1933f5;border:2px solid #9fb4de;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 5px 0 #0007}
+#qTag{font-size:.74rem;font-weight:800;letter-spacing:1.5px;color:#ffd23d;text-transform:uppercase;margin-bottom:6px}
+#qText{font-size:1.32rem;font-weight:800;line-height:1.25}
+#qBar{height:8px;border-radius:4px;background:#26334f;margin-top:12px;overflow:hidden}
+#qBar i{display:block;height:100%;width:100%;background:#ffd23d;border-radius:4px}
+#qNote{min-height:1.2em;margin-top:8px;font-weight:800;font-size:1rem}
+#qNote.ok{color:#5ee08f}#qNote.no{color:#ff8d8d}
+#qBtns{position:absolute;left:var(--sl);right:var(--sr);bottom:var(--sb);display:flex;gap:12px;pointer-events:auto}
+.ans{flex:1;min-height:92px;padding:10px 8px;border-radius:18px;background:#1b2a52f5;border:3px solid #9fb4de;font-size:1.22rem;font-weight:800;line-height:1.2;box-shadow:0 5px 0 #0007;overflow-wrap:anywhere}
+.ans:active{transform:translateY(2px)}
+.ans.ok{background:#1f9d57;border-color:#bff5d5}.ans.no{background:#c2313b;border-color:#ffc9cd}.ans.dim{opacity:.55}
+
+/* ---------- start, how to play, results ---------- */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#menu{justify-content:space-between;background:linear-gradient(#0b1020ee 0,#0b102099 20%,#0b102000 38%,#0b102000 50%,#0b1020b8 66%,#0b1020f2 100%)}
+#menuTop{width:100%;display:flex;justify-content:space-between;align-items:center}
+#title{text-align:center;margin-top:6px;line-height:.92}
+#title span{display:block;font-size:min(9vw,2.4rem);color:#fff}
+#title b{display:block;font-size:min(13.5vw,3.7rem)}
+#title i{text-shadow:none;display:inline-block;margin-top:10px;font-style:normal;font-size:.72rem;font-weight:800;letter-spacing:2px;background:#ffd23d;color:#12183a;border-radius:6px;padding:3px 8px}
+#menuBot{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+#trackRow{display:flex;gap:8px}
+.trk{flex:1;min-width:0;background:#0f1933e8;border:3px solid #4a5d8c;border-radius:16px;padding:8px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.trk canvas{width:64px;height:48px}
+.trk b{font-size:.8rem;line-height:1.1}
+.trk small{font-size:.68rem;color:#b9c6e4;min-height:1em}
+.trk.on{border-color:#ffd23d;background:#1b2a52f2}
+.go{width:100%;padding:16px;border-radius:18px;background:linear-gradient(#ff5a55,#d4262c);border:3px solid #fff;font-size:1.5rem;font-weight:900;font-style:italic;letter-spacing:1px;box-shadow:0 6px 0 #7d1217}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #7d1217}
+.row{display:flex;gap:8px}
+.row .pill{flex:1;padding:11px 6px;font-size:.82rem;text-align:center}
+.pill.off{opacity:.55}
+.card{margin:auto;width:100%;max-width:420px;background:#0f1933f7;border:2px solid #9fb4de;border-radius:20px;padding:20px 18px;box-shadow:0 8px 0 #0007;text-align:center}
+.card h2{margin:0 0 12px;font-size:1.5rem}
+.card p{margin:0 0 10px;line-height:1.4;font-size:1rem;text-align:left}
+.card p b{color:#ffd23d}
+.card .go{margin-top:8px;font-size:1.2rem;padding:13px}
+#how,#end,#no3d{background:#0b1020c4}
+#endPlace{font-size:4.2rem;line-height:1;margin:2px 0 6px}
+#endPlace sup{font-size:.5em;vertical-align:top;position:relative;top:.12em}
+#endLines{margin:10px 0 14px;font-size:1.02rem;line-height:1.6}
+#endLines b{color:#ffd23d}
+#end .row{margin-top:10px}
+/* a phone held sideways, or a wide screen */
+@media (orientation:landscape){
+  #itemBtn{left:auto;margin-left:0;right:calc(var(--sr) + 104px);width:88px;height:88px}
+  #itemBtn svg{width:62px;height:62px}
+  #shield{left:auto;right:calc(var(--sr) + 100px);transform:none}
+  .ans{min-height:64px}
+  #msg{top:20%}
+}
+@media (max-height:480px){
+  #title{margin-top:-30px}#title span{font-size:1.2rem}#title b{font-size:2rem}#title i{margin-top:4px}
+  #menuBot{gap:6px}.trk{flex-direction:row;justify-content:center;padding:5px 6px}.trk canvas{width:44px;height:33px}.go{padding:9px;font-size:1.2rem}.row .pill{padding:7px 6px}
+  .card{padding:12px 16px}.card p{font-size:.86rem;margin-bottom:6px}.card h2{font-size:1.2rem;margin-bottom:6px}#endPlace{font-size:2.6rem}#endLines{margin:4px 0 8px;font-size:.9rem}
+  #qBox{padding:10px 14px}#qText{font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" hidden>
+  <button class="pill" id="exitBtn">← Menu</button>
+  <div id="lapBox">LAP <b id="lapNo">1/3</b></div>
+  <canvas id="map" width="192" height="192"></canvas>
+  <div id="place" class="out"><span id="placeNo">4</span><sup id="placeSuf">TH</sup></div>
+  <div id="msg" class="out"></div>
+  <div id="pop" class="out"></div>
+  <div id="shield" class="pill" hidden>Head guard on</div>
+  <button class="steer" id="btnL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 6.500 12l9 8z" fill="#fff"/></svg></button>
+  <button class="steer" id="btnR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.500 4l9 8-9 8z" fill="#fff"/></svg></button>
+  <button id="itemBtn" class="empty" aria-label="Use power-up"></button>
+</div>
+
+<div id="qa" hidden>
+  <div id="qBox"><div id="qTag">Question box</div><div id="qText"></div><div id="qBar"><i></i></div><div id="qNote"></div></div>
+  <div id="qBtns"><button class="ans" id="ans0"></button><button class="ans" id="ans1"></button></div>
+</div>
+
+<div id="menu" class="screen">
+  <div style="width:100%">
+    <div id="menuTop"><button class="pill" id="backBtn">← Menu</button></div>
+    <div id="title" class="out"><span>MICRO</span><b>TAEKWONDO</b><i>BETA</i></div>
+  </div>
+  <div id="menuBot">
+    <div id="trackRow"></div>
+    <button class="go" id="startBtn">START</button>
+    <div class="row">
+      <button class="pill" id="howBtn">How to play</button>
+      <button class="pill" id="sndBtn">Sound on</button>
+      <button class="pill" id="musBtn">Music on</button>
+    </div>
+  </div>
+</div>
+
+<div id="how" class="screen" hidden>
+  <div class="card">
+    <h2 class="out">How to play</h2>
+    <p>Your car drives by itself. Hold <b>◀</b> or <b>▶</b> (or touch that side of the screen) to steer. Three laps, four cars.</p>
+    <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: get it right for a super boost. A few make you <b>spin</b>!</p>
+    <p>Hit the <b>board ramp</b> for a jump and a burst of speed. Keep off the belts: they slow you down.</p>
+    <button class="go" id="howOk">OK</button>
+  </div>
+</div>
+
+<div id="end" class="screen" hidden>
+  <div class="card">
+    <h2 class="out" id="endHead">Goman!</h2>
+    <div id="endPlace" class="out"></div>
+    <div id="endLines"></div>
+    <button class="go" id="againBtn">PLAY AGAIN</button>
+    <div class="row"><button class="pill" id="tracksBtn">Change circuit</button><button class="pill back" id="quitBtn">← Menu</button></div>
+  </div>
+</div>
+
+<div id="no3d" class="screen" hidden>
+  <div class="card"><h2 class="out">Sorry!</h2><p style="text-align:center">This phone or browser cannot show the 3D picture this game needs.</p><button class="go back" id="no3dBtn">← Menu</button></div>
+</div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>
