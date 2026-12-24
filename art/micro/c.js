@@ -360,7 +360,7 @@ function draw(raw) {
   if (G.state === "menu") {
     // behind the start screen: a slow look round the hall while the cars drive themselves
     const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
-    if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); const jt = FOLK.joke ? FOLK.jt % JOKE : 0, j = clamp((jt - 1.2) / 1.6, 0, 1) * clamp((12.6 - jt) / 1.8, 0, 1), k = j * j * (3 - 2 * j);      // (a look across at the people who have stood up)
+    if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); const jt = FOLK.joke ? FOLK.jt : 0, j = clamp((jt - 3.1) / 1.4, 0, 1) * clamp((12.6 - jt) / 1.8, 0, 1), k = j * j * (3 - 2 * j);      // (a look across at the people who have stood up)
       cam.position.x += 40 * k; cam.position.z += 6 * k; cam.lookAt(V.at[0], V.at[1] - 12 + 15 * k, V.at[2] - 30 * k); W3.banner.visible = true; } else {
     cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
