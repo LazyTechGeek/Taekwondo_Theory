@@ -296,7 +296,7 @@ function startRace() {
   let info = {}; try { info = HOST && HOST.MT_INFO ? HOST.MT_INFO() : {}; } catch (e) {}
   try { G.all = HOST && HOST.MT_MAKE ? HOST.MT_MAKE() : []; } catch (e) { G.all = []; }
   G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.right = 0; G.asked = 0; G.ts = 1;
-  G.state = "count"; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
+  G.state = "count"; FOLK.t = 1.4; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
   const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
   CARS.forEach((c, k) => { const b = BELT_MAIN[k ? others[k - 1] : mine]; c.belt.material.color.set(b); c.collar.visible = b === "#15151a"; });
@@ -346,17 +346,23 @@ function draw(raw) {
   const cam = W3.cam;
   if (G.state === "menu") {
     // behind the start screen: a slow look round the hall while the cars drive themselves
-    const c = CARS[0], a = G.clock * 0.12 + 0.8;
-    cam.position.set(c.x + Math.cos(a) * 21, 13, c.z + Math.sin(a) * 21); cam.lookAt(c.x, 0.5, c.z); W3.banner.visible = true;
+    const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
+    if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); cam.lookAt(V.at[0], V.at[1] - 12, V.at[2]); W3.banner.visible = true; } else {
+    cam.position.set(c.x + Math.cos(a) * 21, 13, c.z + Math.sin(a) * 21); cam.lookAt(c.x, 0.5, c.z); W3.banner.visible = true; }
   } else {
     const c = P, e0 = G.state === "count" ? clamp(1 - (G.cd - 0.3) / 3.2, 0, 1) : 0, e = e0 * e0 * (3 - 2 * e0);
     G.camH += angDiff(c.h, G.camH) * Math.min(1, raw * 3.4);
     const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH);                       // a phone on its side: a lower, flatter view
     const back = (wide ? 13 : CFG.CAM_BACK) + e * 5, hgt = (wide ? 12 : CFG.CAM_H) * (1 - e * 0.58), fwd = (wide ? 2.7 : CFG.CAM_AHEAD) + e * 9;
     const hop = c.fly ? c.y : 0;
-    cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); cam.lookAt(c.x + fx * fwd, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd);
+    cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); 
+    // a glance towards the people in the middle as you go by
+    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -15 && Math.abs(ac) < 60) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((60 - Math.abs(ac)) / 20, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
+    cam.lookAt(c.x + fx * fwd - fz * G.pan, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd + fx * G.pan);
+    // the count-in starts with a look at whoever is in the middle of the hall, then comes round behind you
+    if (V && G.state === "count") { const q = clamp((G.cd - 0.5) / 2.3, 0, 1), m = 1 - q * q * (3 - 2 * q); if (m > 0) { const p = cam.position, A = V.at, F = V.from; W3.la = W3.la || new T.Vector3(); W3.la.set(lerp(c.x + fx * fwd, A[0], m), lerp(0.6 + e * 1.2, A[1] - 3, m), lerp(c.z + fz * fwd, A[2], m)); p.set(lerp(p.x, F[0], m), lerp(hgt, F[1] - 8, m) + Math.sin(q * Math.PI) * 5, lerp(p.z, F[2], m)); cam.lookAt(W3.la); } }
     // the banner would hide the track as you drive up to it, so it steps aside
-    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? e0 > 0.42 : toLine > 30 || toLine < -2;
+    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? e0 > 0.42 : toLine > 30 || toLine < -17;
   }
   // a giant the camera would pass through steps out of the picture
   if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
@@ -364,6 +370,7 @@ function draw(raw) {
   W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 3.35 + Math.sin(G.clock * 6) * 0.13, P.z);
   if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
   if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
+  drawFolk(cam, G.q ? raw * CFG.Q_SLOW : raw);
   W3.r.render(W3.scene, cam);
 }
 
@@ -437,7 +444,7 @@ const sfx = {
   finish: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.22, "square", 0.07, 0, k * 0.12)),
 };
 const VO = {};
-function voice(name) { if (!SAVE.snd) return; try { const a = VO[name] || (VO[name] = new Audio("mp3/" + name + ".mp3")); a.currentTime = 0; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function voice(name, vol) { if (!SAVE.snd) return; try { const a = VO[name] || (VO[name] = new Audio("mp3/" + name + ".mp3")); a.currentTime = 0; a.volume = vol || 1; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 /* =====================================================================
    CONTROLS AND BUTTONS
    ===================================================================== */

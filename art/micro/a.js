@@ -35,7 +35,7 @@ const CFG = {
   PITY: 5,                               // never more than this many boxes in a row without a question (about 3 questions a race)
   Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
-  CAM_H: 16.5, CAM_BACK: 12.5, CAM_AHEAD: 5.5, FOV: 54,
+  CAM_H: 14.2, CAM_BACK: 13, CAM_AHEAD: 10, FOV: 54,
   ROOM_X: 122, ROOM_Z: 92,               // half the size of the hall floor
 };
 const STEP = 0.5;                        // the track is worked out as a point every half unit (a car is about 2 long)
@@ -55,10 +55,10 @@ const THEMES = {
   field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
 };
 const TRACKS = [
-  { id: "loop", name: "Training Hall", theme: "wood", seed: 11,
+  { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11,
     pts: [[32, 62], [-6, 63], [-46, 62], [-84, 54], [-101, 24], [-88, -8], [-60, -21], [-38, -26], [-24, -42], [-14, -60], [4, -68], [22, -60], [30, -42], [42, -26], [64, -20], [90, -8], [101, 24], [84, 54]],
     fun: { jump: { from: [-46, -24], to: [49, -24], d: 2.7 }, swing: { at: 0.13 } } },
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", laps: 2, seed: 23,
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, laps: 2, seed: 23,
     pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
     fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
   { id: "board", name: "Board Breaker", theme: "field", seed: 37,
@@ -135,10 +135,10 @@ function layout() {
   for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
   const kinds = shuffle(THEMES[TR.def.theme].gear, r), nk = kinds.length;
-  for (let i = U(27); i < N - U(24); i += U(11)) {
+  for (let i = U(27); i < N - U(24); i += U(TR.def.tidy ? 22 : 11)) {      // (tidy: about a third as much, Dave: it looked unrealistic)
     if (!free(i, 0)) continue;
     const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
-    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
+    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (!TR.def.tidy && r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
   }
   // bends: a stretch turning one way by more than about 35 degrees gets a sign on its outside, a little way in:
   // straight ahead of you as you arrive

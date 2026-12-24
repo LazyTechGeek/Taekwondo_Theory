@@ -86,6 +86,7 @@ function buildWorld(def) {
   ban.position.set(TR.X[0], 5.3, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban); const back = new T.Mesh(ban.geometry, ban.material); back.rotation.y = Math.PI; ban.add(back);      // reads the right way round from both sides
 
   buildFun(g, solid, soft, placed);
+  buildFolk(g, solid, soft, placed);
 
   // ----- signs before the bends: a folded card with an arrow and the Korean for left (Wen) or right (Orun) -----
   for (const s of LAY.signs) {
@@ -102,7 +103,7 @@ function buildWorld(def) {
   // ----- things beside the track, all their true size: close together, some near the edge, some further off -----
   const kinds = THEMES[def.theme].props;
   let ki = 0;
-  for (let i = U(10); i < N - U(8); i += U(5.2)) {
+  for (let i = U(10); i < N - U(8); i += U(def.tidy ? 13 : 5.2)) {
     const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = PS[kind] * (0.96 + r() * 0.08), far = r() * r() * 9, rot = r() * TAU;
     for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind.startsWith("headguard") ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
   }
