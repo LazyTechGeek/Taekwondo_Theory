@@ -1753,8 +1753,6 @@ body.mt #home .mode :is(.hTx,.hShowTx),body.mt #home .mode>b{flex:none}
                  padding: .5em 1.1em; border: 0; border-radius: 999px; cursor: pointer;
                  background: linear-gradient(180deg,#fff,#b9c3ff); box-shadow: 0 4px 0 #4a4f8a; }
   button.small:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a4f8a; }
-  #betaBtn { background: rgba(20,10,60,.7); color: #fff; border: 2px solid #ffd23d; box-shadow: none; }
-  #betaBtn.on { background: linear-gradient(180deg,#ffe27a,#ffb01f); color: #1a0638; }
   #howScreen { display: none; z-index: 5; background: rgba(5,2,20,.95); gap: 2vmin; }
   /* ---------- Sound settings ---------- */
   #sndScreen { display: none; z-index: 5; background: rgba(5,2,20,.95); gap: 2.4vmin; }
@@ -1844,7 +1842,6 @@ body.mt #home .mode :is(.hTx,.hShowTx),body.mt #home .mode>b{flex:none}
     <button class="small" id="sndBtn">&#128266; SOUND</button>
     <button class="small" id="backBtn">BACK</button>
   </div>
-  <div class="row2" id="betaRow" style="display:none"><button class="small" id="betaBtn">NEW 3D (BETA): OFF</button></div>
 </div>
 
 <div class="screen" id="sndScreen">
@@ -4365,8 +4362,7 @@ $("volRange").addEventListener("change", store);
 $("musicTog").addEventListener("click", () => { SAVE.music = !SAVE.music; store(); paintSound(); });
 $("sfxTog").addEventListener("click", () => { G.muted = !G.muted; SAVE.mute = G.muted; store(); paintSound(); if (!G.muted) beep(660, 0.1, "square"); });
 // GRAPHICS: 3D (the default) or Classic (the original flat drawing, lighter on older phones)
-$("gfxTog").addEventListener("click", () => { SAVE.gfx = g3Want() ? "lo" : "hi"; G3.q = 2; store(); g3Set(); paintSound(); if (n3Allowed()) { previewTrack(); n3Paint(); } });
-$("betaBtn").addEventListener("click", () => { SAVE.n3 = SAVE.n3 === 1 ? 0 : 1; if (SAVE.n3 === 1) SAVE.gfx = "hi"; G3.q = 2; store(); g3Set(); paintSound(); previewTrack(); n3Paint(); beep(520, 0.05, "square", 0.05); });
+$("gfxTog").addEventListener("click", () => { SAVE.gfx = g3Want() ? "lo" : "hi"; G3.q = 2; store(); g3Set(); paintSound(); previewTrack(); });
 $("musicBtn").addEventListener("click", () => { SAVE.music = !SAVE.music; if (SAVE.music && !SAVE.musicVol) SAVE.musicVol = 70; store(); paintSound(); });
 
 /* =====================================================================
@@ -4930,7 +4926,7 @@ function recFrame() {
 function cineOn() { return G.state === "replay" || G.state === "podium"; }
 // The race is over: show the replay and the podium (3D, races and cups only), then the results
 function finishSequence() {
-  if (!G3.on || N3.live || G.mode === "tt" || REC.length < 10) { endGame(); return; }
+  if (!G3.on || G.mode === "tt" || REC.length < 10) { endGame(); return; }
   G.gates = []; G.air = 0; G.hop = 0; G.hopPitch = 0; setCount(""); el.questionBox.style.visibility = "hidden";
   G.cine = { t: 0, len: REC[REC.length - 1].t - REC[0].t, buf: REC.slice(), final: { pos: G.pos, px: G.px, r: G.rivals.map(r => [r.z, r.x]) }, skip: false };
   // final order, for the podium
@@ -4977,12 +4973,16 @@ function g3Podium() {
   const on = G.state === "podium"; G3.pod.visible = on; if (!on) return null;
   const dz = HIT_Z * 2.5, y0 = (roadY(G.pos + dz) - CAMY) * (H / W), x0 = roadX(G.pos + dz) - G.px * CFG.ROAD_W, rise = Math.min(1, G.cine.t / 0.7), up = 1 - Math.pow(1 - rise, 3);
   G3.pod.position.set(x0, y0 - (1 - up) * 700, -dz);
-  const slots = [[0, 900], [-1700, 640], [1700, 460]], out = [];
+  const slots = [[0, 900], [-1700, 640], [1700, 460]], out = [], live = N3.live;
   G3.arch.visible = false;
+  const cy = Math.cos(N3.yaw), sy = Math.sin(N3.yaw), P = G3.pod.position;            // the new 3D: straight ahead of the real camera, square on to it
+  if (live) { const e = G3.cam.matrix.elements, o = n3At(G.pos + dz, 0, N3.t1); P.set(e[12] + sy * dz, o.y - (1 - up) * 700, e[14] - cy * dz); G3.pod.rotation.y = -N3.yaw; } else G3.pod.rotation.y = 0;
   G.cine.top.forEach((p, i) => {
     const k = G3.karts[i], [sx, sh] = slots[i];
     g3Kart(k, { x: x0 + sx, y: (y0 + sh - (1 - up) * 700) / (H / W), dz, colour: p.colour, belt: p.belt == null ? 10 : p.belt, yaw: Math.PI + (i ? (i === 1 ? -0.25 : 0.25) : 0), ph: i * 2, hop: i === 0 ? Math.abs(Math.sin(G.cine.t * 6)) * 90 : 0 });
-    k.shadow.visible = false; out.push({ p, x: x0 + sx, y: y0 + sh, dz, i });
+    k.shadow.visible = false;
+    if (live) { k.g.position.set(P.x + cy * sx, P.y + sh, P.z + sy * sx); k.g.rotation.set(0, k.g.rotation.y - N3.yaw, 0, "YXZ"); k.n3.visible = true; }
+    out.push({ p, x: x0 + sx, y: y0 + sh, dz, i, at: live ? n3Screen(P.x + cy * sx, P.y + sh + 1350, P.z + sy * sx) : null });
   });
   G3.cup.position.set(0, 900 + 780 + Math.sin(G.cine.t * 3) * 40, 0); G3.cup.rotation.y = G.cine.t * 2;
   return out;
@@ -5001,7 +5001,7 @@ function g3CineText(pod) {
   const me = G.cine.top.find(p => p.me), head = me ? ["\u{1F3C6} YOU WON! \u{1F3C6}", "\u{1F948} 2ND PLACE!", "\u{1F949} 3RD PLACE!"][me.place - 1] || "ON THE PODIUM!" : "YOU FINISHED " + ord(G.place).toUpperCase();
   ctx.strokeText(head, W / 2, H * 0.8); ctx.fillText(head, W / 2, H * 0.8);            // below the podium, clear of the names
   for (const o of pod) {
-    const p = project(o.x + G.px * CFG.ROAD_W, 0, o.dz, 0), sy = HY - (DEPTH * CAMZ / o.dz) * (o.y + 1350) * W / 2, fs = Math.max(11, Math.min(20, W * 0.04));
+    const p = o.at || project(o.x + G.px * CFG.ROAD_W, 0, o.dz, 0), sy = o.at ? o.at.y : HY - (DEPTH * CAMZ / o.dz) * (o.y + 1350) * W / 2, fs = Math.max(11, Math.min(20, W * 0.04));
     ctx.font = "900 " + fs + "px 'Trebuchet MS', Arial, sans-serif";
     const txt = o.p.name, w = ctx.measureText(txt).width + fs * 1.2;          // just the name: the number is on the step
     ctx.fillStyle = o.p.me ? "#3a0d18" : "#0b0b18"; rr(p.x - w / 2, sy - fs * 0.8, w, fs * 1.6, fs * 0.5); ctx.fill();
@@ -5012,8 +5012,7 @@ function g3CineText(pod) {
 }
 
 /* =====================================================================
-   GRAND PRIX "NEW 3D" (beta, 3.112): the same game drawn as a real 3D world.
-   Only reachable with developer mode + "See beta releases" in the app, and then the NEW 3D button on this game's menu.
+   GRAND PRIX "NEW 3D" (3.112 as a beta; the normal 3D since 3.129): the same game drawn as a real 3D world.
    Every rule (questions, signs, lanes, rivals, items, modes, sound, HUD) is the game's own and is untouched: this block only
    - lays the circuit out as a real closed loop (n3Layout; the bends it makes are handed to the game as the usual `segs[i].curve`),
    - builds that loop once as a world (road, verges, hills, water, walls, stands, scenery: n3Build),
@@ -5414,10 +5413,9 @@ function n3Karts() {
     k.body.traverse(m => { if (m.isMesh && m !== k.brake && !k.flames.includes(m) && m !== p) m.castShadow = true; });
   });
 }
-// Is the new drawing wanted and allowed? (allowed = developer mode + "See beta releases" in the app)
-function n3Allowed() { try { return !!(HOST && HOST.GP_BETA && HOST.GP_BETA()); } catch (e) { return false; } }
+// 3.129: this is the normal 3D for everybody (Graphics: 3D). The drawing it replaced (g3Draw) is only the fallback if this one ever fails.
 function n3Set() {
-  N3.on = G3.on && n3Allowed() && SAVE.n3 === 1; N3.wx = null;
+  N3.on = G3.on && !N3.bad; N3.wx = null;
   if (N3.on) { n3Karts(); G3.r.shadowMap.enabled = true; G3.r.shadowMap.type = G3.T.PCFSoftShadowMap; return; }
   N3.live = false; N3.kx = null; if (N3.shot) { N3.shot = false; $("rocketBtn").style.visibility = ""; }
   if (!G3.ok || !N3.kartsDone) return;
@@ -5425,11 +5423,6 @@ function n3Set() {
   n3Clear(); N3.key = ""; [G3.ground.m, G3.marks.m, G3.walls.m].forEach(m => m.visible = true); G3.sun.castShadow = false;
   G3.cam.matrix.identity(); G3.cam.matrixWorldNeedsUpdate = true; G3.arch.rotation.y = 0; G3.oil.forEach(m => m.rotation.y = 0);
   G3.karts.forEach(k => { k.n3.visible = false; k.g.rotation.set(0, 0, 0, "XYZ"); k.shadow.visible = true; });
-}
-function n3Paint() {
-  const row = $("betaRow"); if (!row) return;
-  row.style.display = n3Allowed() ? "flex" : "none";
-  $("betaBtn").textContent = "★ NEW 3D (BETA): " + (SAVE.n3 === 1 ? (N3.on ? "ON" : "NOT AVAILABLE") : "OFF"); $("betaBtn").classList.toggle("on", N3.on);
 }
 // Light, haze and shadows for the weather in use
 function n3Look() {
@@ -5491,12 +5484,14 @@ function n3Project(wx, wy, dz) {
   return { x: ((e[0] * o.x + e[4] * y + e[8] * o.z + e[12]) / cw + 1) * W / 2, y: (1 - (e[1] * o.x + e[5] * y + e[9] * o.z + e[13]) / cw) * H / 2, u: DEPTH * CAMZ * W / 2 / cw };
 }
 
+function n3Screen(x, y, z) { const e = N3.vp.elements, w = Math.max(1, e[3] * x + e[7] * y + e[11] * z + e[15]); return { x: ((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) * W / 2, y: (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) * H / 2 }; }
+
 /* ---------- one frame ---------- */
 function n3Draw(dt, playing, grid, sh) {
   const SL = CFG.SEG_LEN, RW = CFG.ROAD_W, T = G3.T, o = N3.t3;
   g3Size(); g3Weather(); n3Look(); n3Build();
-  const racing = playing && !grid && G.state !== "end";
-  CAMZ += ((racing && (G.boost || G.turboT > 0) ? 0.9 : 1) - CAMZ) * Math.min(1, dt * 4); ROLL = 0;
+  const racing = playing && !grid && G.state !== "end" && !cineOn();
+  CAMZ += ((G.state === "replay" ? 1.14 : G.state === "podium" ? 1.06 : racing && (G.boost || G.turboT > 0) ? 0.9 : 1) - CAMZ) * Math.min(1, dt * 4); ROLL = 0;
   n3Camera((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
   // the sky on the back canvas, turning with the camera
   const front = ctx; ctx = bgCtx; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -5524,6 +5519,9 @@ function n3Draw(dt, playing, grid, sh) {
   put(me, G.pos + HIT_Z, G.px * RW, { colour: myKart.body, belt: G.myBelt == null ? 10 : G.myBelt, turn: G3.turn, steer: G.pvx / CFG.STEER, spin: G.spin, boost: racingNow && (G.turboT > 0 || G.boost),
                                       brake: racingNow && (keys.brake || gpad.brake), shield: G.shieldT, ph: 0, hop: G.hop || 0, pitch: G.hopPitch || 0 });
   N3.kx = n3Project(G.px * RW, roadY(kartZ()), HIT_Z).x;
+  { const e = G3.cam.matrix.elements, a = G3.arch.position, near = (a.x - e[12]) * Math.sin(N3.yaw) - (a.z - e[14]) * Math.cos(N3.yaw); G3.arch.visible = near < 0 || near > HIT_Z + 900 || Math.hypot(a.x - e[12], a.z - e[14]) > 12000; }   // the banner goes as you reach it: the camera is at its height, so it would fill the screen
+  const pod = g3Podium();              // finish replay and podium (3.129)
+  if (G.state === "podium") { for (let i = 3; i < 11; i++) G3.karts[i].g.visible = false; }
   // ----- oil slicks -----
   let on = 0;
   if (playing) for (const h of G.hazards) {
@@ -5551,6 +5549,7 @@ function n3Draw(dt, playing, grid, sh) {
   if (shot !== N3.shot) { N3.shot = shot; $("rocketBtn").style.visibility = shot ? "hidden" : ""; }
   if (!shot) drawParticles();
   drawWeather();
+  if (cineOn()) { g3CineText(pod); return; }
   if (playing && !shot) { drawRaceHud(); if (G.mode !== "tt") drawItemBox(); drawLights(); drawWideHud(); }
 }
 
@@ -5606,7 +5605,7 @@ function frame(now) {
   CAMY = roadY(G.pos + HIT_Z) + CFG.CAM_H;   // the camera rides over the hills with the kart
   const sh = playing && G.shake > 0 ? G.shake * 40 : 0;   // shake the picture briefly after a collision
   ctx.setTransform(DPR, 0, 0, DPR, (Math.random() - 0.5) * sh * DPR, (Math.random() - 0.5) * sh * DPR);
-  if (N3.live) n3Draw(dt, playing, grid, sh);
+  if (N3.live) { try { n3Draw(dt, playing, grid, sh); } catch (e) { console.error(e); N3.bad = true; n3Set(); } }     // should it ever fail, the older 3D carries on with the race
   else if (G3.on) g3Draw(dt, playing, grid, sh);
   else {
     drawBackground();
@@ -5639,7 +5638,6 @@ resize();
 g3Set();
 previewTrack();
 renderMenu();
-n3Paint();
 requestAnimationFrame(frame);
 <\/script>
 </body>
@@ -16750,7 +16748,6 @@ const GS={on:false};try{GS.on=localStorage.getItem('tkdGs')==='1'}catch(e){}
 // Beta releases (developer mode only): unfinished new versions of a game, offered beside the normal one. So far: Grand Prix NEW 3D.
 const BETA={on:false};try{BETA.on=localStorage.getItem('tkdBeta')==='1'}catch(e){}
 window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a game with a beta then shows an extra button on its own menu
-window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
 const PIC_V='bb67f3b3';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
@@ -18761,8 +18758,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.128';
+const APP_VERSION='3.129';
 const VERSION_NOTES=[
+['3.129','Grand Prix: the new 3D version is now the normal game for everyone, with the finish-line replay and the podium added to it. Classic graphics are still there under Sound.'],
 ['3.128','Training manual theme: the Hangman picture is now one letter short of being solved, and Learn, Games and Game Shows are locked in place, so they no longer slide or bounce when you drag them.'],
 ['3.127','Training manual theme: Learn, Games and Game Shows now always fit one screen on any phone, with no sliding. Your grade is only shown in Settings. Also fixed for everyone: the Chaser had lost his skin colour on his start screen.'],
 ['3.126','Training manual theme: the Hangman picture is now a nearly solved word (MA?G_).'],

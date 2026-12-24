@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); logs=[]
     pg.on("console",lambda m: logs.append(m.type+": "+m.text[:300]) if m.type in("error","warning") else None)
     pg.on("pageerror",lambda e: logs.append("pageerror: "+str(e)[:400]))
-    pg.add_init_script("try{localStorage.setItem('tkdDev','1');localStorage.setItem('tkdBeta','1');if(!localStorage.getItem('tkd_gp'))localStorage.setItem('tkd_gp',JSON.stringify({n3:1,gfx:'hi',track:'park',mode:'race',mute:true,music:false}))}catch(e){}")
+    pg.add_init_script("try{if(!localStorage.getItem('tkd_gp'))localStorage.setItem('tkd_gp',JSON.stringify({gfx:(window.GFX||'hi'),track:'park',mode:'race',mute:true,music:false}))}catch(e){}")
     pg.add_init_script(INIT)
     pg.goto("file:///home/claude/taekwondo_theory/index.html"); pg.wait_for_timeout(600)
     pg.evaluate("openGP()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('#gpGo').click()"); pg.wait_for_timeout(1500)
