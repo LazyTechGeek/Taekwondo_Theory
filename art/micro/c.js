@@ -471,14 +471,14 @@ addEventListener("resize", size);
 document.addEventListener("visibilitychange", () => { G.paused = document.hidden; try { if (actx) document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
 
 /* ---------- go ---------- */
-let lastT = 0; const PACE = { t: 0, n: 0 };
+let lastT = 0; const PACE = { t: 0, n: 0, bad: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
   if (!W3.ok || G.paused) return;
   update(raw); draw(raw); hud(false);
-  // a slow phone gets a slightly less sharp picture so the race stays smooth
-  PACE.t += raw; if (++PACE.n >= 120) { if (PACE.t / PACE.n > 0.027 && W3.pr > 1) { W3.pr = Math.max(1, W3.pr - 0.5); size(); } PACE.t = 0; PACE.n = 0; }
+  // a slow phone gets a slightly less sharp picture, a little at a time, so the race stays smooth (two slow spells running, not one hiccup)
+  PACE.t += raw; if (++PACE.n >= 45) { PACE.bad = PACE.t / PACE.n > 0.0195 ? PACE.bad + 1 : 0; if (PACE.bad >= 2 && W3.pr > 1) { W3.pr = Math.max(1, W3.pr - 0.25); size(); PACE.bad = 0; } PACE.t = 0; PACE.n = 0; }
 }
 W3.pr = Math.min(window.devicePixelRatio || 1, 2);
 if (init3d()) {
