@@ -11,11 +11,11 @@
 const FUN = { jump: null, kick: null, crowd: null, swing: null, chop: null, rolls: [], breakers: [] };
 const CHOP = { CYCLE: 3.3, WARN: 0.9, DOWN: 1.5, HIT: 1.62, UP: 2.3, MEND: 2.9 };      // hand up, shaking (the warning), down, held, lifted, board mended
 const KICK = { CYCLE: 2.9, WARN: 0.95, OUT: 1.55, HOLD: 1.72, BACK: 2.3 };      // seconds: foot down, lift it (the warning), kick, hold, pull back
-const JUMP = { V: 43, H: 9.5, W: 1.45 };                                        // speed in the air, how high, half the width of the ramp
+const JUMP = { V: 60, H: 14, W: 1.45 };                                        // speed in the air, how high, half the width of the ramp
 
 let T3V = null;
 // two points of a giant's leg joined up
-function bar(m, a, b) { const d = W3.va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(W3.vy, d.normalize()); }
+function bar(m, a, b, k) { const d = W3.va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(k || 1, l, k || 1); m.quaternion.setFromUnitVectors(W3.vy, d.normalize()); }
 
 // a giant grown-up: a top half that moves up and down, two legs to stand on and a pair of crossed ones to sit on. Faces along +x.
 function giant(o) {
@@ -48,7 +48,7 @@ function giant(o) {
 // where the extras go, worked out before anything else is placed (called from layout)
 function layoutFun(def, taken, straightest) {
   const f = def.fun, U = TR.units, out = {}; if (!f) return null;
-  const near = p => { let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = p[0] - TR.X[i], dz = p[1] - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; };
+  const near = p0 => { const p = [p0[0] * BIG, p0[1] * BIG]; let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = p[0] - TR.X[i], dz = p[1] - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; };
   if (f.jump) { const a = near(f.jump.from), b = near(f.jump.to); out.jump = { i: a, i1: b, d: f.jump.d }; taken.push([TR.w(a + U(2)), U(17)], [b, U(16)]); }
   if (f.kick) { const i = straightest(Math.round(f.kick.at * TR.N), U(10)); out.kick = { i, side: f.kick.side }; taken.push([i, U(15)]); }
   for (const k of ["swing", "chop"]) if (f[k]) { const i = straightest(Math.round(f[k].at * TR.N), U(12)); out[k] = { i }; taken.push([i, U(13)]); }
@@ -59,7 +59,7 @@ function layoutFun(def, taken, straightest) {
 // build them (called from buildWorld, before the ordinary props so that nothing is put on top of them)
 function buildFun(g, solid, soft, placed) {
   FUN.jump = FUN.kick = FUN.crowd = FUN.swing = FUN.chop = null; FUN.rolls = LAY.rolls.map((i, n) => {
-    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6, 1, 3.6); m.visible = sh.visible = false; g.add(m, sh);
+    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6 * BIG, 1, 3.6 * BIG); m.visible = sh.visible = false; g.add(m, sh);
     return { i, d: 0, v: n % 2 ? 6.5 : -6.5, a: 0, on: false, out: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mesh: m, sh, ob: { i, d: 0, gone: true } };
   }); const L = LAY.fun; if (!L) return;
   W3.va = W3.va || new T.Vector3(); T3V = T3V || new T.Vector3(); W3.vy = W3.vy || new T.Vector3(0, 1, 0);
@@ -80,56 +80,56 @@ function buildFun(g, solid, soft, placed) {
     FUN.jump = { i: L.jump.i, d: L.jump.d, span, x: q.x, z: q.z, a: q.a, dir: a, len: U(5.6), T: Math.hypot(q.x - p.x, q.z - p.z) / JUMP.V };
   }
   if (L.kick) {
-    const s = L.kick.side, i = L.kick.i, hipD = s * (HW + 5.2), p = trackAt(i, hipD, {}), k = giant({ top: "#f4f2ea", trousers: "#f4f2ea", belt: "#15151a", hair: "#2a1b12", dobok: true });
+    const s = L.kick.side, i = L.kick.i, hipD = s * (HW + 5.2 * BIG), p = trackAt(i, hipD, {}), k = giant({ top: "#f4f2ea", trousers: "#f4f2ea", belt: "#15151a", hair: "#2a1b12", dobok: true });
     // stands side on, leaning away, one leg to stand on; the kicking leg is drawn separately
     k.g.position.set(p.x, 0, p.z); k.g.rotation.y = -(p.a); k.legs[s > 0 ? 0 : 1].visible = false; k.upper.rotation.x = s * 0.34; g.add(k.g);
     const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), skin = new T.MeshLambertMaterial({ color: "#eebd93" });
     const thigh = new T.Mesh(cyl(1.0, 1.0, 1, 12), cloth), shin = new T.Mesh(cyl(0.88, 0.88, 1, 12), cloth), knee = new T.Mesh(ball(1.0, 12, 10), cloth), foot = new T.Group();
     foot.add(new T.Mesh(t3Merge([{ g: t3Ex(t3RR(3.7, 1.7, 0.7), 0.85, 0.28), c: "#eebd93", m: M4(0.7, 0, 0) }]), W3.mLit), new T.Mesh(ball(0.95, 10, 8), skin));
-    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; g.add(thigh, shin, knee, foot, sh);
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; knee.scale.setScalar(BIG); foot.scale.setScalar(BIG); g.add(thigh, shin, knee, foot, sh);
     const ob = { i, d: s * 9, gone: true };
     FUN.kick = { i, s, k, thigh, shin, knee, foot, sh, p, ob, tip: 9, e: 0, t: 0, was: 0 };
-    placed.push({ x: p.x, z: p.z, r: 5.5 });
+    placed.push({ x: p.x, z: p.z, r: 5.5 * BIG });
   }
   if (L.swing) {
-    const p = trackAt(L.swing.i, 0, {}), piv = new T.Group(); piv.position.set(p.x, 40, p.z); piv.rotation.y = -p.a;
+    const p = trackAt(L.swing.i, 0, {}), piv = new T.Group(); piv.position.set(p.x, 40 * BIG, p.z); piv.scale.setScalar(BIG); piv.rotation.y = -p.a;
     const parts = [{ g: cyl(2.0, 2.0, 13.4, 22), c: "#b3202a", m: M4(0, -32.5, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -28.6, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -36.4, 0) }, { g: cyl(2.0, 0.5, 1.4, 22), c: DARK, m: M4(0, -25.1, 0) }, { g: cyl(0.16, 0.16, 25, 6), c: "#8a8f9c", m: M4(0, -12, 0) }];
-    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(6, 1, 6); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(6 * BIG, 1, 6 * BIG); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
     FUN.swing = { i: L.swing.i, p, piv, sh, t: 0, d: 0, v: 0, ob: { i: L.swing.i, d: 0, gone: false } };
-    for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4), {}); placed.push({ x: q.x, z: q.z, r: 3 }); }
+    for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4 * BIG), {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); }
   }
   if (L.chop) {
-    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; g.add(at);      // in here x = along the track, z = across it
-    const base = M4(p.x, 0, p.z, 0, -p.a), edge = HW + 2.2, H = 5;
+    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; at.scale.setScalar(BIG); g.add(at);      // in here x = along the track, z = across it
+    const base = M4(p.x, 0, p.z, 0, -p.a, 0, BIG), edge = (HW + 3.4) / BIG, H = 5;
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) solid.push({ g: t3Box(5, H / 3 - 0.06, 2.2), c: k % 2 ? "#2b5fd0" : RED, m: base.clone().multiply(M4(0, H / 6 + k * H / 3, s * (edge + 0.5), 0, k * 0.06)) });
     const halves = [-1, 1].map(s => { const h = new T.Group(); h.position.set(0, H + 0.2, s * edge); const bits = [{ g: t3Box(4, 0.36, edge), c: WOOD, m: M4(0, 0, -s * edge / 2) }]; for (let k = 0; k < 4; k++) bits.push({ g: t3Box(0.05, 0.38, edge - 0.3), c: "#b98a52", m: M4(k * 0.95 - 1.42, 0, -s * edge / 2) }, { g: t3Box(0.8, 0.34, 0.5), c: "#c9945a", m: M4(k * 1.05 - 1.55, 0, -s * (edge - 0.25), 0, 0.6) }); h.add(new T.Mesh(t3Merge(bits), W3.mLit)); at.add(h); return h; });
     // the breaker: down on one knee beside the track, leaning over it. The hand comes down edge first; the arm is joined up in stepMore
-    const who = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#2a1b12", noArm: 1 }); who.g.position.set(0.4, 0, edge + 4.2); who.g.rotation.y = Math.PI / 2; who.stand(0.4); who.seat.visible = false; for (const l of who.legs) l.visible = false; who.upper.position.y = 5.4; who.upper.rotation.z = -0.5; at.add(who.g);
+    const who = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#2a1b12", noArm: 1 }); who.g.scale.setScalar(PERSON / BIG); who.g.position.set(0.4, 0, edge + 4.2); who.g.rotation.y = Math.PI / 2; who.stand(0.4); who.seat.visible = false; for (const l of who.legs) l.visible = false; who.upper.position.y = 5.4; who.upper.rotation.z = -0.5; at.add(who.g);
     who.g.add(new T.Mesh(t3Merge([{ g: t3Limb([0, 5.2, 1.2], [3.6, 5.0, 1.5], 1.15), c: "#ece9df" }, { g: t3Limb([3.6, 4.9, 1.5], [3.5, 0.9, 1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(4.1, 0.6, 1.5, 0, 0, 0, 1.7, 0.7, 1) }, { g: t3Limb([0, 5.2, -1.2], [1.0, 1.1, -1.5], 1.15), c: "#ece9df" }, { g: t3Limb([1.0, 1.0, -1.5], [-3.4, 0.9, -1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(-4.2, 0.8, -1.5, 0, 0, 0, 0.8, 1.2, 1) }]), W3.mLit));
     const hp = [{ g: t3Ex(t3RR(2.5, 1.75, 0.55), 0.8, 0.24), c: "#eebd93", m: M4(0.4, 0.95, 0) }, { g: t3Limb([-0.6, 1.65, 0.15], [0.6, 2.3, 0.5], 0.32), c: "#eebd93" }];
     for (let k = 0; k < 4; k++) hp.push({ g: t3Limb([1.35, 0.52 + k * 0.4, 0], [3.1 - Math.abs(k - 1.6) * 0.25, 0.52 + k * 0.4, 0], 0.28), c: "#eebd93" });
-    const hand = new T.Group(), hm = new T.Mesh(t3Merge(hp), W3.mLit); hm.rotation.y = Math.PI / 2; hand.add(hm); at.add(hand);
+    const hand = new T.Group(), hm = new T.Mesh(t3Merge(hp), W3.mLit); hm.rotation.y = Math.PI / 2; hm.scale.setScalar(0.85); hand.add(hm); at.add(hand);
     const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), arm = new T.Mesh(cyl(0.78, 0.78, 1, 12), cloth), fore = new T.Mesh(cyl(0.7, 0.85, 1, 12), cloth), elb = new T.Mesh(ball(0.84, 12, 10), cloth); at.add(arm, fore, elb);
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.position.y = 0.045; at.add(sh);
     FUN.chop = { i: L.chop.i, p, at, halves, hand, arm, fore, elb, edge, sh, t: 0, was: 0, ob: { i: L.chop.i, d: 0.4, gone: true } };
-    for (const s of [-1, 1]) { const q = trackAt(L.chop.i, s * (HW + 3), {}); placed.push({ x: q.x, z: q.z, r: 3.4 }); }
+    for (const s of [-1, 1]) { const q = trackAt(L.chop.i, s * (HW + 5), {}); placed.push({ x: q.x, z: q.z, r: 5.8 }); }
   }
   // people breaking boards in the background: one holds, the other kicks
   FUN.breakers = [];
-  if (TR.def.fun.breakers) for (let n = 0, i = U(34); i < TR.N && n < 6; i += U(23)) for (const s of [-1, 1]) {
-    const off = HW + 11.5, p = trackAt(i, s * off, {}); if (trackDist(p.x, p.z) < HW + 9.5 || Math.abs(p.x) > CFG.ROOM_X - 12 || Math.abs(p.z) > CFG.ROOM_Z - 12 || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9)) continue;
+  if (TR.def.fun.breakers) for (let n = 0, i = U(34); i < TR.N && n < 6; i += U(38)) for (const s of [-1, 1]) {
+    const off = HW + 11.5 * BIG, p = trackAt(i, s * off, {}); if (trackDist(p.x, p.z) < HW + 9.5 * BIG || Math.abs(p.x) > CFG.ROOM_X - 12 * BIG || Math.abs(p.z) > CFG.ROOM_Z - 12 * BIG || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9 * BIG)) continue;
     const bl = ["#e02626", "#1f5fe0", "#18a04a", "#ffd21f", "#15151a"], hr = ["#2a1b12", "#6b3b1c", "#c9a14e", "#1f1a18"], suit = (b, h, o) => Object.assign({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: bl[b % 5], hair: hr[h % 4] }, o);
-    const pair = new T.Group(), a = giant(suit(n, n)), b = giant(suit(n + 2, n + 1, { hold: 1 })); a.g.position.x = -5.6; b.g.position.x = 8.2; b.g.rotation.y = Math.PI; pair.add(a.g, b.g);
+    const pair = new T.Group(), a = giant(suit(n, n)), b = giant(suit(n + 2, n + 1, { hold: 1 })); pair.scale.setScalar(BIG); a.g.scale.setScalar(PERSON / BIG); b.g.scale.setScalar(PERSON / BIG); a.g.position.x = -5.6; b.g.position.x = 8.2; b.g.rotation.y = Math.PI; pair.add(a.g, b.g);
     const hv = [-1, 1].map(e => { const m = new T.Mesh(t3Merge([{ g: t3Box(0.3, 1.7, 3.4), c: WOOD, m: M4(0, e * 0.85, 0) }, { g: t3Box(0.31, 0.2, 3.3), c: "#c9945a", m: M4(0, e * 0.06, 0) }]), W3.mLit); m.position.set(3.7, 10.2, 0); pair.add(m); return m; });
-    pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
+    pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 * BIG }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
   }
   if (L.crowd) {
     const suit = (belt, hair, phone) => ({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt, hair, phone });      // everyone here does Taekwondo
     const LOOK = [suit("#ffd21f", "#c9a14e", 1), suit("#18a04a", "#3a2517"), suit("#e02626", "#8d8d92", 1), suit("#1f5fe0", "#1f1a18"), suit("#15151a", "#6b3b1c", 1)];
-    const at = [[-9, -1, 7.6], [8, -1, 7.6], [-9, 1, 7.6], [9, 1, 7.6]], list = [];
-    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 5) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 4.6 }); list.push(m); });
-    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 6, {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); const q2 = trackAt(L.crowd.i, -HW - 6, {}); placed.push({ x: q2.x, z: q2.z, r: 4.6 });
-    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 6, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
+    const at = [[-15, -1, 12.5], [14, -1, 12.5], [-15, 1, 12.5], [15, 1, 12.5]], list = [];
+    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 8) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 7.6 }); list.push(m); });
+    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 10, {}); placed.push({ x: q.x, z: q.z, r: 7.6 }); const q2 = trackAt(L.crowd.i, -HW - 10, {}); placed.push({ x: q2.x, z: q2.z, r: 7.6 });
+    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 10, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
   }
 }
 function resetFun() {
@@ -138,7 +138,7 @@ function resetFun() {
   for (const r of FUN.rolls) { r.on = false; r.out = 0; r.d = 0; r.mesh.visible = r.sh.visible = false; r.ob.gone = true; OBST.push(r.ob); }
   G.last = false;
   if (k) { k.t = 0; k.ob.gone = true; OBST.push(k.ob); }
-  if (c) { c.d = CFG.HALF_W + 6; c.dir = -1; c.ph = 0; c.on = c.done = c.told = false; c.ob.gone = true; OBST.push(c.ob); for (const m of [...c.list, c.w]) { m.want = 1; m.stand(1); } placeWalker(); }
+  if (c) { c.d = CFG.HALF_W + 10; c.dir = -1; c.ph = 0; c.on = c.done = c.told = false; c.ob.gone = true; OBST.push(c.ob); for (const m of [...c.list, c.w]) { m.want = 1; m.stand(1); } placeWalker(); }
   tannoy(false);
 }
 function placeWalker() {
@@ -172,52 +172,52 @@ function stepFun(dt) {
     const t = K.t % KICK.CYCLE, u = t < KICK.WARN ? 0 : t < KICK.OUT ? 0 : t < KICK.HOLD ? (t - KICK.OUT) / (KICK.HOLD - KICK.OUT) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK);
     const lift = t < KICK.WARN ? 0 : t < KICK.OUT ? (t - KICK.WARN) / (KICK.OUT - KICK.WARN) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK), wob = lift > 0 && u === 0 ? Math.sin(G.clock * 26) * 0.12 : 0;
     // everything in the kicker's own terms: r = how far in towards the track from the hip, y = up
-    const hip = [0.6, 8.1], ft = [lerp(lerp(0.6, 2.4, lift), 9.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.55, u)], L1 = 4.7, L2 = 5.0, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
-    const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0], q[1], K.p.z + Z * q[0]];
+    const hip = [0.6, 8.1], ft = [lerp(lerp(0.6, 2.4, lift), 7.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.05, u)], L1 = 4.7, L2 = 5.0, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
+    const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0] * BIG, q[1] * BIG, K.p.z + Z * q[0] * BIG];
     const a = W(hip), m = W(kn), f = W(ft);
-    bar(K.thigh, a, m); bar(K.shin, m, f); K.knee.position.set(...m); K.foot.position.set(...f);
-    K.foot.rotation.y = -K.p.a; K.foot.rotation.z = u * 0.12; K.sh.position.set(f[0] + 0.3, 0.045, f[2] + 0.2); K.sh.scale.set(5.5, 1, 4);
-    K.tip = K.s * (CFG.HALF_W + 5.2 - ft[0]); K.e = u; K.ob.d = K.tip; K.ob.gone = lift < 0.4;
+    bar(K.thigh, a, m, BIG); bar(K.shin, m, f, BIG); K.knee.position.set(...m); K.foot.position.set(...f);
+    K.foot.rotation.y = -K.p.a; K.foot.rotation.z = u * 0.12; K.sh.position.set(f[0] + 0.3, 0.045, f[2] + 0.2); K.sh.scale.set(5.5 * BIG, 1, 4 * BIG);
+    K.tip = K.s * (CFG.HALF_W + (5.2 - ft[0]) * BIG); K.e = u; K.ob.d = K.tip; K.ob.gone = lift < 0.4;
     if (u > 0 && K.was === 0 && G.state === "race" && !P.auto && Math.abs(ahead(P.i, K.i)) * STEP < 45) voice("gs-m-kihap");
     K.was = u;
-    if (u > 0.15 && G.state === "race") for (const c of CARS) if (!safe(c) && Math.abs(ahead(K.i, c.i) * STEP + c.f * STEP - 0.5) < 3 && Math.abs(c.d - K.tip) < 1.25) {
+    if (u > 0.15 && G.state === "race") for (const c of CARS) if (!safe(c) && Math.abs(ahead(K.i, c.i) * STEP + c.f * STEP - 1) < 4 && (c.d - K.tip) * K.s > -1.7) {
       c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = -K.s * 9; if (c.me) { pop("Side kicked!", true); sfx.bump(); } }
     }
   }
   stepMore(dt, fast, live, along);
   if (C) {
     const to = ahead(P.i, C.i) * STEP;
-    if (live && !C.on && !C.done && P.lap >= 2 && !P.fly && to > 20 && to < 95) { C.on = true; }
+    if (live && !C.on && !C.done && P.lap >= 2 && !P.fly && to > 20 && to < 120) { C.on = true; }
     if (C.on && !C.told && !G.q) { C.told = true; tannoy(true); }
     if (G.q && $("tannoy").classList.contains("on")) tannoy(false);
     if (C.on) {
       // sets off when you are about two seconds away, so it is in the middle of the track just as you get there
-      const far = CFG.HALF_W + 6; if (to < 44 && to > -40 || Math.abs(C.d) < far) { C.ph += dt * 5.2; C.d += C.dir * dt * 5.4; }
+      const far = CFG.HALF_W + 10; if (to < 48 && to > -40 || Math.abs(C.d) < far) { C.ph += dt * 5.2; C.d += C.dir * dt * 5.4 * BIG; }
       // one after another the others do as they are told; the wanderer crosses first and then sits too
       C.list.forEach((m, n) => { if (to < 48 - n * 8) m.want = 0; });
       if (C.dir * C.d >= far) { C.d = C.dir * far; C.on = false; C.done = true; C.w.want = 0; C.list.forEach(m => m.want = 0); }
     }
-    placeWalker(); C.ob.d = C.d + C.dir * 0.8; C.ob.gone = !C.on || Math.abs(C.d) > CFG.HALF_W + 3;
+    placeWalker(); C.ob.d = C.d + C.dir * 0.8; C.ob.gone = !C.on || Math.abs(C.d) > CFG.HALF_W + 5;
     for (const m of [...C.list, C.w]) if (m.k !== m.want) m.stand(clamp(m.k + Math.sign(m.want - m.k) * dt * 2.2, 0, 1));
-    if (C.on && live) for (const c of CARS) if (!safe(c)) { const u = ahead(C.i, c.i) * STEP + c.f * STEP; for (const f of C.feet) if (f.y < 1.1 && Math.abs(u - f.u) < 1.75 && Math.abs(c.d - f.d) < 2.2) { c.mercy = 2.2; if (knock(c) && c.me) { pop("Mind the feet!", true); sfx.bump(); } break; } }
+    if (C.on && live) for (const c of CARS) if (!safe(c)) { const u = ahead(C.i, c.i) * STEP + c.f * STEP; for (const f of C.feet) if (f.y < 1.1 && Math.abs(u - f.u) < 2.5 && Math.abs(c.d - f.d) < 3.1) { c.mercy = 2.2; if (knock(c) && c.me) { pop("Mind the feet!", true); sfx.bump(); } break; } }
   }
 }
 // the punch bag, the chopping hand and the runaway head guards
 function stepMore(dt, fast, live, along) {
   const S = FUN.swing, H = FUN.chop;
   if (S) {
-    S.t += dt * fast; const w = 1.75, a = Math.sin(S.t * w) * 0.17; S.piv.rotation.x = -a; S.d = Math.sin(a) * 36; S.v = Math.cos(S.t * w); S.ob.d = S.d + S.v * 1.5;
+    S.t += dt * fast; const w = 1.75, a = Math.sin(S.t * w) * 0.17; S.piv.rotation.x = -a; S.d = Math.sin(a) * 36 * BIG; S.v = Math.cos(S.t * w); S.ob.d = S.d + S.v * 1.5;
     const q = trackAt(S.i, S.d, T1); S.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
-    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 2.5 && Math.abs(c.d - S.d) < 2.5) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
+    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 3.9 && Math.abs(c.d - S.d) < 3.9) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
   }
   if (H) {
     H.t += dt * fast; const t = H.t % CHOP.CYCLE, down = t < CHOP.DOWN ? 0 : t < CHOP.HIT ? ((t - CHOP.DOWN) / (CHOP.HIT - CHOP.DOWN)) ** 2 : t < CHOP.UP ? 1 : Math.max(0, 1 - (t - CHOP.UP) / 0.5), hot = t > CHOP.WARN && t < CHOP.DOWN;
     const broke = t < CHOP.HIT ? 0 : t < CHOP.UP ? Math.min(1, (t - CHOP.HIT) * 9) : Math.max(0, 1 - (t - CHOP.UP) / (CHOP.MEND - CHOP.UP));
     const hy = lerp(hot ? 11.4 : 9.4, 0.05, down) + (hot ? Math.sin(G.clock * 30) * 0.14 : 0), hz = lerp(3.4, 0.6, down); H.hand.position.set(0, hy, hz); const w = [0, hy + 1.1, hz + 0.9], sd = [0.9, 8.4, H.edge + 1.6], up2 = Math.hypot(sd[1] - w[1], sd[2] - w[2]), eb = [1.6 + Math.max(0, 9 - up2) * 0.35, (sd[1] + w[1]) / 2 + 0.5, (sd[2] + w[2]) / 2 + Math.max(0, 9 - up2) * 0.3]; bar(H.arm, eb, sd); bar(H.fore, w, eb); H.elb.position.set(...eb); H.halves[0].rotation.x = broke * 0.5; H.halves[1].rotation.x = -broke * 0.5;
     const k = lerp(3, 6.4, down); H.sh.scale.set(k * 0.6, 1, k); H.ob.gone = !(hot || down > 0.4);
-    if (down > 0.6 && H.was <= 0.6 && t < CHOP.UP) { puff(H.p.x, 4.4, H.p.z, 18, [WOOD, "#c9945a", "#f0d3a0"], 8, 6, 0.42, 0.8, 18); if (live && !P.auto && Math.abs(along(P, H.i)) < 45) { voice("gs-m-kihap"); hiss(0.12, 0.14, 1500); tone(150, 0.14, "square", 0.08, 70); } }
+    if (down > 0.6 && H.was <= 0.6 && t < CHOP.UP) { puff(H.p.x, 7.6, H.p.z, 18, [WOOD, "#c9945a", "#f0d3a0"], 8, 6, 0.42, 0.8, 18); if (live && !P.auto && Math.abs(along(P, H.i)) < 45) { voice("gs-m-kihap"); hiss(0.12, 0.14, 1500); tone(150, 0.14, "square", 0.08, 70); } }
     H.was = down;
-    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 1.7 && Math.abs(c.d + 0.1) < 2.2) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
+    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 2.4 && Math.abs(c.d) < 2.5) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
   }
   for (const B of FUN.breakers) {
     B.t = (B.t + dt) % 4.6; const t = B.t, k = t < 1.1 ? 0 : t < 1.28 ? (t - 1.1) / 0.18 : t < 1.6 ? 1 : Math.max(0, 1 - (t - 1.6) / 0.45), fall = t < 1.27 ? 0 : t < 3.8 ? Math.min(1, (t - 1.27) * 2.4) : 0;
@@ -228,10 +228,10 @@ function stepMore(dt, fast, live, along) {
   if (live && !G.last && P.lap >= CFG.LAPS) { G.last = true; musicRate(CFG.LAST_MUSIC); for (const r of FUN.rolls) { r.on = true; r.mesh.visible = r.sh.visible = true; } }
   for (const r of FUN.rolls) if (r.on) {
     if (r.out > 0) { r.out -= dt; r.vy -= 22 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt; if (r.y < 0) { r.y = 0; r.vy *= -0.4; r.vx *= 0.8; r.vz *= 0.8; } r.mesh.position.set(r.x, r.y, r.z); r.mesh.rotation.x += dt * 9; if (r.out <= 0) r.on = r.mesh.visible = false; continue; }
-    r.d += r.v * dt; if (Math.abs(r.d) > 2.9) { r.d = Math.sign(r.d) * 2.9; r.v = -Math.sign(r.d) * Math.abs(r.v); } r.a += r.v * dt / 1.4;
-    const q = trackAt(r.i, r.d, T1); r.x = q.x; r.z = q.z; r.mesh.rotation.set(0, -q.a, 0); r.mesh.rotateX(r.a); T3V.set(0, -1.37, 0).applyQuaternion(r.mesh.quaternion); r.mesh.position.set(q.x + T3V.x, 1.4 + T3V.y, q.z + T3V.z); r.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
+    r.d += r.v * dt; if (Math.abs(r.d) > 3.4) { r.d = Math.sign(r.d) * 3.4; r.v = -Math.sign(r.d) * Math.abs(r.v); } r.a += r.v * dt / (1.4 * BIG);
+    const q = trackAt(r.i, r.d, T1); r.x = q.x; r.z = q.z; r.mesh.rotation.set(0, -q.a, 0); r.mesh.rotateX(r.a); T3V.set(0, -1.37 * BIG, 0).applyQuaternion(r.mesh.quaternion); r.mesh.position.set(q.x + T3V.x, 1.4 * BIG + T3V.y, q.z + T3V.z); r.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
     r.ob.d = r.d + Math.sign(r.v); r.ob.gone = false;
-    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, r.i)) < 1.9 && Math.abs(c.d - r.d) < 1.8) {
+    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, r.i)) < 2.6 && Math.abs(c.d - r.d) < 2.4) {
       r.out = 2.5; r.y = 0.2; r.vx = Math.cos(c.hv) * (c.v + 5); r.vz = Math.sin(c.hv) * (c.v + 5); r.vy = 9; r.sh.visible = false; r.ob.gone = true;
       if (c.guard > 0) { if (c.me) pop("Blocked!"); } else { c.v *= 0.5; c.bump = 0.45; if (c.me) { pop("Runaway head guard!", true); sfx.bump(); } } break;
     }

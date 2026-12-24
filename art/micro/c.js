@@ -44,7 +44,7 @@ function aiThink(c, dt) {
   c.laneClock -= dt;
   if (c.laneClock <= 0) { c.laneClock = 2.5 + Math.random() * 4; c.laneT = (Math.random() * 2 - 1) * 2.7; }
   let want = c.laneT;
-  for (const o of OBST) { if (o.gone) continue; const ds = ahead(c.i, o.i); if (ds > 0 && ds < TR.units(16) && Math.abs(o.d - c.lane) < 2) want = o.d > 0 ? o.d - 2.7 : o.d + 2.7; }
+  for (const o of OBST) { if (o.gone) continue; const ds = ahead(c.i, o.i); if (ds > 0 && ds < TR.units(16) && Math.abs(o.d - c.lane) < 2 + (o.w || 0)) want = o.d > 0 ? o.d - 2.7 - (o.w || 0) : o.d + 2.7 + (o.w || 0); }
   if (c.wantJump && FUN.jump && ahead(c.i, FUN.jump.i) > -FUN.jump.len) want = FUN.jump.d;
   c.lane += (clamp(want, -3, 3) - c.lane) * Math.min(1, dt * 3);
   if (c.me || G.state !== "race") return;
@@ -209,15 +209,15 @@ function update(raw) {
     if (on && !c.onRamp && c.y <= 0 && c.v > 8) { c.vy = 8.8; c.y = 0.01; giveBoost(c, CFG.RAMP, CFG.RAMP_T); if (c.me && !c.auto) { sfx.jump(); pop("Board jump!"); } }
     c.onRamp = on;
     // sparring gear: just sent flying, it does not slow you
-    if (c.y < 0.9) for (const o of GEAR) if (!o.gone && Math.hypot(o.x - c.x, o.z - c.z) < 1.4) {
+    if (c.y < 0.9) for (const o of GEAR) if (!o.gone && Math.hypot(o.x - c.x, o.z - c.z) < o.r) {
       const v = c.v * 0.75 + 4, side = Math.sign(Math.sin(Math.atan2(o.z - c.z, o.x - c.x) - c.hv)) || 1;
       o.gone = true; o.t = 6; o.fx = o.x; o.fy = 0.3; o.fz = o.z; o.vx = Math.cos(c.hv) * v - Math.sin(c.hv) * side * 7; o.vz = Math.sin(c.hv) * v + Math.cos(c.hv) * side * 7; o.vy = 9 + Math.random() * 4; o.sh.visible = false;
       if (c.me && !c.auto) sfx.thud();
     }
     // a hold-all: solid. You bounce off it towards the open side
     for (const b of BAGS) if (!c.fly && c.y < 1.6) {
-      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.4;
-      if (Math.abs(u) < 3 && (c.d - edge) * side < 0.45) {
+      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 2.35;
+      if (Math.abs(u) < 4.9 && (c.d - edge) * side < 0.45) {
         const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
         if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
         c.bagT = 1.2;
@@ -296,7 +296,7 @@ function startRace() {
   let info = {}; try { info = HOST && HOST.MT_INFO ? HOST.MT_INFO() : {}; } catch (e) {}
   try { G.all = HOST && HOST.MT_MAKE ? HOST.MT_MAKE() : []; } catch (e) { G.all = []; }
   G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.right = 0; G.asked = 0; G.ts = 1;
-  G.state = "count"; FOLK.t = 1.4; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
+  G.state = "count"; G.cd = INTRO.FROM; FOLK.t = 1.4 + G.cd; msg(TR.def.name, "Can you spot the karts?", 1150); G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
   const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
   CARS.forEach((c, k) => { const b = BELT_MAIN[k ? others[k - 1] : mine]; c.belt.material.color.set(b); c.collar.visible = b === "#15151a"; });
@@ -311,7 +311,7 @@ function finish() {
   P.place = place; G.place = place;
   music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
-  const id = TR.def.id + "-b", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
+  const id = TR.def.id + "-c", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
 const clock = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1);
 const ORD = ["", "ST", "ND", "RD", "TH"];
@@ -319,12 +319,12 @@ function showEnd() {
   $("hud").hidden = true; $("end").hidden = false;
   $("endHead").textContent = G.place === 1 ? "You won!" : G.place <= 3 ? "Well driven!" : "Race over";
   $("endPlace").innerHTML = G.place + "<sup>" + ORD[G.place] + "</sup>";
-  const best = SAVE.best[TR.def.id + "-b"];
+  const best = SAVE.best[TR.def.id + "-c"];
   $("endLines").innerHTML = "Time <b>" + clock(G.raceT) + "</b>" + (G.newBest ? " · new best!" : best ? " · best " + clock(best) : "") + "<br>" +
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
 function showMenu() {
-  G.state = "menu"; G.t = 0; closeQuestion(); music(false);
+  G.state = "menu"; G.t = 0; W3.scene.fog.near = 260; W3.scene.fog.far = 760; W3.cam.fov = W3.fov0; W3.cam.updateProjectionMatrix(); closeQuestion(); music(false);
   for (const id of ["hud", "end", "how", "qa"]) $(id).hidden = true;
   $("menu").hidden = false; grid(true); renderMenu();
 }
@@ -334,6 +334,19 @@ function no3d() { for (const id of ["hud", "end", "how", "qa", "menu"]) $(id).hi
 /* =====================================================================
    THE PICTURE: camera, cars, and the bits of the screen drawn over the top
    ===================================================================== */
+// the race opens on the whole hall, circuit and all, then zooms right down to four karts the size of a computer mouse (Dave: so you see how tiny they are)
+const INTRO = { FROM: -2.8, HOLD: -1.7, END: 3.35, FOV: 68 };
+function introCam(cam, c, wide) {
+  const q = clamp((G.cd - INTRO.HOLD) / (INTRO.END - INTRO.HOLD), 0, 1), e = q * q * (3 - 2 * q); const fg = W3.scene.fog; if (e >= 1) { fg.near = 260; fg.far = 760; if (cam.fov !== W3.fov0) { cam.fov = W3.fov0; cam.updateProjectionMatrix(); } return; }
+  const p = cam.position, to = W3.la || (W3.la = new T.Vector3()), fov = wide ? W3.fov0 : lerp(INTRO.FOV, W3.fov0, e), tv = Math.tan((wide ? W3.fov0 : INTRO.FOV) * Math.PI / 360), th = tv * cam.aspect, long = 112 * BIG, short = 80 * BIG;
+  cam.fov = fov; cam.updateProjectionMatrix();
+  // where the driving camera is, seen from what it looks at; and the map: the long side of the hall up the screen (or across it, on a phone held sideways)
+  const fx = Math.cos(G.camH), fz = Math.sin(G.camH), fwd = wide ? 2.7 : CFG.CAM_AHEAD, tx = c.x + fx * fwd, tz = c.z + fz * fwd, dx = p.x - tx, dy = p.y - 0.6, dz = p.z - tz, d1 = Math.hypot(dx, dy, dz), el1 = Math.asin(dy / d1), az1 = Math.atan2(dz, dx);
+  const d0 = Math.max((wide ? short : long) / tv, (wide ? long : short) / th) * 1.04, el0 = 1.13; let az0 = wide ? Math.PI / 2 : 0; if (Math.cos(az1 - az0) < 0) az0 += Math.PI;
+  const d = d0 * Math.pow(d1 / d0, e); fg.near = 260 + d * 1.2; fg.far = 760 + d * 2;      // (no haze over the map)
+  const f = clamp((d - d1) / (d0 - d1), 0, 1), el = lerp(el1, el0, Math.pow(f, 0.45)), az = az0 + angDiff(az1, az0) * (1 - Math.pow(f, 0.6)) + Math.sin(Math.PI * q) * 0.12;
+  to.set(lerp(tx, 0, f), 0.6, lerp(tz, 0, f)); p.set(to.x + Math.cos(az) * Math.cos(el) * d, 0.6 + Math.sin(el) * d, to.z + Math.sin(az) * Math.cos(el) * d); cam.lookAt(to);
+}
 function draw(raw) {
   for (const c of CARS) {
     c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = -(c.h + c.spinA);
@@ -348,28 +361,28 @@ function draw(raw) {
     // behind the start screen: a slow look round the hall while the cars drive themselves
     const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
     if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); cam.lookAt(V.at[0], V.at[1] - 12, V.at[2]); W3.banner.visible = true; } else {
-    cam.position.set(c.x + Math.cos(a) * 21, 13, c.z + Math.sin(a) * 21); cam.lookAt(c.x, 0.5, c.z); W3.banner.visible = true; }
+    cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
-    const c = P, e0 = G.state === "count" ? clamp(1 - (G.cd - 0.3) / 3.2, 0, 1) : 0, e = e0 * e0 * (3 - 2 * e0);
+    const c = P, e = 0;
     G.camH += angDiff(c.h, G.camH) * Math.min(1, raw * 3.4);
     const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH);                       // a phone on its side: a lower, flatter view
     const back = (wide ? 13 : CFG.CAM_BACK) + e * 5, hgt = (wide ? 12 : CFG.CAM_H) * (1 - e * 0.58), fwd = (wide ? 2.7 : CFG.CAM_AHEAD) + e * 9;
     const hop = c.fly ? c.y : 0;
     cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); 
     // a glance towards the people in the middle as you go by
-    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -15 && Math.abs(ac) < 60) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((60 - Math.abs(ac)) / 20, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
+    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -25 && Math.abs(ac) < 90) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((90 - Math.abs(ac)) / 30, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
     cam.lookAt(c.x + fx * fwd - fz * G.pan, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd + fx * G.pan);
-    // the count-in starts with a look at whoever is in the middle of the hall, then comes round behind you
-    if (V && G.state === "count") { const q = clamp((G.cd - 0.5) / 2.3, 0, 1), m = 1 - q * q * (3 - 2 * q); if (m > 0) { const p = cam.position, A = V.at, F = V.from; W3.la = W3.la || new T.Vector3(); W3.la.set(lerp(c.x + fx * fwd, A[0], m), lerp(0.6 + e * 1.2, A[1] - 3, m), lerp(c.z + fz * fwd, A[2], m)); p.set(lerp(p.x, F[0], m), lerp(hgt, F[1] - 8, m) + Math.sin(q * Math.PI) * 5, lerp(p.z, F[2], m)); cam.lookAt(W3.la); } }
+    if (G.state === "count") introCam(cam, c, wide);
     // the banner would hide the track as you drive up to it, so it steps aside
-    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? e0 > 0.42 : toLine > 30 || toLine < -17;
+    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? G.cd < 2.5 : toLine > 30 || toLine < -17;
   }
   // a giant the camera would pass through steps out of the picture
-  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
-  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11;
-  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 3.35 + Math.sin(G.clock * 6) * 0.13, P.z);
-  if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
-  if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
+  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5 * BIG;
+  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11 * BIG;
+  const mk = clamp(Math.hypot(cam.position.x - P.x, cam.position.y - P.y, cam.position.z - P.z) / 27, 1, 9); W3.ms = W3.ms || W3.me.scale.clone(); W3.me.scale.copy(W3.ms).multiplyScalar(mk);      // (big enough to find yourself on the map)
+  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 1.9 + 1.45 * mk + Math.sin(G.clock * 6) * 0.13, P.z);
+  if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9 * BIG;
+  if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9 * BIG;
   drawFolk(cam, G.q ? raw * CFG.Q_SLOW : raw);
   W3.r.render(W3.scene, cam);
 }
@@ -410,7 +423,7 @@ function renderMenu() {
   for (const t of TRACKS) {
     const b = document.createElement("button"); b.className = "trk" + (t.id === TR.def.id ? " on" : "");
     const cv = document.createElement("canvas"); cv.width = 128; cv.height = 96; const keep = TR; TR = t === keep.def ? keep : Object.assign(makeTrack(t), {}); if (!TR.box) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TR.N; i += 4) { x0 = Math.min(x0, TR.X[i]); x1 = Math.max(x1, TR.X[i]); z0 = Math.min(z0, TR.Z[i]); z1 = Math.max(z1, TR.Z[i]); } TR.box = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, span: Math.max(x1 - x0, (z1 - z0) * 4 / 3) }; } drawMap(cv, false); TR = keep;
-    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-b"] ? "Best " + clock(SAVE.best[t.id + "-b"]) : "";
+    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-c"] ? "Best " + clock(SAVE.best[t.id + "-c"]) : "";
     b.append(cv, n, s); b.onclick = () => { if (t.id === TR.def.id) return; SAVE.track = t.id; store(); buildWorld(t); grid(true); renderMenu(); sfx.tick(); };
     row.append(b);
   }
@@ -477,6 +490,8 @@ $("musBtn").onclick = () => { SAVE.music = !SAVE.music; store(); renderMenu(); i
 addEventListener("resize", size);
 document.addEventListener("visibilitychange", () => { G.paused = document.hidden; try { if (actx) document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
 
+// a tap during the map hurries it along
+addEventListener("pointerdown", () => { if (G.state === "count" && G.cd > INTRO.FROM + 0.3 && G.cd < INTRO.HOLD) { FOLK.t += INTRO.HOLD - G.cd; G.cd = INTRO.HOLD; } });
 /* ---------- go ---------- */
 let lastT = 0; const PACE = { t: 0, n: 0, bad: 0 };
 function frame(now) {
@@ -485,6 +500,7 @@ function frame(now) {
   if (!W3.ok || G.paused) return;
   update(raw); draw(raw); hud(false);
   // a slow phone gets a slightly less sharp picture, a little at a time, so the race stays smooth (two slow spells running, not one hiccup)
+  if (G.state !== "race") { PACE.t = PACE.n = 0; return; }
   PACE.t += raw; if (++PACE.n >= 45) { PACE.bad = PACE.t / PACE.n > 0.0195 ? PACE.bad + 1 : 0; if (PACE.bad >= 2 && W3.pr > 1) { W3.pr = Math.max(1, W3.pr - 0.25); size(); PACE.bad = 0; } PACE.t = 0; PACE.n = 0; }
 }
 W3.pr = Math.min(window.devicePixelRatio || 1, 2);

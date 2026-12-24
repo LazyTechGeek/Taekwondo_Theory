@@ -10,13 +10,16 @@
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent && window.parent !== window ? window.parent : null; } catch (e) { return null; } })();
+// HOW TINY THE KARTS ARE (3.143, Dave): a kart is about as long as a computer mouse (12 cm), so one unit is about 5.3 cm. The hall, the people and
+// the kit were first made for a kart of 20 cm: BIG makes all of them, and the circuit, that much bigger while the karts stay as they are
+const BIG = 1.7;
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };   // a - b, the short way round
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((r || Math.random)() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const CFG = {
-  LAPS: 3,
+  LAPS: 2,
   HALF_W: 4.2,              // half the width of the track (the belts lie just outside this)
   CAR_R: 0.6,
   VMAX: 21, ACC: 13, TURN: 2.55, GRIP: 6.5,
@@ -36,7 +39,7 @@ const CFG = {
   Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
   CAM_H: 14.2, CAM_BACK: 13, CAM_AHEAD: 10, FOV: 54,
-  ROOM_X: 122, ROOM_Z: 92,               // half the size of the hall floor
+  ROOM_X: 122 * BIG, ROOM_Z: 92 * BIG,               // half the size of the hall floor
 };
 const STEP = 0.5;                        // the track is worked out as a point every half unit (a car is about 2 long)
 
@@ -47,7 +50,7 @@ const STEP = 0.5;                        // the track is worked out as a point e
 // grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
 // PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
 const PS = { headguard: 0.6, headguard2: 0.6, shield: 1, shieldup: 1, glove: 0.72, gloveup: 0.72, footguard: 0.78, footguard2: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.72, paddle2: 0.72, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
-const PERSON = 0.88;
+const PERSON = 0.88 * BIG; for (const k in PS) PS[k] *= BIG;
 // what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
 const THEMES = {
   wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "paddle2", "headguard2", "gloveup"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "gloveup", "phone", "paddle2", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
@@ -58,7 +61,7 @@ const TRACKS = [
   { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11,
     pts: [[32, 62], [-6, 63], [-46, 62], [-84, 54], [-101, 24], [-88, -8], [-60, -21], [-38, -26], [-24, -42], [-14, -60], [4, -68], [22, -60], [30, -42], [42, -26], [64, -20], [90, -8], [101, 24], [84, 54]],
     fun: { jump: { from: [-46, -24], to: [49, -24], d: 2.7 }, swing: { at: 0.13 } } },
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, laps: 2, seed: 23,
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23,
     pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
     fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
   { id: "board", name: "Board Breaker", theme: "field", seed: 37,
@@ -76,7 +79,7 @@ const store = () => { try { localStorage.setItem("tkd_micro", JSON.stringify(SAV
    ===================================================================== */
 let TR = null;
 function makeTrack(def) {
-  const P = def.pts, n = P.length, raw = [];
+  const P = def.pts.map(q => [q[0] * BIG, q[1] * BIG]), n = P.length, raw = [];
   for (let i = 0; i < n; i++) {
     const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n];
     for (let k = 0; k < 24; k++) {
@@ -124,18 +127,18 @@ function layout() {
     if (!free(i, U(10))) continue;
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);
   }
-  for (let k = 0; k < 4; k++) { const i = straightest(Math.round((k + 0.42) / 4 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
+  for (let k = 0; k < 6; k++) { const i = straightest(Math.round((k + 0.42) / 6 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
   // hold-all bags at the side of the track, a quarter of its width: these you have to drive round
-  for (let k = 0; k < 2; k++) {
-    let at = -1; const c = Math.round((k + 0.72) / 2 * N) % N;
+  for (let k = 0; k < 3; k++) {
+    let at = -1; const c = Math.round((k + 0.72) / 3 * N) % N;
     for (let q = 0; q < N / 3 && at < 0; q += 4) for (const g of [q, -q]) if (at < 0 && free(TR.w(c + g), U(6))) at = TR.w(c + g);
-    if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 2.95 }); taken.push([at, U(9)]); }
+    if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 3.9 }); taken.push([at, U(9)]); }
   }
   // where the runaway head guards of the last lap roll about
   for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
   const kinds = shuffle(THEMES[TR.def.theme].gear, r), nk = kinds.length;
-  for (let i = U(27); i < N - U(24); i += U(TR.def.tidy ? 22 : 11)) {      // (tidy: about a third as much, Dave: it looked unrealistic)
+  for (let i = U(27); i < N - U(24); i += U(TR.def.tidy ? 30 : 17)) {      // (tidy: about a third as much, Dave: it looked unrealistic)
     if (!free(i, 0)) continue;
     const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
     out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (!TR.def.tidy && r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
@@ -198,8 +201,8 @@ function init3d() {
     const cv = $("gl"), r = W3.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
     r.outputEncoding = T.sRGBEncoding; r.setClearColor("#e6d8bd");
     cv.addEventListener("webglcontextlost", e => { e.preventDefault(); W3.ok = false; no3d(); });
-    const s = W3.scene = new T.Scene(); s.fog = new T.Fog("#e6d8bd", 150, 340);
-    W3.cam = new T.PerspectiveCamera(CFG.FOV, 1, 1, 560);
+    const s = W3.scene = new T.Scene(); s.fog = new T.Fog("#e6d8bd", 260, 760);
+    W3.cam = new T.PerspectiveCamera(CFG.FOV, 1, 1, 1100);
     s.add(new T.HemisphereLight("#fffaf0", "#9a8f88", 0.82));
     const sun = new T.DirectionalLight("#fff3df", 0.72); sun.position.set(50, 90, 35); s.add(sun);
     W3.mLit = new T.MeshLambertMaterial({ vertexColors: true });
@@ -226,11 +229,11 @@ function size() {
   if (!W3.r) return;
   const w = innerWidth, h = innerHeight;
   W3.r.setPixelRatio(W3.pr); W3.r.setSize(w, h, false);
-  W3.cam.aspect = w / h; W3.cam.fov = w < h ? CFG.FOV : 42; W3.cam.updateProjectionMatrix();
+  W3.cam.aspect = w / h; W3.fov0 = W3.cam.fov = w < h ? CFG.FOV : 42; W3.cam.updateProjectionMatrix();
 }
 
 /* ---------- the hall: jigsaw mats, walls, and a few things round the edge ---------- */
-const MAT_RED = "#c23a4b", MAT_BLUE = "#2f59b4", TILE = 8;
+const MAT_RED = "#c23a4b", MAT_BLUE = "#2f59b4", TILE = 11;
 function matTexture() {
   // two by two foam mats, red and blue, with rounded jigsaw teeth where they join
   return canvasTex(1024, 1024, (c, W) => {
@@ -269,14 +272,14 @@ function grassTexture() {
 // put up the right place for a circuit: floor, walls or open air, sky
 function setPlace(name) {
   const th = THEMES[name], rep = (t, u) => { t.repeat.set(CFG.ROOM_X * 2 / u, CFG.ROOM_Z * 2 / u); t.anisotropy = W3.r.capabilities.getMaxAnisotropy(); return t; };
-  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 18), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 24) : rep(matTexture(), TILE * 2) }));
+  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 25), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 32) : rep(matTexture(), TILE * 2) }));
   W3.floor.material = M; W3.hall.visible = name !== "field"; if (name === "field" && !W3.field) buildField(); if (W3.field) W3.field.visible = name === "field";
   W3.r.setClearColor(th.sky); W3.scene.fog.color.set(th.sky);
 }
 // the summer display: a field with a hedge, bunting, trees and gazebos round it
 function buildField() {
-  const s = W3.field = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
-  const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
+  const s = W3.field = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
+  s.scale.setScalar(BIG); const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
   const side = (len, f) => { for (let u = -len; u <= len; u += 7) f(u + (q() - 0.5) * 2); };
   const hedge = (x, z) => add(t3Blob(6.4 + q() * 1.6, 1), GR[Math.floor(q() * 4)], x, 4.6, z, q(), q(), 0, 1, 1.1 + q() * 0.25, 1);
   for (const e of [-1, 1]) { side(RX, x => hedge(x, e * (RZ + 3))); side(RZ, z => hedge(e * (RX + 3), z)); }
@@ -295,8 +298,8 @@ function inPieces(group, parts, mat, size) {
   for (const k in cells) group.add(new T.Mesh(t3Merge(cells[k]), mat));
 }
 function buildRoom() {
-  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
-  W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2)));
+  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
+  s.scale.setScalar(BIG); W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(CFG.ROOM_X * 2, CFG.ROOM_Z * 2).rotateX(-Math.PI / 2)));
   // the walls: cream plaster between oak posts, with a row of small-paned windows along the top
   const wt = canvasTex(512, 1024, (c, w, h) => {
     const y = u => h * (1 - u / WH), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f4ead6"); g.addColorStop(1, "#dccbac"); c.fillStyle = g; c.fillRect(0, 0, w, h);

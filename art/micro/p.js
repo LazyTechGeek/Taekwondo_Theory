@@ -137,11 +137,12 @@ function person(o) {
   const c = q => new T.Color(q), n = FOLK.all.length;
   const q = Object.assign({ s: 0.88, a: 0, lag: 0, seed: n * 1.7, black: o.belt === FBELT.black }, o);
   q.col = { top: c(o.top || "#fbfaf4"), trs: c(o.trs || o.top || "#f6f4ec"), belt: c(o.belt || "#fff"), skin: c(o.skin || SKINS[n * 3 % 5]), hair: c(o.hair || HAIRS[(n * 2 + (n >> 2)) % 5]), foot: c(o.shoe || o.skin || SKINS[n * 3 % 5]), f0: c("#1f5fe0"), f1: c("#e02626") };
-  FOLK.all.push(q); return q;
+  q.x *= BIG; q.z *= BIG; q.s *= BIG; FOLK.all.push(q); return q;      // (they are set out below in the hall's own first scale)
 }
 
 /* ---------- who is where ---------- */
-function buildFolk(g, solid, soft, placed) {
+function buildFolk(g, solid0, soft, placed0) {
+  const S0 = M4(0, 0, 0, 0, 0, 0, BIG), solid = { push: (...a) => { for (const q of a) solid0.push({ ...q, m: S0.clone().multiply(q.m) }); } }, placed = { push: q => placed0.push({ x: q.x * BIG, z: q.z * BIG, r: q.r * BIG }) };
   FOLK.all.length = 0; FOLK.view = null; FOLK.t = 0; if (!FM) { FM = {}; for (const k of ["b", "c", "t", "h", "g", "f", "base"]) FM[k] = new T.Matrix4(); for (const k in FV) FV[k] = new T.Vector3(); FOLK.fr = new T.Frustum(); FOLK.pm = new T.Matrix4(); FOLK.sp = new T.Sphere(new T.Vector3(), 11); }
   folkMeshes(); const th = TR.def.folk; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!th) return;
   if (th === "class") {
@@ -151,11 +152,11 @@ function buildFolk(g, solid, soft, placed) {
     const T1 = DRILL.k.filter(k => k.d === 0.4 || k.d === 0.55).map(k => k.t), rows = [[0, 0.3, "ease"]]; for (const t of T1) rows.push([Math.max(0.4, t - 0.25), 0.22, "count2"], [t + 0.35, 0.3, "ease"]);
     person({ x: 43, z: 31, a: Math.PI, s: 0.92, r: line(rows, DRILL.end), belt: FBELT.black, hair: "#2a1b12", skin: SKINS[0] });
     for (let x = -50; x <= 46; x += 12) for (let z = 12; z <= 51; z += 12) placed.push({ x, z, r: 9 });
-    FOLK.view = { at: [-12, 3, 30], from: [92, 33, 34] };
+    FOLK.view = { at: [-20, 5, 51], from: [156, 56, 58] };
   } else {
     // the match: a square of blue mats edged in red, two fighters in sparring gear, a referee, four corner judges with flags, a table with the trophies, and people sitting watching
     const cx = 2, cz = -27, hx = 25, hz = 14.5, mat = (x0, z0, x1, z1, c, y) => soft2.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [0, 1, 0], c), soft2 = new Geo();
-    mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026); g.add(new T.Mesh(soft2.build(), W3.mFlat));
+    mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026); { const m = new T.Mesh(soft2.build(), W3.mFlat); m.scale.set(BIG, 1, BIG); g.add(m); }
     const kit = (o, hg, col) => { const M = (geo, mat) => { const m = new T.Mesh(geo, mat || W3.mShiny); m.matrixAutoUpdate = false; g.add(m); return m; }; o.guard = M(FOLK.kit[hg]); o.gloves = [M(FOLK.kit[col + "g"], FOLK.two), M(FOLK.kit[col + "g"], FOLK.two)]; o.boots = [M(FOLK.kit[col + "b"]), M(FOLK.kit[col + "b"])]; o.bits = [o.guard, ...o.gloves, ...o.boots]; };
     if (!FOLK.kit) { const bl = "#1c3fc4"; FOLK.two = new T.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: "#5a5a5a", side: T.DoubleSide }); FOLK.kit = { headguard: t3Merge(PROPS.headguard.build()), headguard2: t3Merge(PROPS.headguard2.build()), rg: t3Merge(PROPS.glove.build()), bg: t3Merge(PROPS.glove.build(bl)), rb: t3Merge(PROPS.footguard.build(RED)), bb: t3Merge(PROPS.footguard.build(bl)) }; }
     kit(person({ x: cx - 6.3, z: cz, a: 0, s: 0.86, r: BLUE, belt: FBELT.black, bounce: 1, lead: 1 }), "headguard", "b"); kit(person({ x: cx + 6.3, z: cz, a: Math.PI, s: 0.88, r: REDF, belt: FBELT.black, bounce: 1 }), "headguard2", "r");
@@ -169,18 +170,18 @@ function buildFolk(g, solid, soft, placed) {
     const bl = [FBELT.red, FBELT.green, FBELT.black, FBELT.blue, FBELT.yellow, FBELT.red, FBELT.blue];
     for (let k = 0; k < 7; k++) { const x = cx - 21 + k * 7, z = cz - hz - 8.5 - (k % 2) * 1.2; person({ x, z, a: Math.PI / 2 + (cx - x) * -0.008, s: [0.7, 0.62, 0.86, 0.75, 0.64, 0.8, 0.7][k], r: SEATED, belt: bl[k], tail: k % 3 === 1, lag: k * 0.11 }); }
     for (let x = cx - hx - 7; x <= cx + hx + 19; x += 9) for (let z = cz - hz - 9; z <= cz + hz + 5; z += 9) placed.push({ x, z, r: 7 });
-    FOLK.view = { at: [6, 2, cz], from: [-80, 31, cz - 8] };
+    FOLK.view = { at: [10, 3, cz * BIG], from: [-136, 53, (cz - 8) * BIG] };
   }
 }
 // just before the picture is drawn: work out everybody the camera can see
 function drawFolk(cam, dt) {
   if (!FOLK.m) return; FOLK.t += dt; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!FOLK.all.length) return;
   // the class shout on their fourth punch, if you are driving past
-  if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 12, P.z - 30) < 75) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
+  if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 12 * BIG, P.z - 30 * BIG) < 110) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
   cam.updateMatrixWorld(); FOLK.fr.setFromProjectionMatrix(FOLK.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); FOLK.n = 0;
   for (const o of FOLK.all) {
-    const t = FOLK.t - o.lag, w = Math.cos(o.a) * o.s, near = Math.hypot(cam.position.x - o.x, cam.position.z - o.z); FOLK.sp.center.set(o.x + (o.r === DRILL ? 11 * w : 0), 7, o.z); FOLK.sp.radius = o.r === DRILL ? 20 : 11;
-    const see = near > 7 && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; if (see) { FOLK.n++; folkDraw(o, t); }
+    const t = FOLK.t - o.lag, w = Math.cos(o.a) * o.s, near = Math.hypot(cam.position.x - o.x, cam.position.z - o.z); FOLK.sp.center.set(o.x + (o.r === DRILL ? 11 * w : 0), 7 * BIG, o.z); FOLK.sp.radius = (o.r === DRILL ? 20 : 11) * BIG;
+    const see = near > 7 * BIG && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; if (see) { FOLK.n++; folkDraw(o, t); }
   }
   for (const k in FOLK.m) { const m = FOLK.m[k]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }

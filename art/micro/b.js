@@ -8,7 +8,7 @@ const T1 = {}, T2 = {};
 const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
 const BELTS = ["#ffffff", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
-  CFG.LAPS = def.laps || 3; setPlace(def.theme); TR = makeTrack(def); LAY = layout();
+  CFG.LAPS = def.laps || 2; setPlace(def.theme); TR = makeTrack(def); LAY = layout();
   if (W3.world) { W3.scene.remove(W3.world); W3.world.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
   const g = W3.world = new T.Group(); W3.scene.add(g);
   const N = TR.N, U = TR.units, r = rng(def.seed * 7 + 1), HW = CFG.HALF_W, UP = [0, 1, 0];
@@ -44,7 +44,7 @@ function buildWorld(def) {
     let sd = rr(0.5, 2), last = -1;
     while (sd < UL - 6) {
       const belt = belts[Math.min(9, Math.floor(sd / UL * 10))];
-      let len = rr(24, 38); if (UL - sd - len < 14) len = UL - 0.4 - sd; let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
+      let len = rr(40, 58); if (UL - sd - len < 14) len = UL - 0.4 - sd; let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
       const col = BELTS[ci], oA = rr(0.42, 0.62), oB = rr(0.42, 0.62), bow = rr(0.05, 0.16), wv = rr(0.2, 0.34), rip = rr(0.5, 0.9), pr = q2() * 6, hw = rr(0.4, 0.46), kn = q2() < 0.6 ? rr(0.28, 0.75) : -1, kink = kn > 0 ? rr(-0.22, 0.22) : 0;
       const offAt = f => lerp(oA, oB, f) + bow * Math.sin(f * len * wv + pr * 1.7) + (kn > 0 ? kink * Math.max(0, 1 - Math.abs(f - kn) * len / 3) : 0) + 0.045 * Math.sin(f * len * 1.3 + pr);
       const flare = [q2() < 0.35 ? rr(0.3, 0.7) : 0, q2() < 0.35 ? rr(0.3, 0.7) : 0];      // some ends wander off outwards
@@ -79,11 +79,11 @@ function buildWorld(def) {
   const a0 = TR.ANG[0];
   const line = new T.Mesh(new T.PlaneGeometry(HW * 2, 1.9).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: W3.lineTex || (W3.lineTex = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? "#17171c" : "#f4f1e8"; c.fillRect(i * 16, j * 16, 16, 16); } })) }));
   line.position.set(TR.X[0], 0.03, TR.Z[0]); line.rotation.y = -(a0 + Math.PI / 2); g.add(line);
-  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 2.9), T1); addProp("shieldup", p.x, p.z, -a0, 1); }
-  const ban = W3.banner = new T.Mesh(new T.PlaneGeometry((HW + 2.9) * 2, 1.9), new T.MeshLambertMaterial({ map: W3.banTex || (W3.banTex = canvasTex(1024, 128, (c, w, h) => {
+  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 4.6), T1); addProp("shieldup", p.x, p.z, -a0, BIG); }
+  const ban = W3.banner = new T.Mesh(new T.PlaneGeometry((HW + 4.6) * 2, 2.3), new T.MeshLambertMaterial({ map: W3.banTex || (W3.banTex = canvasTex(1024, 128, (c, w, h) => {
     c.fillStyle = "#f6f2e6"; c.fillRect(0, 0, w, h); c.fillStyle = "#d4322f"; c.fillRect(0, 0, 70, h); c.fillStyle = "#2b5fd0"; c.fillRect(w - 70, 0, 70, h);
     c.fillStyle = "#12183a"; c.font = "900 92px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MICRO TAEKWONDO", w / 2, h / 2 + 6, w - 190); })) }));
-  ban.position.set(TR.X[0], 5.3, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban); const back = new T.Mesh(ban.geometry, ban.material); back.rotation.y = Math.PI; ban.add(back);      // reads the right way round from both sides
+  ban.position.set(TR.X[0], 9, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban); const back = new T.Mesh(ban.geometry, ban.material); back.rotation.y = Math.PI; ban.add(back);      // reads the right way round from both sides
 
   buildFun(g, solid, soft, placed);
   buildFolk(g, solid, soft, placed);
@@ -103,7 +103,7 @@ function buildWorld(def) {
   // ----- things beside the track, all their true size: close together, some near the edge, some further off -----
   const kinds = THEMES[def.theme].props;
   let ki = 0;
-  for (let i = U(10); i < N - U(8); i += U(def.tidy ? 13 : 5.2)) {
+  for (let i = U(10); i < N - U(8); i += U(def.tidy ? 17 : 8.5)) {
     const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = PS[kind] * (0.96 + r() * 0.08), far = r() * r() * 9, rot = r() * TAU;
     for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind.startsWith("headguard") ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
   }
@@ -122,7 +122,7 @@ function buildWorld(def) {
   // ----- what belongs to the place itself -----
   if (def.theme === "wood") {
     // the lines of a sports hall, painted on the boards
-    const RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, W = 0.28, ln = (x0, z0, x1, z1, c, y) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * W, nz = (x1 - x0) / l * W; flat.quad([x0 - nx, y, z0 - nz], [x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], UP, c); };
+    const RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, W = 0.28 * BIG, ln = (x0, z0, x1, z1, c, y) => { x0 *= BIG; z0 *= BIG; x1 *= BIG; z1 *= BIG; const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * W, nz = (x1 - x0) / l * W; flat.quad([x0 - nx, y, z0 - nz], [x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], UP, c); };
     const ring = (x, z, q, c, y, a0, a1) => { const n = 40; for (let k = 0; k < n; k++) { const a = lerp(a0, a1, k / n), b = lerp(a0, a1, (k + 1) / n); ln(x + Math.cos(a) * q, z + Math.sin(a) * q, x + Math.cos(b) * q, z + Math.sin(b) * q, c, y); } }, X = RX - 14, Z = RZ - 14, w = "#f3efe2", b = "#2f66c4", gr = "#3d9a55";
     for (const e of [-1, 1]) { ln(-X, e * Z, X, e * Z, w, 0.012); ln(e * X, -Z, e * X, Z, w, 0.012); ring(e * X, 0, 56, w, 0.012, e > 0 ? Math.PI / 2 : -Math.PI / 2, e > 0 ? Math.PI * 1.5 : Math.PI / 2); ln(e * X, -20, e * (X - 48), -20, b, 0.013); ln(e * X, 20, e * (X - 48), 20, b, 0.013); ln(e * (X - 48), -20, e * (X - 48), 20, b, 0.013); ln(-X * 0.8, e * Z * 0.55, X * 0.8, e * Z * 0.55, gr, 0.014); ln(e * X * 0.8, -Z * 0.55, e * X * 0.8, Z * 0.55, gr, 0.014); }
     ln(0, -Z, 0, Z, w, 0.012); ring(0, 0, 20, w, 0.012, 0, TAU);
@@ -130,8 +130,8 @@ function buildWorld(def) {
   if (def.theme === "field") {
     // daisies in the grass, and longer tufts where the mower missed
     const day = new Geo(), tuft = new Geo();
-    for (let k = 0; k < 900; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 6), z = (r() * 2 - 1) * (CFG.ROOM_Z - 6), q = 0.2 + r() * 0.13, on = trackDist(x, z) < HW + 1.6; if (on && r() < 0.6) continue; const y = on ? 0.06 : 0.35 + r() * 0.2; day.quad([x - q, y, z - q], [x - q, y, z + q], [x + q, y + 0.06, z + q], [x + q, y + 0.06, z - q], UP, "#fff", [0, 0, 0, 1, 1, 1, 1, 0]); }
-    for (let k = 0; k < 1100; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 5), z = (r() * 2 - 1) * (CFG.ROOM_Z - 5), h = 0.7 + r() * 0.9; if (trackDist(x, z) < HW + 2.3) continue; for (let v = 0; v < 2; v++) { const a = r() * 3, dx = Math.cos(a) * h * 0.75, dz = Math.sin(a) * h * 0.75; tuft.quad([x - dx, 0, z - dz], [x + dx, 0, z + dz], [x + dx * 1.1, h, z + dz * 1.1], [x - dx * 1.1, h, z - dz * 1.1], UP, "#fff", [0, 0, 1, 0, 1, 1, 0, 1]); } }
+    for (let k = 0; k < 900; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 6), z = (r() * 2 - 1) * (CFG.ROOM_Z - 6), q = (0.2 + r() * 0.13) * BIG, on = trackDist(x, z) < HW + 1.6; if (on && r() < 0.6) continue; const y = on ? 0.06 : 0.35 + r() * 0.2; day.quad([x - q, y, z - q], [x - q, y, z + q], [x + q, y + 0.06, z + q], [x + q, y + 0.06, z - q], UP, "#fff", [0, 0, 0, 1, 1, 1, 1, 0]); }
+    for (let k = 0; k < 1100; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 5), z = (r() * 2 - 1) * (CFG.ROOM_Z - 5), h = (0.7 + r() * 0.9) * BIG; if (trackDist(x, z) < HW + 2.3) continue; for (let v = 0; v < 2; v++) { const a = r() * 3, dx = Math.cos(a) * h * 0.75, dz = Math.sin(a) * h * 0.75; tuft.quad([x - dx, 0, z - dz], [x + dx, 0, z + dz], [x + dx * 1.1, h, z + dz * 1.1], [x - dx * 1.1, h, z - dz * 1.1], UP, "#fff", [0, 0, 1, 0, 1, 1, 0, 1]); } }
     W3.mDaisy = W3.mDaisy || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.5, map: canvasTex(64, 64, c => { c.fillStyle = "#fff"; for (let k = 0; k < 12; k++) { c.save(); c.translate(32, 32); c.rotate(k / 12 * TAU); c.beginPath(); c.ellipse(20, 0, 11, 4.6, 0, 0, TAU); c.fill(); c.restore(); } c.fillStyle = "#f5b921"; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); }) });
     W3.mTuft = W3.mTuft || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.45, map: canvasTex(128, 128, c => { const q = rng(4); for (let k = 0; k < 26; k++) { const x = 14 + q() * 100, t = x + (x - 64) * (0.3 + q() * 0.4), y = 4 + q() * 60, w = 4 + q() * 4; c.fillStyle = ["#4d8a2f", "#6aa83f", "#3f7626", "#8cc052"][Math.floor(q() * 4)]; c.beginPath(); c.moveTo(x - w, 128); c.quadraticCurveTo(x - w * 0.4, 70, t, y); c.quadraticCurveTo(x + w * 0.8, 70, x + w, 128); c.fill(); } }) });
     g.add(new T.Mesh(day.build(), W3.mDaisy), new T.Mesh(tuft.build(), W3.mTuft));
@@ -152,7 +152,7 @@ function buildWorld(def) {
       pts.forEach(([px, py], n) => { const fx = k ? 256 - px : px; n ? c.lineTo(x + fx, py) : c.moveTo(x + fx, py); }); c.closePath(); c.fill();
       c.font = "900 62px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k ? "Orun" : "Wen", x + 128, 206);
     } }) }))));
-  inPieces(g, solid, W3.mShiny, 34);
+  inPieces(g, solid, W3.mShiny, 46);
   if (glass.length) g.add(new T.Mesh(t3Merge(glass), W3.mGlass));
 
   // ----- mystery boxes: rows of three right across the track -----
@@ -171,13 +171,13 @@ function buildWorld(def) {
   for (const c of LAY.gear) {
     const p = trackAt(c.i, c.d, T1), sc = PS[c.kind], ry = c.kind.startsWith("headguard") ? -p.a + Math.PI + (c.ry / TAU - 0.5) : c.ry, m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
     m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(PROPS[c.kind].r * sc * 2, 1, PROPS[c.kind].r * sc * 2); g.add(m, s);
-    GEAR.push({ x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
+    GEAR.push({ r: 0.55 + PROPS[c.kind].r * sc * 0.42, x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
   }
   // ----- hold-alls: solid -----
   for (const c of LAY.bags) {
     const p = trackAt(c.i, c.d, T1), m = new T.Mesh(W3.geoBag, W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; m.scale.setScalar(PS.holdall); s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2, 1, 4.2); g.add(m, s);
-    const o = { i: c.i, d: c.d, gone: false }; BAGS.push(o); OBST.push(o);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; m.scale.setScalar(PS.holdall); s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2 * BIG, 1, 4.2 * BIG); g.add(m, s);
+    const o = { i: c.i, d: c.d, w: 0.8, gone: false }; BAGS.push(o); OBST.push(o);
   }
   // the map in the corner
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;

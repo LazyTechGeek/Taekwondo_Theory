@@ -9729,9 +9729,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 #msg small{display:block;font-size:.42em;color:#fff;font-style:normal;margin-top:6px}
 #pop{position:absolute;left:0;right:0;top:43%;text-align:center;font-size:1.7rem;opacity:0;transition:opacity .2s}
 #pop.on{opacity:1}
-#tannoy{position:absolute;bottom:calc(var(--sb) + 122px);left:var(--sl);right:var(--sr);max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#ffd23d;color:#12183a;border:3px solid #12183a;border-radius:14px;padding:9px 14px;font-size:1.2rem;line-height:1.15;box-shadow:0 5px 0 #0007;opacity:0;transform:translateY(-14px);transition:opacity .2s,transform .2s}
+#tannoy{position:absolute;top:50%;white-space:nowrap;width:max-content;max-width:calc(100vw - 16px);left:var(--sl);right:var(--sr);margin:0 auto;display:flex;align-items:center;gap:8px;background:#ffd23d;color:#12183a;border:3px solid #12183a;border-radius:12px;padding:3px 11px;font-size:min(1.05rem,4.5vw);line-height:1.15;box-shadow:0 4px 0 #0007;opacity:0;transform:translateY(-14px);transition:opacity .2s,transform .2s}
 #tannoy.on{opacity:1;transform:none}
-#tannoy svg{width:38px;height:38px;flex:none}
+#tannoy svg{width:28px;height:28px;flex:none}
 @media (orientation:landscape){#tannoy{bottom:auto;top:calc(var(--st) + 4px)}}
 #pop.bad{color:#ff8d8d}
 .steer{position:absolute;bottom:var(--sb);width:86px;height:86px;border-radius:50%;background:#0b122666;border:3px solid #ffffffb0;display:flex;align-items:center;justify-content:center}
@@ -9852,7 +9852,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 <div id="how" class="screen" hidden>
   <div class="card">
     <h2 class="out">How to play</h2>
-    <p>Your car drives by itself. Hold <b>◀</b> or <b>▶</b> (or touch that side of the screen) to steer. Three laps, four cars.</p>
+    <p>Your car drives by itself. Hold <b>◀</b> or <b>▶</b> (or touch that side of the screen) to steer. Two laps, four tiny karts.</p>
     <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: right gives you a super boost, wrong makes you spin out!</p>
     <p>A tap steers a little, holding steers more. Sparring gear just flies out of the way, but drive round the <b>big bags</b>. Hit the <b>big ramp</b> to fly over the loop, and mind the giants. On the last lap everything speeds up!</p>
     <button class="go" id="howOk">OK</button>
@@ -9886,13 +9886,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent && window.parent !== window ? window.parent : null; } catch (e) { return null; } })();
+// HOW TINY THE KARTS ARE (3.143, Dave): a kart is about as long as a computer mouse (12 cm), so one unit is about 5.3 cm. The hall, the people and
+// the kit were first made for a kart of 20 cm: BIG makes all of them, and the circuit, that much bigger while the karts stay as they are
+const BIG = 1.7;
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };   // a - b, the short way round
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((r || Math.random)() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const CFG = {
-  LAPS: 3,
+  LAPS: 2,
   HALF_W: 4.2,              // half the width of the track (the belts lie just outside this)
   CAR_R: 0.6,
   VMAX: 21, ACC: 13, TURN: 2.55, GRIP: 6.5,
@@ -9912,7 +9915,7 @@ const CFG = {
   Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
   CAM_H: 14.2, CAM_BACK: 13, CAM_AHEAD: 10, FOV: 54,
-  ROOM_X: 122, ROOM_Z: 92,               // half the size of the hall floor
+  ROOM_X: 122 * BIG, ROOM_Z: 92 * BIG,               // half the size of the hall floor
 };
 const STEP = 0.5;                        // the track is worked out as a point every half unit (a car is about 2 long)
 
@@ -9923,7 +9926,7 @@ const STEP = 0.5;                        // the track is worked out as a point e
 // grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
 // PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
 const PS = { headguard: 0.6, headguard2: 0.6, shield: 1, shieldup: 1, glove: 0.72, gloveup: 0.72, footguard: 0.78, footguard2: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.72, paddle2: 0.72, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
-const PERSON = 0.88;
+const PERSON = 0.88 * BIG; for (const k in PS) PS[k] *= BIG;
 // what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
 const THEMES = {
   wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "paddle2", "headguard2", "gloveup"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "gloveup", "phone", "paddle2", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
@@ -9934,7 +9937,7 @@ const TRACKS = [
   { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11,
     pts: [[32, 62], [-6, 63], [-46, 62], [-84, 54], [-101, 24], [-88, -8], [-60, -21], [-38, -26], [-24, -42], [-14, -60], [4, -68], [22, -60], [30, -42], [42, -26], [64, -20], [90, -8], [101, 24], [84, 54]],
     fun: { jump: { from: [-46, -24], to: [49, -24], d: 2.7 }, swing: { at: 0.13 } } },
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, laps: 2, seed: 23,
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23,
     pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
     fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
   { id: "board", name: "Board Breaker", theme: "field", seed: 37,
@@ -9952,7 +9955,7 @@ const store = () => { try { localStorage.setItem("tkd_micro", JSON.stringify(SAV
    ===================================================================== */
 let TR = null;
 function makeTrack(def) {
-  const P = def.pts, n = P.length, raw = [];
+  const P = def.pts.map(q => [q[0] * BIG, q[1] * BIG]), n = P.length, raw = [];
   for (let i = 0; i < n; i++) {
     const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n];
     for (let k = 0; k < 24; k++) {
@@ -10000,18 +10003,18 @@ function layout() {
     if (!free(i, U(10))) continue;
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);
   }
-  for (let k = 0; k < 4; k++) { const i = straightest(Math.round((k + 0.42) / 4 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
+  for (let k = 0; k < 6; k++) { const i = straightest(Math.round((k + 0.42) / 6 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
   // hold-all bags at the side of the track, a quarter of its width: these you have to drive round
-  for (let k = 0; k < 2; k++) {
-    let at = -1; const c = Math.round((k + 0.72) / 2 * N) % N;
+  for (let k = 0; k < 3; k++) {
+    let at = -1; const c = Math.round((k + 0.72) / 3 * N) % N;
     for (let q = 0; q < N / 3 && at < 0; q += 4) for (const g of [q, -q]) if (at < 0 && free(TR.w(c + g), U(6))) at = TR.w(c + g);
-    if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 2.95 }); taken.push([at, U(9)]); }
+    if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 3.9 }); taken.push([at, U(9)]); }
   }
   // where the runaway head guards of the last lap roll about
   for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
   const kinds = shuffle(THEMES[TR.def.theme].gear, r), nk = kinds.length;
-  for (let i = U(27); i < N - U(24); i += U(TR.def.tidy ? 22 : 11)) {      // (tidy: about a third as much, Dave: it looked unrealistic)
+  for (let i = U(27); i < N - U(24); i += U(TR.def.tidy ? 30 : 17)) {      // (tidy: about a third as much, Dave: it looked unrealistic)
     if (!free(i, 0)) continue;
     const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
     out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (!TR.def.tidy && r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
@@ -10074,8 +10077,8 @@ function init3d() {
     const cv = $("gl"), r = W3.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
     r.outputEncoding = T.sRGBEncoding; r.setClearColor("#e6d8bd");
     cv.addEventListener("webglcontextlost", e => { e.preventDefault(); W3.ok = false; no3d(); });
-    const s = W3.scene = new T.Scene(); s.fog = new T.Fog("#e6d8bd", 150, 340);
-    W3.cam = new T.PerspectiveCamera(CFG.FOV, 1, 1, 560);
+    const s = W3.scene = new T.Scene(); s.fog = new T.Fog("#e6d8bd", 260, 760);
+    W3.cam = new T.PerspectiveCamera(CFG.FOV, 1, 1, 1100);
     s.add(new T.HemisphereLight("#fffaf0", "#9a8f88", 0.82));
     const sun = new T.DirectionalLight("#fff3df", 0.72); sun.position.set(50, 90, 35); s.add(sun);
     W3.mLit = new T.MeshLambertMaterial({ vertexColors: true });
@@ -10102,11 +10105,11 @@ function size() {
   if (!W3.r) return;
   const w = innerWidth, h = innerHeight;
   W3.r.setPixelRatio(W3.pr); W3.r.setSize(w, h, false);
-  W3.cam.aspect = w / h; W3.cam.fov = w < h ? CFG.FOV : 42; W3.cam.updateProjectionMatrix();
+  W3.cam.aspect = w / h; W3.fov0 = W3.cam.fov = w < h ? CFG.FOV : 42; W3.cam.updateProjectionMatrix();
 }
 
 /* ---------- the hall: jigsaw mats, walls, and a few things round the edge ---------- */
-const MAT_RED = "#c23a4b", MAT_BLUE = "#2f59b4", TILE = 8;
+const MAT_RED = "#c23a4b", MAT_BLUE = "#2f59b4", TILE = 11;
 function matTexture() {
   // two by two foam mats, red and blue, with rounded jigsaw teeth where they join
   return canvasTex(1024, 1024, (c, W) => {
@@ -10145,14 +10148,14 @@ function grassTexture() {
 // put up the right place for a circuit: floor, walls or open air, sky
 function setPlace(name) {
   const th = THEMES[name], rep = (t, u) => { t.repeat.set(CFG.ROOM_X * 2 / u, CFG.ROOM_Z * 2 / u); t.anisotropy = W3.r.capabilities.getMaxAnisotropy(); return t; };
-  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 18), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 24) : rep(matTexture(), TILE * 2) }));
+  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 25), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 32) : rep(matTexture(), TILE * 2) }));
   W3.floor.material = M; W3.hall.visible = name !== "field"; if (name === "field" && !W3.field) buildField(); if (W3.field) W3.field.visible = name === "field";
   W3.r.setClearColor(th.sky); W3.scene.fog.color.set(th.sky);
 }
 // the summer display: a field with a hedge, bunting, trees and gazebos round it
 function buildField() {
-  const s = W3.field = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
-  const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
+  const s = W3.field = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
+  s.scale.setScalar(BIG); const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
   const side = (len, f) => { for (let u = -len; u <= len; u += 7) f(u + (q() - 0.5) * 2); };
   const hedge = (x, z) => add(t3Blob(6.4 + q() * 1.6, 1), GR[Math.floor(q() * 4)], x, 4.6, z, q(), q(), 0, 1, 1.1 + q() * 0.25, 1);
   for (const e of [-1, 1]) { side(RX, x => hedge(x, e * (RZ + 3))); side(RZ, z => hedge(e * (RX + 3), z)); }
@@ -10171,8 +10174,8 @@ function inPieces(group, parts, mat, size) {
   for (const k in cells) group.add(new T.Mesh(t3Merge(cells[k]), mat));
 }
 function buildRoom() {
-  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
-  W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2)));
+  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
+  s.scale.setScalar(BIG); W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(CFG.ROOM_X * 2, CFG.ROOM_Z * 2).rotateX(-Math.PI / 2)));
   // the walls: cream plaster between oak posts, with a row of small-paned windows along the top
   const wt = canvasTex(512, 1024, (c, w, h) => {
     const y = u => h * (1 - u / WH), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f4ead6"); g.addColorStop(1, "#dccbac"); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -10338,7 +10341,7 @@ const T1 = {}, T2 = {};
 const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
 const BELTS = ["#ffffff", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
-  CFG.LAPS = def.laps || 3; setPlace(def.theme); TR = makeTrack(def); LAY = layout();
+  CFG.LAPS = def.laps || 2; setPlace(def.theme); TR = makeTrack(def); LAY = layout();
   if (W3.world) { W3.scene.remove(W3.world); W3.world.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
   const g = W3.world = new T.Group(); W3.scene.add(g);
   const N = TR.N, U = TR.units, r = rng(def.seed * 7 + 1), HW = CFG.HALF_W, UP = [0, 1, 0];
@@ -10374,7 +10377,7 @@ function buildWorld(def) {
     let sd = rr(0.5, 2), last = -1;
     while (sd < UL - 6) {
       const belt = belts[Math.min(9, Math.floor(sd / UL * 10))];
-      let len = rr(24, 38); if (UL - sd - len < 14) len = UL - 0.4 - sd; let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
+      let len = rr(40, 58); if (UL - sd - len < 14) len = UL - 0.4 - sd; let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
       const col = BELTS[ci], oA = rr(0.42, 0.62), oB = rr(0.42, 0.62), bow = rr(0.05, 0.16), wv = rr(0.2, 0.34), rip = rr(0.5, 0.9), pr = q2() * 6, hw = rr(0.4, 0.46), kn = q2() < 0.6 ? rr(0.28, 0.75) : -1, kink = kn > 0 ? rr(-0.22, 0.22) : 0;
       const offAt = f => lerp(oA, oB, f) + bow * Math.sin(f * len * wv + pr * 1.7) + (kn > 0 ? kink * Math.max(0, 1 - Math.abs(f - kn) * len / 3) : 0) + 0.045 * Math.sin(f * len * 1.3 + pr);
       const flare = [q2() < 0.35 ? rr(0.3, 0.7) : 0, q2() < 0.35 ? rr(0.3, 0.7) : 0];      // some ends wander off outwards
@@ -10409,11 +10412,11 @@ function buildWorld(def) {
   const a0 = TR.ANG[0];
   const line = new T.Mesh(new T.PlaneGeometry(HW * 2, 1.9).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: W3.lineTex || (W3.lineTex = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? "#17171c" : "#f4f1e8"; c.fillRect(i * 16, j * 16, 16, 16); } })) }));
   line.position.set(TR.X[0], 0.03, TR.Z[0]); line.rotation.y = -(a0 + Math.PI / 2); g.add(line);
-  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 2.9), T1); addProp("shieldup", p.x, p.z, -a0, 1); }
-  const ban = W3.banner = new T.Mesh(new T.PlaneGeometry((HW + 2.9) * 2, 1.9), new T.MeshLambertMaterial({ map: W3.banTex || (W3.banTex = canvasTex(1024, 128, (c, w, h) => {
+  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 4.6), T1); addProp("shieldup", p.x, p.z, -a0, BIG); }
+  const ban = W3.banner = new T.Mesh(new T.PlaneGeometry((HW + 4.6) * 2, 2.3), new T.MeshLambertMaterial({ map: W3.banTex || (W3.banTex = canvasTex(1024, 128, (c, w, h) => {
     c.fillStyle = "#f6f2e6"; c.fillRect(0, 0, w, h); c.fillStyle = "#d4322f"; c.fillRect(0, 0, 70, h); c.fillStyle = "#2b5fd0"; c.fillRect(w - 70, 0, 70, h);
     c.fillStyle = "#12183a"; c.font = "900 92px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MICRO TAEKWONDO", w / 2, h / 2 + 6, w - 190); })) }));
-  ban.position.set(TR.X[0], 5.3, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban); const back = new T.Mesh(ban.geometry, ban.material); back.rotation.y = Math.PI; ban.add(back);      // reads the right way round from both sides
+  ban.position.set(TR.X[0], 9, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban); const back = new T.Mesh(ban.geometry, ban.material); back.rotation.y = Math.PI; ban.add(back);      // reads the right way round from both sides
 
   buildFun(g, solid, soft, placed);
   buildFolk(g, solid, soft, placed);
@@ -10433,7 +10436,7 @@ function buildWorld(def) {
   // ----- things beside the track, all their true size: close together, some near the edge, some further off -----
   const kinds = THEMES[def.theme].props;
   let ki = 0;
-  for (let i = U(10); i < N - U(8); i += U(def.tidy ? 13 : 5.2)) {
+  for (let i = U(10); i < N - U(8); i += U(def.tidy ? 17 : 8.5)) {
     const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = PS[kind] * (0.96 + r() * 0.08), far = r() * r() * 9, rot = r() * TAU;
     for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind.startsWith("headguard") ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
   }
@@ -10452,7 +10455,7 @@ function buildWorld(def) {
   // ----- what belongs to the place itself -----
   if (def.theme === "wood") {
     // the lines of a sports hall, painted on the boards
-    const RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, W = 0.28, ln = (x0, z0, x1, z1, c, y) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * W, nz = (x1 - x0) / l * W; flat.quad([x0 - nx, y, z0 - nz], [x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], UP, c); };
+    const RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, W = 0.28 * BIG, ln = (x0, z0, x1, z1, c, y) => { x0 *= BIG; z0 *= BIG; x1 *= BIG; z1 *= BIG; const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * W, nz = (x1 - x0) / l * W; flat.quad([x0 - nx, y, z0 - nz], [x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], UP, c); };
     const ring = (x, z, q, c, y, a0, a1) => { const n = 40; for (let k = 0; k < n; k++) { const a = lerp(a0, a1, k / n), b = lerp(a0, a1, (k + 1) / n); ln(x + Math.cos(a) * q, z + Math.sin(a) * q, x + Math.cos(b) * q, z + Math.sin(b) * q, c, y); } }, X = RX - 14, Z = RZ - 14, w = "#f3efe2", b = "#2f66c4", gr = "#3d9a55";
     for (const e of [-1, 1]) { ln(-X, e * Z, X, e * Z, w, 0.012); ln(e * X, -Z, e * X, Z, w, 0.012); ring(e * X, 0, 56, w, 0.012, e > 0 ? Math.PI / 2 : -Math.PI / 2, e > 0 ? Math.PI * 1.5 : Math.PI / 2); ln(e * X, -20, e * (X - 48), -20, b, 0.013); ln(e * X, 20, e * (X - 48), 20, b, 0.013); ln(e * (X - 48), -20, e * (X - 48), 20, b, 0.013); ln(-X * 0.8, e * Z * 0.55, X * 0.8, e * Z * 0.55, gr, 0.014); ln(e * X * 0.8, -Z * 0.55, e * X * 0.8, Z * 0.55, gr, 0.014); }
     ln(0, -Z, 0, Z, w, 0.012); ring(0, 0, 20, w, 0.012, 0, TAU);
@@ -10460,8 +10463,8 @@ function buildWorld(def) {
   if (def.theme === "field") {
     // daisies in the grass, and longer tufts where the mower missed
     const day = new Geo(), tuft = new Geo();
-    for (let k = 0; k < 900; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 6), z = (r() * 2 - 1) * (CFG.ROOM_Z - 6), q = 0.2 + r() * 0.13, on = trackDist(x, z) < HW + 1.6; if (on && r() < 0.6) continue; const y = on ? 0.06 : 0.35 + r() * 0.2; day.quad([x - q, y, z - q], [x - q, y, z + q], [x + q, y + 0.06, z + q], [x + q, y + 0.06, z - q], UP, "#fff", [0, 0, 0, 1, 1, 1, 1, 0]); }
-    for (let k = 0; k < 1100; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 5), z = (r() * 2 - 1) * (CFG.ROOM_Z - 5), h = 0.7 + r() * 0.9; if (trackDist(x, z) < HW + 2.3) continue; for (let v = 0; v < 2; v++) { const a = r() * 3, dx = Math.cos(a) * h * 0.75, dz = Math.sin(a) * h * 0.75; tuft.quad([x - dx, 0, z - dz], [x + dx, 0, z + dz], [x + dx * 1.1, h, z + dz * 1.1], [x - dx * 1.1, h, z - dz * 1.1], UP, "#fff", [0, 0, 1, 0, 1, 1, 0, 1]); } }
+    for (let k = 0; k < 900; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 6), z = (r() * 2 - 1) * (CFG.ROOM_Z - 6), q = (0.2 + r() * 0.13) * BIG, on = trackDist(x, z) < HW + 1.6; if (on && r() < 0.6) continue; const y = on ? 0.06 : 0.35 + r() * 0.2; day.quad([x - q, y, z - q], [x - q, y, z + q], [x + q, y + 0.06, z + q], [x + q, y + 0.06, z - q], UP, "#fff", [0, 0, 0, 1, 1, 1, 1, 0]); }
+    for (let k = 0; k < 1100; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 5), z = (r() * 2 - 1) * (CFG.ROOM_Z - 5), h = (0.7 + r() * 0.9) * BIG; if (trackDist(x, z) < HW + 2.3) continue; for (let v = 0; v < 2; v++) { const a = r() * 3, dx = Math.cos(a) * h * 0.75, dz = Math.sin(a) * h * 0.75; tuft.quad([x - dx, 0, z - dz], [x + dx, 0, z + dz], [x + dx * 1.1, h, z + dz * 1.1], [x - dx * 1.1, h, z - dz * 1.1], UP, "#fff", [0, 0, 1, 0, 1, 1, 0, 1]); } }
     W3.mDaisy = W3.mDaisy || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.5, map: canvasTex(64, 64, c => { c.fillStyle = "#fff"; for (let k = 0; k < 12; k++) { c.save(); c.translate(32, 32); c.rotate(k / 12 * TAU); c.beginPath(); c.ellipse(20, 0, 11, 4.6, 0, 0, TAU); c.fill(); c.restore(); } c.fillStyle = "#f5b921"; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); }) });
     W3.mTuft = W3.mTuft || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.45, map: canvasTex(128, 128, c => { const q = rng(4); for (let k = 0; k < 26; k++) { const x = 14 + q() * 100, t = x + (x - 64) * (0.3 + q() * 0.4), y = 4 + q() * 60, w = 4 + q() * 4; c.fillStyle = ["#4d8a2f", "#6aa83f", "#3f7626", "#8cc052"][Math.floor(q() * 4)]; c.beginPath(); c.moveTo(x - w, 128); c.quadraticCurveTo(x - w * 0.4, 70, t, y); c.quadraticCurveTo(x + w * 0.8, 70, x + w, 128); c.fill(); } }) });
     g.add(new T.Mesh(day.build(), W3.mDaisy), new T.Mesh(tuft.build(), W3.mTuft));
@@ -10482,7 +10485,7 @@ function buildWorld(def) {
       pts.forEach(([px, py], n) => { const fx = k ? 256 - px : px; n ? c.lineTo(x + fx, py) : c.moveTo(x + fx, py); }); c.closePath(); c.fill();
       c.font = "900 62px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k ? "Orun" : "Wen", x + 128, 206);
     } }) }))));
-  inPieces(g, solid, W3.mShiny, 34);
+  inPieces(g, solid, W3.mShiny, 46);
   if (glass.length) g.add(new T.Mesh(t3Merge(glass), W3.mGlass));
 
   // ----- mystery boxes: rows of three right across the track -----
@@ -10501,13 +10504,13 @@ function buildWorld(def) {
   for (const c of LAY.gear) {
     const p = trackAt(c.i, c.d, T1), sc = PS[c.kind], ry = c.kind.startsWith("headguard") ? -p.a + Math.PI + (c.ry / TAU - 0.5) : c.ry, m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
     m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(PROPS[c.kind].r * sc * 2, 1, PROPS[c.kind].r * sc * 2); g.add(m, s);
-    GEAR.push({ x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
+    GEAR.push({ r: 0.55 + PROPS[c.kind].r * sc * 0.42, x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
   }
   // ----- hold-alls: solid -----
   for (const c of LAY.bags) {
     const p = trackAt(c.i, c.d, T1), m = new T.Mesh(W3.geoBag, W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; m.scale.setScalar(PS.holdall); s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2, 1, 4.2); g.add(m, s);
-    const o = { i: c.i, d: c.d, gone: false }; BAGS.push(o); OBST.push(o);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; m.scale.setScalar(PS.holdall); s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2 * BIG, 1, 4.2 * BIG); g.add(m, s);
+    const o = { i: c.i, d: c.d, w: 0.8, gone: false }; BAGS.push(o); OBST.push(o);
   }
   // the map in the corner
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -10624,11 +10627,11 @@ function stepParts(dt) {
 const FUN = { jump: null, kick: null, crowd: null, swing: null, chop: null, rolls: [], breakers: [] };
 const CHOP = { CYCLE: 3.3, WARN: 0.9, DOWN: 1.5, HIT: 1.62, UP: 2.3, MEND: 2.9 };      // hand up, shaking (the warning), down, held, lifted, board mended
 const KICK = { CYCLE: 2.9, WARN: 0.95, OUT: 1.55, HOLD: 1.72, BACK: 2.3 };      // seconds: foot down, lift it (the warning), kick, hold, pull back
-const JUMP = { V: 43, H: 9.5, W: 1.45 };                                        // speed in the air, how high, half the width of the ramp
+const JUMP = { V: 60, H: 14, W: 1.45 };                                        // speed in the air, how high, half the width of the ramp
 
 let T3V = null;
 // two points of a giant's leg joined up
-function bar(m, a, b) { const d = W3.va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(W3.vy, d.normalize()); }
+function bar(m, a, b, k) { const d = W3.va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(k || 1, l, k || 1); m.quaternion.setFromUnitVectors(W3.vy, d.normalize()); }
 
 // a giant grown-up: a top half that moves up and down, two legs to stand on and a pair of crossed ones to sit on. Faces along +x.
 function giant(o) {
@@ -10661,7 +10664,7 @@ function giant(o) {
 // where the extras go, worked out before anything else is placed (called from layout)
 function layoutFun(def, taken, straightest) {
   const f = def.fun, U = TR.units, out = {}; if (!f) return null;
-  const near = p => { let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = p[0] - TR.X[i], dz = p[1] - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; };
+  const near = p0 => { const p = [p0[0] * BIG, p0[1] * BIG]; let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = p[0] - TR.X[i], dz = p[1] - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; };
   if (f.jump) { const a = near(f.jump.from), b = near(f.jump.to); out.jump = { i: a, i1: b, d: f.jump.d }; taken.push([TR.w(a + U(2)), U(17)], [b, U(16)]); }
   if (f.kick) { const i = straightest(Math.round(f.kick.at * TR.N), U(10)); out.kick = { i, side: f.kick.side }; taken.push([i, U(15)]); }
   for (const k of ["swing", "chop"]) if (f[k]) { const i = straightest(Math.round(f[k].at * TR.N), U(12)); out[k] = { i }; taken.push([i, U(13)]); }
@@ -10672,7 +10675,7 @@ function layoutFun(def, taken, straightest) {
 // build them (called from buildWorld, before the ordinary props so that nothing is put on top of them)
 function buildFun(g, solid, soft, placed) {
   FUN.jump = FUN.kick = FUN.crowd = FUN.swing = FUN.chop = null; FUN.rolls = LAY.rolls.map((i, n) => {
-    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6, 1, 3.6); m.visible = sh.visible = false; g.add(m, sh);
+    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6 * BIG, 1, 3.6 * BIG); m.visible = sh.visible = false; g.add(m, sh);
     return { i, d: 0, v: n % 2 ? 6.5 : -6.5, a: 0, on: false, out: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mesh: m, sh, ob: { i, d: 0, gone: true } };
   }); const L = LAY.fun; if (!L) return;
   W3.va = W3.va || new T.Vector3(); T3V = T3V || new T.Vector3(); W3.vy = W3.vy || new T.Vector3(0, 1, 0);
@@ -10693,56 +10696,56 @@ function buildFun(g, solid, soft, placed) {
     FUN.jump = { i: L.jump.i, d: L.jump.d, span, x: q.x, z: q.z, a: q.a, dir: a, len: U(5.6), T: Math.hypot(q.x - p.x, q.z - p.z) / JUMP.V };
   }
   if (L.kick) {
-    const s = L.kick.side, i = L.kick.i, hipD = s * (HW + 5.2), p = trackAt(i, hipD, {}), k = giant({ top: "#f4f2ea", trousers: "#f4f2ea", belt: "#15151a", hair: "#2a1b12", dobok: true });
+    const s = L.kick.side, i = L.kick.i, hipD = s * (HW + 5.2 * BIG), p = trackAt(i, hipD, {}), k = giant({ top: "#f4f2ea", trousers: "#f4f2ea", belt: "#15151a", hair: "#2a1b12", dobok: true });
     // stands side on, leaning away, one leg to stand on; the kicking leg is drawn separately
     k.g.position.set(p.x, 0, p.z); k.g.rotation.y = -(p.a); k.legs[s > 0 ? 0 : 1].visible = false; k.upper.rotation.x = s * 0.34; g.add(k.g);
     const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), skin = new T.MeshLambertMaterial({ color: "#eebd93" });
     const thigh = new T.Mesh(cyl(1.0, 1.0, 1, 12), cloth), shin = new T.Mesh(cyl(0.88, 0.88, 1, 12), cloth), knee = new T.Mesh(ball(1.0, 12, 10), cloth), foot = new T.Group();
     foot.add(new T.Mesh(t3Merge([{ g: t3Ex(t3RR(3.7, 1.7, 0.7), 0.85, 0.28), c: "#eebd93", m: M4(0.7, 0, 0) }]), W3.mLit), new T.Mesh(ball(0.95, 10, 8), skin));
-    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; g.add(thigh, shin, knee, foot, sh);
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; knee.scale.setScalar(BIG); foot.scale.setScalar(BIG); g.add(thigh, shin, knee, foot, sh);
     const ob = { i, d: s * 9, gone: true };
     FUN.kick = { i, s, k, thigh, shin, knee, foot, sh, p, ob, tip: 9, e: 0, t: 0, was: 0 };
-    placed.push({ x: p.x, z: p.z, r: 5.5 });
+    placed.push({ x: p.x, z: p.z, r: 5.5 * BIG });
   }
   if (L.swing) {
-    const p = trackAt(L.swing.i, 0, {}), piv = new T.Group(); piv.position.set(p.x, 40, p.z); piv.rotation.y = -p.a;
+    const p = trackAt(L.swing.i, 0, {}), piv = new T.Group(); piv.position.set(p.x, 40 * BIG, p.z); piv.scale.setScalar(BIG); piv.rotation.y = -p.a;
     const parts = [{ g: cyl(2.0, 2.0, 13.4, 22), c: "#b3202a", m: M4(0, -32.5, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -28.6, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -36.4, 0) }, { g: cyl(2.0, 0.5, 1.4, 22), c: DARK, m: M4(0, -25.1, 0) }, { g: cyl(0.16, 0.16, 25, 6), c: "#8a8f9c", m: M4(0, -12, 0) }];
-    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(6, 1, 6); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(6 * BIG, 1, 6 * BIG); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
     FUN.swing = { i: L.swing.i, p, piv, sh, t: 0, d: 0, v: 0, ob: { i: L.swing.i, d: 0, gone: false } };
-    for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4), {}); placed.push({ x: q.x, z: q.z, r: 3 }); }
+    for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4 * BIG), {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); }
   }
   if (L.chop) {
-    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; g.add(at);      // in here x = along the track, z = across it
-    const base = M4(p.x, 0, p.z, 0, -p.a), edge = HW + 2.2, H = 5;
+    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; at.scale.setScalar(BIG); g.add(at);      // in here x = along the track, z = across it
+    const base = M4(p.x, 0, p.z, 0, -p.a, 0, BIG), edge = (HW + 3.4) / BIG, H = 5;
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) solid.push({ g: t3Box(5, H / 3 - 0.06, 2.2), c: k % 2 ? "#2b5fd0" : RED, m: base.clone().multiply(M4(0, H / 6 + k * H / 3, s * (edge + 0.5), 0, k * 0.06)) });
     const halves = [-1, 1].map(s => { const h = new T.Group(); h.position.set(0, H + 0.2, s * edge); const bits = [{ g: t3Box(4, 0.36, edge), c: WOOD, m: M4(0, 0, -s * edge / 2) }]; for (let k = 0; k < 4; k++) bits.push({ g: t3Box(0.05, 0.38, edge - 0.3), c: "#b98a52", m: M4(k * 0.95 - 1.42, 0, -s * edge / 2) }, { g: t3Box(0.8, 0.34, 0.5), c: "#c9945a", m: M4(k * 1.05 - 1.55, 0, -s * (edge - 0.25), 0, 0.6) }); h.add(new T.Mesh(t3Merge(bits), W3.mLit)); at.add(h); return h; });
     // the breaker: down on one knee beside the track, leaning over it. The hand comes down edge first; the arm is joined up in stepMore
-    const who = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#2a1b12", noArm: 1 }); who.g.position.set(0.4, 0, edge + 4.2); who.g.rotation.y = Math.PI / 2; who.stand(0.4); who.seat.visible = false; for (const l of who.legs) l.visible = false; who.upper.position.y = 5.4; who.upper.rotation.z = -0.5; at.add(who.g);
+    const who = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#2a1b12", noArm: 1 }); who.g.scale.setScalar(PERSON / BIG); who.g.position.set(0.4, 0, edge + 4.2); who.g.rotation.y = Math.PI / 2; who.stand(0.4); who.seat.visible = false; for (const l of who.legs) l.visible = false; who.upper.position.y = 5.4; who.upper.rotation.z = -0.5; at.add(who.g);
     who.g.add(new T.Mesh(t3Merge([{ g: t3Limb([0, 5.2, 1.2], [3.6, 5.0, 1.5], 1.15), c: "#ece9df" }, { g: t3Limb([3.6, 4.9, 1.5], [3.5, 0.9, 1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(4.1, 0.6, 1.5, 0, 0, 0, 1.7, 0.7, 1) }, { g: t3Limb([0, 5.2, -1.2], [1.0, 1.1, -1.5], 1.15), c: "#ece9df" }, { g: t3Limb([1.0, 1.0, -1.5], [-3.4, 0.9, -1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(-4.2, 0.8, -1.5, 0, 0, 0, 0.8, 1.2, 1) }]), W3.mLit));
     const hp = [{ g: t3Ex(t3RR(2.5, 1.75, 0.55), 0.8, 0.24), c: "#eebd93", m: M4(0.4, 0.95, 0) }, { g: t3Limb([-0.6, 1.65, 0.15], [0.6, 2.3, 0.5], 0.32), c: "#eebd93" }];
     for (let k = 0; k < 4; k++) hp.push({ g: t3Limb([1.35, 0.52 + k * 0.4, 0], [3.1 - Math.abs(k - 1.6) * 0.25, 0.52 + k * 0.4, 0], 0.28), c: "#eebd93" });
-    const hand = new T.Group(), hm = new T.Mesh(t3Merge(hp), W3.mLit); hm.rotation.y = Math.PI / 2; hand.add(hm); at.add(hand);
+    const hand = new T.Group(), hm = new T.Mesh(t3Merge(hp), W3.mLit); hm.rotation.y = Math.PI / 2; hm.scale.setScalar(0.85); hand.add(hm); at.add(hand);
     const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), arm = new T.Mesh(cyl(0.78, 0.78, 1, 12), cloth), fore = new T.Mesh(cyl(0.7, 0.85, 1, 12), cloth), elb = new T.Mesh(ball(0.84, 12, 10), cloth); at.add(arm, fore, elb);
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.position.y = 0.045; at.add(sh);
     FUN.chop = { i: L.chop.i, p, at, halves, hand, arm, fore, elb, edge, sh, t: 0, was: 0, ob: { i: L.chop.i, d: 0.4, gone: true } };
-    for (const s of [-1, 1]) { const q = trackAt(L.chop.i, s * (HW + 3), {}); placed.push({ x: q.x, z: q.z, r: 3.4 }); }
+    for (const s of [-1, 1]) { const q = trackAt(L.chop.i, s * (HW + 5), {}); placed.push({ x: q.x, z: q.z, r: 5.8 }); }
   }
   // people breaking boards in the background: one holds, the other kicks
   FUN.breakers = [];
-  if (TR.def.fun.breakers) for (let n = 0, i = U(34); i < TR.N && n < 6; i += U(23)) for (const s of [-1, 1]) {
-    const off = HW + 11.5, p = trackAt(i, s * off, {}); if (trackDist(p.x, p.z) < HW + 9.5 || Math.abs(p.x) > CFG.ROOM_X - 12 || Math.abs(p.z) > CFG.ROOM_Z - 12 || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9)) continue;
+  if (TR.def.fun.breakers) for (let n = 0, i = U(34); i < TR.N && n < 6; i += U(38)) for (const s of [-1, 1]) {
+    const off = HW + 11.5 * BIG, p = trackAt(i, s * off, {}); if (trackDist(p.x, p.z) < HW + 9.5 * BIG || Math.abs(p.x) > CFG.ROOM_X - 12 * BIG || Math.abs(p.z) > CFG.ROOM_Z - 12 * BIG || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9 * BIG)) continue;
     const bl = ["#e02626", "#1f5fe0", "#18a04a", "#ffd21f", "#15151a"], hr = ["#2a1b12", "#6b3b1c", "#c9a14e", "#1f1a18"], suit = (b, h, o) => Object.assign({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: bl[b % 5], hair: hr[h % 4] }, o);
-    const pair = new T.Group(), a = giant(suit(n, n)), b = giant(suit(n + 2, n + 1, { hold: 1 })); a.g.position.x = -5.6; b.g.position.x = 8.2; b.g.rotation.y = Math.PI; pair.add(a.g, b.g);
+    const pair = new T.Group(), a = giant(suit(n, n)), b = giant(suit(n + 2, n + 1, { hold: 1 })); pair.scale.setScalar(BIG); a.g.scale.setScalar(PERSON / BIG); b.g.scale.setScalar(PERSON / BIG); a.g.position.x = -5.6; b.g.position.x = 8.2; b.g.rotation.y = Math.PI; pair.add(a.g, b.g);
     const hv = [-1, 1].map(e => { const m = new T.Mesh(t3Merge([{ g: t3Box(0.3, 1.7, 3.4), c: WOOD, m: M4(0, e * 0.85, 0) }, { g: t3Box(0.31, 0.2, 3.3), c: "#c9945a", m: M4(0, e * 0.06, 0) }]), W3.mLit); m.position.set(3.7, 10.2, 0); pair.add(m); return m; });
-    pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
+    pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 * BIG }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
   }
   if (L.crowd) {
     const suit = (belt, hair, phone) => ({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt, hair, phone });      // everyone here does Taekwondo
     const LOOK = [suit("#ffd21f", "#c9a14e", 1), suit("#18a04a", "#3a2517"), suit("#e02626", "#8d8d92", 1), suit("#1f5fe0", "#1f1a18"), suit("#15151a", "#6b3b1c", 1)];
-    const at = [[-9, -1, 7.6], [8, -1, 7.6], [-9, 1, 7.6], [9, 1, 7.6]], list = [];
-    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 5) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 4.6 }); list.push(m); });
-    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 6, {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); const q2 = trackAt(L.crowd.i, -HW - 6, {}); placed.push({ x: q2.x, z: q2.z, r: 4.6 });
-    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 6, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
+    const at = [[-15, -1, 12.5], [14, -1, 12.5], [-15, 1, 12.5], [15, 1, 12.5]], list = [];
+    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 8) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 7.6 }); list.push(m); });
+    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 10, {}); placed.push({ x: q.x, z: q.z, r: 7.6 }); const q2 = trackAt(L.crowd.i, -HW - 10, {}); placed.push({ x: q2.x, z: q2.z, r: 7.6 });
+    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 10, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
   }
 }
 function resetFun() {
@@ -10751,7 +10754,7 @@ function resetFun() {
   for (const r of FUN.rolls) { r.on = false; r.out = 0; r.d = 0; r.mesh.visible = r.sh.visible = false; r.ob.gone = true; OBST.push(r.ob); }
   G.last = false;
   if (k) { k.t = 0; k.ob.gone = true; OBST.push(k.ob); }
-  if (c) { c.d = CFG.HALF_W + 6; c.dir = -1; c.ph = 0; c.on = c.done = c.told = false; c.ob.gone = true; OBST.push(c.ob); for (const m of [...c.list, c.w]) { m.want = 1; m.stand(1); } placeWalker(); }
+  if (c) { c.d = CFG.HALF_W + 10; c.dir = -1; c.ph = 0; c.on = c.done = c.told = false; c.ob.gone = true; OBST.push(c.ob); for (const m of [...c.list, c.w]) { m.want = 1; m.stand(1); } placeWalker(); }
   tannoy(false);
 }
 function placeWalker() {
@@ -10785,52 +10788,52 @@ function stepFun(dt) {
     const t = K.t % KICK.CYCLE, u = t < KICK.WARN ? 0 : t < KICK.OUT ? 0 : t < KICK.HOLD ? (t - KICK.OUT) / (KICK.HOLD - KICK.OUT) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK);
     const lift = t < KICK.WARN ? 0 : t < KICK.OUT ? (t - KICK.WARN) / (KICK.OUT - KICK.WARN) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK), wob = lift > 0 && u === 0 ? Math.sin(G.clock * 26) * 0.12 : 0;
     // everything in the kicker's own terms: r = how far in towards the track from the hip, y = up
-    const hip = [0.6, 8.1], ft = [lerp(lerp(0.6, 2.4, lift), 9.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.55, u)], L1 = 4.7, L2 = 5.0, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
-    const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0], q[1], K.p.z + Z * q[0]];
+    const hip = [0.6, 8.1], ft = [lerp(lerp(0.6, 2.4, lift), 7.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.05, u)], L1 = 4.7, L2 = 5.0, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
+    const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0] * BIG, q[1] * BIG, K.p.z + Z * q[0] * BIG];
     const a = W(hip), m = W(kn), f = W(ft);
-    bar(K.thigh, a, m); bar(K.shin, m, f); K.knee.position.set(...m); K.foot.position.set(...f);
-    K.foot.rotation.y = -K.p.a; K.foot.rotation.z = u * 0.12; K.sh.position.set(f[0] + 0.3, 0.045, f[2] + 0.2); K.sh.scale.set(5.5, 1, 4);
-    K.tip = K.s * (CFG.HALF_W + 5.2 - ft[0]); K.e = u; K.ob.d = K.tip; K.ob.gone = lift < 0.4;
+    bar(K.thigh, a, m, BIG); bar(K.shin, m, f, BIG); K.knee.position.set(...m); K.foot.position.set(...f);
+    K.foot.rotation.y = -K.p.a; K.foot.rotation.z = u * 0.12; K.sh.position.set(f[0] + 0.3, 0.045, f[2] + 0.2); K.sh.scale.set(5.5 * BIG, 1, 4 * BIG);
+    K.tip = K.s * (CFG.HALF_W + (5.2 - ft[0]) * BIG); K.e = u; K.ob.d = K.tip; K.ob.gone = lift < 0.4;
     if (u > 0 && K.was === 0 && G.state === "race" && !P.auto && Math.abs(ahead(P.i, K.i)) * STEP < 45) voice("gs-m-kihap");
     K.was = u;
-    if (u > 0.15 && G.state === "race") for (const c of CARS) if (!safe(c) && Math.abs(ahead(K.i, c.i) * STEP + c.f * STEP - 0.5) < 3 && Math.abs(c.d - K.tip) < 1.25) {
+    if (u > 0.15 && G.state === "race") for (const c of CARS) if (!safe(c) && Math.abs(ahead(K.i, c.i) * STEP + c.f * STEP - 1) < 4 && (c.d - K.tip) * K.s > -1.7) {
       c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = -K.s * 9; if (c.me) { pop("Side kicked!", true); sfx.bump(); } }
     }
   }
   stepMore(dt, fast, live, along);
   if (C) {
     const to = ahead(P.i, C.i) * STEP;
-    if (live && !C.on && !C.done && P.lap >= 2 && !P.fly && to > 20 && to < 95) { C.on = true; }
+    if (live && !C.on && !C.done && P.lap >= 2 && !P.fly && to > 20 && to < 120) { C.on = true; }
     if (C.on && !C.told && !G.q) { C.told = true; tannoy(true); }
     if (G.q && $("tannoy").classList.contains("on")) tannoy(false);
     if (C.on) {
       // sets off when you are about two seconds away, so it is in the middle of the track just as you get there
-      const far = CFG.HALF_W + 6; if (to < 44 && to > -40 || Math.abs(C.d) < far) { C.ph += dt * 5.2; C.d += C.dir * dt * 5.4; }
+      const far = CFG.HALF_W + 10; if (to < 48 && to > -40 || Math.abs(C.d) < far) { C.ph += dt * 5.2; C.d += C.dir * dt * 5.4 * BIG; }
       // one after another the others do as they are told; the wanderer crosses first and then sits too
       C.list.forEach((m, n) => { if (to < 48 - n * 8) m.want = 0; });
       if (C.dir * C.d >= far) { C.d = C.dir * far; C.on = false; C.done = true; C.w.want = 0; C.list.forEach(m => m.want = 0); }
     }
-    placeWalker(); C.ob.d = C.d + C.dir * 0.8; C.ob.gone = !C.on || Math.abs(C.d) > CFG.HALF_W + 3;
+    placeWalker(); C.ob.d = C.d + C.dir * 0.8; C.ob.gone = !C.on || Math.abs(C.d) > CFG.HALF_W + 5;
     for (const m of [...C.list, C.w]) if (m.k !== m.want) m.stand(clamp(m.k + Math.sign(m.want - m.k) * dt * 2.2, 0, 1));
-    if (C.on && live) for (const c of CARS) if (!safe(c)) { const u = ahead(C.i, c.i) * STEP + c.f * STEP; for (const f of C.feet) if (f.y < 1.1 && Math.abs(u - f.u) < 1.75 && Math.abs(c.d - f.d) < 2.2) { c.mercy = 2.2; if (knock(c) && c.me) { pop("Mind the feet!", true); sfx.bump(); } break; } }
+    if (C.on && live) for (const c of CARS) if (!safe(c)) { const u = ahead(C.i, c.i) * STEP + c.f * STEP; for (const f of C.feet) if (f.y < 1.1 && Math.abs(u - f.u) < 2.5 && Math.abs(c.d - f.d) < 3.1) { c.mercy = 2.2; if (knock(c) && c.me) { pop("Mind the feet!", true); sfx.bump(); } break; } }
   }
 }
 // the punch bag, the chopping hand and the runaway head guards
 function stepMore(dt, fast, live, along) {
   const S = FUN.swing, H = FUN.chop;
   if (S) {
-    S.t += dt * fast; const w = 1.75, a = Math.sin(S.t * w) * 0.17; S.piv.rotation.x = -a; S.d = Math.sin(a) * 36; S.v = Math.cos(S.t * w); S.ob.d = S.d + S.v * 1.5;
+    S.t += dt * fast; const w = 1.75, a = Math.sin(S.t * w) * 0.17; S.piv.rotation.x = -a; S.d = Math.sin(a) * 36 * BIG; S.v = Math.cos(S.t * w); S.ob.d = S.d + S.v * 1.5;
     const q = trackAt(S.i, S.d, T1); S.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
-    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 2.5 && Math.abs(c.d - S.d) < 2.5) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
+    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 3.9 && Math.abs(c.d - S.d) < 3.9) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
   }
   if (H) {
     H.t += dt * fast; const t = H.t % CHOP.CYCLE, down = t < CHOP.DOWN ? 0 : t < CHOP.HIT ? ((t - CHOP.DOWN) / (CHOP.HIT - CHOP.DOWN)) ** 2 : t < CHOP.UP ? 1 : Math.max(0, 1 - (t - CHOP.UP) / 0.5), hot = t > CHOP.WARN && t < CHOP.DOWN;
     const broke = t < CHOP.HIT ? 0 : t < CHOP.UP ? Math.min(1, (t - CHOP.HIT) * 9) : Math.max(0, 1 - (t - CHOP.UP) / (CHOP.MEND - CHOP.UP));
     const hy = lerp(hot ? 11.4 : 9.4, 0.05, down) + (hot ? Math.sin(G.clock * 30) * 0.14 : 0), hz = lerp(3.4, 0.6, down); H.hand.position.set(0, hy, hz); const w = [0, hy + 1.1, hz + 0.9], sd = [0.9, 8.4, H.edge + 1.6], up2 = Math.hypot(sd[1] - w[1], sd[2] - w[2]), eb = [1.6 + Math.max(0, 9 - up2) * 0.35, (sd[1] + w[1]) / 2 + 0.5, (sd[2] + w[2]) / 2 + Math.max(0, 9 - up2) * 0.3]; bar(H.arm, eb, sd); bar(H.fore, w, eb); H.elb.position.set(...eb); H.halves[0].rotation.x = broke * 0.5; H.halves[1].rotation.x = -broke * 0.5;
     const k = lerp(3, 6.4, down); H.sh.scale.set(k * 0.6, 1, k); H.ob.gone = !(hot || down > 0.4);
-    if (down > 0.6 && H.was <= 0.6 && t < CHOP.UP) { puff(H.p.x, 4.4, H.p.z, 18, [WOOD, "#c9945a", "#f0d3a0"], 8, 6, 0.42, 0.8, 18); if (live && !P.auto && Math.abs(along(P, H.i)) < 45) { voice("gs-m-kihap"); hiss(0.12, 0.14, 1500); tone(150, 0.14, "square", 0.08, 70); } }
+    if (down > 0.6 && H.was <= 0.6 && t < CHOP.UP) { puff(H.p.x, 7.6, H.p.z, 18, [WOOD, "#c9945a", "#f0d3a0"], 8, 6, 0.42, 0.8, 18); if (live && !P.auto && Math.abs(along(P, H.i)) < 45) { voice("gs-m-kihap"); hiss(0.12, 0.14, 1500); tone(150, 0.14, "square", 0.08, 70); } }
     H.was = down;
-    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 1.7 && Math.abs(c.d + 0.1) < 2.2) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
+    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 2.4 && Math.abs(c.d) < 2.5) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
   }
   for (const B of FUN.breakers) {
     B.t = (B.t + dt) % 4.6; const t = B.t, k = t < 1.1 ? 0 : t < 1.28 ? (t - 1.1) / 0.18 : t < 1.6 ? 1 : Math.max(0, 1 - (t - 1.6) / 0.45), fall = t < 1.27 ? 0 : t < 3.8 ? Math.min(1, (t - 1.27) * 2.4) : 0;
@@ -10841,10 +10844,10 @@ function stepMore(dt, fast, live, along) {
   if (live && !G.last && P.lap >= CFG.LAPS) { G.last = true; musicRate(CFG.LAST_MUSIC); for (const r of FUN.rolls) { r.on = true; r.mesh.visible = r.sh.visible = true; } }
   for (const r of FUN.rolls) if (r.on) {
     if (r.out > 0) { r.out -= dt; r.vy -= 22 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt; if (r.y < 0) { r.y = 0; r.vy *= -0.4; r.vx *= 0.8; r.vz *= 0.8; } r.mesh.position.set(r.x, r.y, r.z); r.mesh.rotation.x += dt * 9; if (r.out <= 0) r.on = r.mesh.visible = false; continue; }
-    r.d += r.v * dt; if (Math.abs(r.d) > 2.9) { r.d = Math.sign(r.d) * 2.9; r.v = -Math.sign(r.d) * Math.abs(r.v); } r.a += r.v * dt / 1.4;
-    const q = trackAt(r.i, r.d, T1); r.x = q.x; r.z = q.z; r.mesh.rotation.set(0, -q.a, 0); r.mesh.rotateX(r.a); T3V.set(0, -1.37, 0).applyQuaternion(r.mesh.quaternion); r.mesh.position.set(q.x + T3V.x, 1.4 + T3V.y, q.z + T3V.z); r.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
+    r.d += r.v * dt; if (Math.abs(r.d) > 3.4) { r.d = Math.sign(r.d) * 3.4; r.v = -Math.sign(r.d) * Math.abs(r.v); } r.a += r.v * dt / (1.4 * BIG);
+    const q = trackAt(r.i, r.d, T1); r.x = q.x; r.z = q.z; r.mesh.rotation.set(0, -q.a, 0); r.mesh.rotateX(r.a); T3V.set(0, -1.37 * BIG, 0).applyQuaternion(r.mesh.quaternion); r.mesh.position.set(q.x + T3V.x, 1.4 * BIG + T3V.y, q.z + T3V.z); r.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
     r.ob.d = r.d + Math.sign(r.v); r.ob.gone = false;
-    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, r.i)) < 1.9 && Math.abs(c.d - r.d) < 1.8) {
+    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, r.i)) < 2.6 && Math.abs(c.d - r.d) < 2.4) {
       r.out = 2.5; r.y = 0.2; r.vx = Math.cos(c.hv) * (c.v + 5); r.vz = Math.sin(c.hv) * (c.v + 5); r.vy = 9; r.sh.visible = false; r.ob.gone = true;
       if (c.guard > 0) { if (c.me) pop("Blocked!"); } else { c.v *= 0.5; c.bump = 0.45; if (c.me) { pop("Runaway head guard!", true); sfx.bump(); } } break;
     }
@@ -10997,11 +11000,12 @@ function person(o) {
   const c = q => new T.Color(q), n = FOLK.all.length;
   const q = Object.assign({ s: 0.88, a: 0, lag: 0, seed: n * 1.7, black: o.belt === FBELT.black }, o);
   q.col = { top: c(o.top || "#fbfaf4"), trs: c(o.trs || o.top || "#f6f4ec"), belt: c(o.belt || "#fff"), skin: c(o.skin || SKINS[n * 3 % 5]), hair: c(o.hair || HAIRS[(n * 2 + (n >> 2)) % 5]), foot: c(o.shoe || o.skin || SKINS[n * 3 % 5]), f0: c("#1f5fe0"), f1: c("#e02626") };
-  FOLK.all.push(q); return q;
+  q.x *= BIG; q.z *= BIG; q.s *= BIG; FOLK.all.push(q); return q;      // (they are set out below in the hall's own first scale)
 }
 
 /* ---------- who is where ---------- */
-function buildFolk(g, solid, soft, placed) {
+function buildFolk(g, solid0, soft, placed0) {
+  const S0 = M4(0, 0, 0, 0, 0, 0, BIG), solid = { push: (...a) => { for (const q of a) solid0.push({ ...q, m: S0.clone().multiply(q.m) }); } }, placed = { push: q => placed0.push({ x: q.x * BIG, z: q.z * BIG, r: q.r * BIG }) };
   FOLK.all.length = 0; FOLK.view = null; FOLK.t = 0; if (!FM) { FM = {}; for (const k of ["b", "c", "t", "h", "g", "f", "base"]) FM[k] = new T.Matrix4(); for (const k in FV) FV[k] = new T.Vector3(); FOLK.fr = new T.Frustum(); FOLK.pm = new T.Matrix4(); FOLK.sp = new T.Sphere(new T.Vector3(), 11); }
   folkMeshes(); const th = TR.def.folk; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!th) return;
   if (th === "class") {
@@ -11011,11 +11015,11 @@ function buildFolk(g, solid, soft, placed) {
     const T1 = DRILL.k.filter(k => k.d === 0.4 || k.d === 0.55).map(k => k.t), rows = [[0, 0.3, "ease"]]; for (const t of T1) rows.push([Math.max(0.4, t - 0.25), 0.22, "count2"], [t + 0.35, 0.3, "ease"]);
     person({ x: 43, z: 31, a: Math.PI, s: 0.92, r: line(rows, DRILL.end), belt: FBELT.black, hair: "#2a1b12", skin: SKINS[0] });
     for (let x = -50; x <= 46; x += 12) for (let z = 12; z <= 51; z += 12) placed.push({ x, z, r: 9 });
-    FOLK.view = { at: [-12, 3, 30], from: [92, 33, 34] };
+    FOLK.view = { at: [-20, 5, 51], from: [156, 56, 58] };
   } else {
     // the match: a square of blue mats edged in red, two fighters in sparring gear, a referee, four corner judges with flags, a table with the trophies, and people sitting watching
     const cx = 2, cz = -27, hx = 25, hz = 14.5, mat = (x0, z0, x1, z1, c, y) => soft2.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [0, 1, 0], c), soft2 = new Geo();
-    mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026); g.add(new T.Mesh(soft2.build(), W3.mFlat));
+    mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026); { const m = new T.Mesh(soft2.build(), W3.mFlat); m.scale.set(BIG, 1, BIG); g.add(m); }
     const kit = (o, hg, col) => { const M = (geo, mat) => { const m = new T.Mesh(geo, mat || W3.mShiny); m.matrixAutoUpdate = false; g.add(m); return m; }; o.guard = M(FOLK.kit[hg]); o.gloves = [M(FOLK.kit[col + "g"], FOLK.two), M(FOLK.kit[col + "g"], FOLK.two)]; o.boots = [M(FOLK.kit[col + "b"]), M(FOLK.kit[col + "b"])]; o.bits = [o.guard, ...o.gloves, ...o.boots]; };
     if (!FOLK.kit) { const bl = "#1c3fc4"; FOLK.two = new T.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: "#5a5a5a", side: T.DoubleSide }); FOLK.kit = { headguard: t3Merge(PROPS.headguard.build()), headguard2: t3Merge(PROPS.headguard2.build()), rg: t3Merge(PROPS.glove.build()), bg: t3Merge(PROPS.glove.build(bl)), rb: t3Merge(PROPS.footguard.build(RED)), bb: t3Merge(PROPS.footguard.build(bl)) }; }
     kit(person({ x: cx - 6.3, z: cz, a: 0, s: 0.86, r: BLUE, belt: FBELT.black, bounce: 1, lead: 1 }), "headguard", "b"); kit(person({ x: cx + 6.3, z: cz, a: Math.PI, s: 0.88, r: REDF, belt: FBELT.black, bounce: 1 }), "headguard2", "r");
@@ -11029,18 +11033,18 @@ function buildFolk(g, solid, soft, placed) {
     const bl = [FBELT.red, FBELT.green, FBELT.black, FBELT.blue, FBELT.yellow, FBELT.red, FBELT.blue];
     for (let k = 0; k < 7; k++) { const x = cx - 21 + k * 7, z = cz - hz - 8.5 - (k % 2) * 1.2; person({ x, z, a: Math.PI / 2 + (cx - x) * -0.008, s: [0.7, 0.62, 0.86, 0.75, 0.64, 0.8, 0.7][k], r: SEATED, belt: bl[k], tail: k % 3 === 1, lag: k * 0.11 }); }
     for (let x = cx - hx - 7; x <= cx + hx + 19; x += 9) for (let z = cz - hz - 9; z <= cz + hz + 5; z += 9) placed.push({ x, z, r: 7 });
-    FOLK.view = { at: [6, 2, cz], from: [-80, 31, cz - 8] };
+    FOLK.view = { at: [10, 3, cz * BIG], from: [-136, 53, (cz - 8) * BIG] };
   }
 }
 // just before the picture is drawn: work out everybody the camera can see
 function drawFolk(cam, dt) {
   if (!FOLK.m) return; FOLK.t += dt; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!FOLK.all.length) return;
   // the class shout on their fourth punch, if you are driving past
-  if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 12, P.z - 30) < 75) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
+  if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 12 * BIG, P.z - 30 * BIG) < 110) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
   cam.updateMatrixWorld(); FOLK.fr.setFromProjectionMatrix(FOLK.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); FOLK.n = 0;
   for (const o of FOLK.all) {
-    const t = FOLK.t - o.lag, w = Math.cos(o.a) * o.s, near = Math.hypot(cam.position.x - o.x, cam.position.z - o.z); FOLK.sp.center.set(o.x + (o.r === DRILL ? 11 * w : 0), 7, o.z); FOLK.sp.radius = o.r === DRILL ? 20 : 11;
-    const see = near > 7 && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; if (see) { FOLK.n++; folkDraw(o, t); }
+    const t = FOLK.t - o.lag, w = Math.cos(o.a) * o.s, near = Math.hypot(cam.position.x - o.x, cam.position.z - o.z); FOLK.sp.center.set(o.x + (o.r === DRILL ? 11 * w : 0), 7 * BIG, o.z); FOLK.sp.radius = (o.r === DRILL ? 20 : 11) * BIG;
+    const see = near > 7 * BIG && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; if (see) { FOLK.n++; folkDraw(o, t); }
   }
   for (const k in FOLK.m) { const m = FOLK.m[k]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
@@ -11177,7 +11181,7 @@ function aiThink(c, dt) {
   c.laneClock -= dt;
   if (c.laneClock <= 0) { c.laneClock = 2.5 + Math.random() * 4; c.laneT = (Math.random() * 2 - 1) * 2.7; }
   let want = c.laneT;
-  for (const o of OBST) { if (o.gone) continue; const ds = ahead(c.i, o.i); if (ds > 0 && ds < TR.units(16) && Math.abs(o.d - c.lane) < 2) want = o.d > 0 ? o.d - 2.7 : o.d + 2.7; }
+  for (const o of OBST) { if (o.gone) continue; const ds = ahead(c.i, o.i); if (ds > 0 && ds < TR.units(16) && Math.abs(o.d - c.lane) < 2 + (o.w || 0)) want = o.d > 0 ? o.d - 2.7 - (o.w || 0) : o.d + 2.7 + (o.w || 0); }
   if (c.wantJump && FUN.jump && ahead(c.i, FUN.jump.i) > -FUN.jump.len) want = FUN.jump.d;
   c.lane += (clamp(want, -3, 3) - c.lane) * Math.min(1, dt * 3);
   if (c.me || G.state !== "race") return;
@@ -11342,15 +11346,15 @@ function update(raw) {
     if (on && !c.onRamp && c.y <= 0 && c.v > 8) { c.vy = 8.8; c.y = 0.01; giveBoost(c, CFG.RAMP, CFG.RAMP_T); if (c.me && !c.auto) { sfx.jump(); pop("Board jump!"); } }
     c.onRamp = on;
     // sparring gear: just sent flying, it does not slow you
-    if (c.y < 0.9) for (const o of GEAR) if (!o.gone && Math.hypot(o.x - c.x, o.z - c.z) < 1.4) {
+    if (c.y < 0.9) for (const o of GEAR) if (!o.gone && Math.hypot(o.x - c.x, o.z - c.z) < o.r) {
       const v = c.v * 0.75 + 4, side = Math.sign(Math.sin(Math.atan2(o.z - c.z, o.x - c.x) - c.hv)) || 1;
       o.gone = true; o.t = 6; o.fx = o.x; o.fy = 0.3; o.fz = o.z; o.vx = Math.cos(c.hv) * v - Math.sin(c.hv) * side * 7; o.vz = Math.sin(c.hv) * v + Math.cos(c.hv) * side * 7; o.vy = 9 + Math.random() * 4; o.sh.visible = false;
       if (c.me && !c.auto) sfx.thud();
     }
     // a hold-all: solid. You bounce off it towards the open side
     for (const b of BAGS) if (!c.fly && c.y < 1.6) {
-      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.4;
-      if (Math.abs(u) < 3 && (c.d - edge) * side < 0.45) {
+      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 2.35;
+      if (Math.abs(u) < 4.9 && (c.d - edge) * side < 0.45) {
         const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
         if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
         c.bagT = 1.2;
@@ -11429,7 +11433,7 @@ function startRace() {
   let info = {}; try { info = HOST && HOST.MT_INFO ? HOST.MT_INFO() : {}; } catch (e) {}
   try { G.all = HOST && HOST.MT_MAKE ? HOST.MT_MAKE() : []; } catch (e) { G.all = []; }
   G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.right = 0; G.asked = 0; G.ts = 1;
-  G.state = "count"; FOLK.t = 1.4; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
+  G.state = "count"; G.cd = INTRO.FROM; FOLK.t = 1.4 + G.cd; msg(TR.def.name, "Can you spot the karts?", 1150); G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
   const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
   CARS.forEach((c, k) => { const b = BELT_MAIN[k ? others[k - 1] : mine]; c.belt.material.color.set(b); c.collar.visible = b === "#15151a"; });
@@ -11444,7 +11448,7 @@ function finish() {
   P.place = place; G.place = place;
   music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
-  const id = TR.def.id + "-b", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
+  const id = TR.def.id + "-c", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
 const clock = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1);
 const ORD = ["", "ST", "ND", "RD", "TH"];
@@ -11452,12 +11456,12 @@ function showEnd() {
   $("hud").hidden = true; $("end").hidden = false;
   $("endHead").textContent = G.place === 1 ? "You won!" : G.place <= 3 ? "Well driven!" : "Race over";
   $("endPlace").innerHTML = G.place + "<sup>" + ORD[G.place] + "</sup>";
-  const best = SAVE.best[TR.def.id + "-b"];
+  const best = SAVE.best[TR.def.id + "-c"];
   $("endLines").innerHTML = "Time <b>" + clock(G.raceT) + "</b>" + (G.newBest ? " · new best!" : best ? " · best " + clock(best) : "") + "<br>" +
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
 function showMenu() {
-  G.state = "menu"; G.t = 0; closeQuestion(); music(false);
+  G.state = "menu"; G.t = 0; W3.scene.fog.near = 260; W3.scene.fog.far = 760; W3.cam.fov = W3.fov0; W3.cam.updateProjectionMatrix(); closeQuestion(); music(false);
   for (const id of ["hud", "end", "how", "qa"]) $(id).hidden = true;
   $("menu").hidden = false; grid(true); renderMenu();
 }
@@ -11467,6 +11471,19 @@ function no3d() { for (const id of ["hud", "end", "how", "qa", "menu"]) $(id).hi
 /* =====================================================================
    THE PICTURE: camera, cars, and the bits of the screen drawn over the top
    ===================================================================== */
+// the race opens on the whole hall, circuit and all, then zooms right down to four karts the size of a computer mouse (Dave: so you see how tiny they are)
+const INTRO = { FROM: -2.8, HOLD: -1.7, END: 3.35, FOV: 68 };
+function introCam(cam, c, wide) {
+  const q = clamp((G.cd - INTRO.HOLD) / (INTRO.END - INTRO.HOLD), 0, 1), e = q * q * (3 - 2 * q); const fg = W3.scene.fog; if (e >= 1) { fg.near = 260; fg.far = 760; if (cam.fov !== W3.fov0) { cam.fov = W3.fov0; cam.updateProjectionMatrix(); } return; }
+  const p = cam.position, to = W3.la || (W3.la = new T.Vector3()), fov = wide ? W3.fov0 : lerp(INTRO.FOV, W3.fov0, e), tv = Math.tan((wide ? W3.fov0 : INTRO.FOV) * Math.PI / 360), th = tv * cam.aspect, long = 112 * BIG, short = 80 * BIG;
+  cam.fov = fov; cam.updateProjectionMatrix();
+  // where the driving camera is, seen from what it looks at; and the map: the long side of the hall up the screen (or across it, on a phone held sideways)
+  const fx = Math.cos(G.camH), fz = Math.sin(G.camH), fwd = wide ? 2.7 : CFG.CAM_AHEAD, tx = c.x + fx * fwd, tz = c.z + fz * fwd, dx = p.x - tx, dy = p.y - 0.6, dz = p.z - tz, d1 = Math.hypot(dx, dy, dz), el1 = Math.asin(dy / d1), az1 = Math.atan2(dz, dx);
+  const d0 = Math.max((wide ? short : long) / tv, (wide ? long : short) / th) * 1.04, el0 = 1.13; let az0 = wide ? Math.PI / 2 : 0; if (Math.cos(az1 - az0) < 0) az0 += Math.PI;
+  const d = d0 * Math.pow(d1 / d0, e); fg.near = 260 + d * 1.2; fg.far = 760 + d * 2;      // (no haze over the map)
+  const f = clamp((d - d1) / (d0 - d1), 0, 1), el = lerp(el1, el0, Math.pow(f, 0.45)), az = az0 + angDiff(az1, az0) * (1 - Math.pow(f, 0.6)) + Math.sin(Math.PI * q) * 0.12;
+  to.set(lerp(tx, 0, f), 0.6, lerp(tz, 0, f)); p.set(to.x + Math.cos(az) * Math.cos(el) * d, 0.6 + Math.sin(el) * d, to.z + Math.sin(az) * Math.cos(el) * d); cam.lookAt(to);
+}
 function draw(raw) {
   for (const c of CARS) {
     c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = -(c.h + c.spinA);
@@ -11481,28 +11498,28 @@ function draw(raw) {
     // behind the start screen: a slow look round the hall while the cars drive themselves
     const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
     if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); cam.lookAt(V.at[0], V.at[1] - 12, V.at[2]); W3.banner.visible = true; } else {
-    cam.position.set(c.x + Math.cos(a) * 21, 13, c.z + Math.sin(a) * 21); cam.lookAt(c.x, 0.5, c.z); W3.banner.visible = true; }
+    cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
-    const c = P, e0 = G.state === "count" ? clamp(1 - (G.cd - 0.3) / 3.2, 0, 1) : 0, e = e0 * e0 * (3 - 2 * e0);
+    const c = P, e = 0;
     G.camH += angDiff(c.h, G.camH) * Math.min(1, raw * 3.4);
     const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH);                       // a phone on its side: a lower, flatter view
     const back = (wide ? 13 : CFG.CAM_BACK) + e * 5, hgt = (wide ? 12 : CFG.CAM_H) * (1 - e * 0.58), fwd = (wide ? 2.7 : CFG.CAM_AHEAD) + e * 9;
     const hop = c.fly ? c.y : 0;
     cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); 
     // a glance towards the people in the middle as you go by
-    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -15 && Math.abs(ac) < 60) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((60 - Math.abs(ac)) / 20, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
+    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -25 && Math.abs(ac) < 90) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((90 - Math.abs(ac)) / 30, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
     cam.lookAt(c.x + fx * fwd - fz * G.pan, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd + fx * G.pan);
-    // the count-in starts with a look at whoever is in the middle of the hall, then comes round behind you
-    if (V && G.state === "count") { const q = clamp((G.cd - 0.5) / 2.3, 0, 1), m = 1 - q * q * (3 - 2 * q); if (m > 0) { const p = cam.position, A = V.at, F = V.from; W3.la = W3.la || new T.Vector3(); W3.la.set(lerp(c.x + fx * fwd, A[0], m), lerp(0.6 + e * 1.2, A[1] - 3, m), lerp(c.z + fz * fwd, A[2], m)); p.set(lerp(p.x, F[0], m), lerp(hgt, F[1] - 8, m) + Math.sin(q * Math.PI) * 5, lerp(p.z, F[2], m)); cam.lookAt(W3.la); } }
+    if (G.state === "count") introCam(cam, c, wide);
     // the banner would hide the track as you drive up to it, so it steps aside
-    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? e0 > 0.42 : toLine > 30 || toLine < -17;
+    const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? G.cd < 2.5 : toLine > 30 || toLine < -17;
   }
   // a giant the camera would pass through steps out of the picture
-  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
-  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11;
-  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 3.35 + Math.sin(G.clock * 6) * 0.13, P.z);
-  if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
-  if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
+  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5 * BIG;
+  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11 * BIG;
+  const mk = clamp(Math.hypot(cam.position.x - P.x, cam.position.y - P.y, cam.position.z - P.z) / 27, 1, 9); W3.ms = W3.ms || W3.me.scale.clone(); W3.me.scale.copy(W3.ms).multiplyScalar(mk);      // (big enough to find yourself on the map)
+  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 1.9 + 1.45 * mk + Math.sin(G.clock * 6) * 0.13, P.z);
+  if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9 * BIG;
+  if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9 * BIG;
   drawFolk(cam, G.q ? raw * CFG.Q_SLOW : raw);
   W3.r.render(W3.scene, cam);
 }
@@ -11543,7 +11560,7 @@ function renderMenu() {
   for (const t of TRACKS) {
     const b = document.createElement("button"); b.className = "trk" + (t.id === TR.def.id ? " on" : "");
     const cv = document.createElement("canvas"); cv.width = 128; cv.height = 96; const keep = TR; TR = t === keep.def ? keep : Object.assign(makeTrack(t), {}); if (!TR.box) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TR.N; i += 4) { x0 = Math.min(x0, TR.X[i]); x1 = Math.max(x1, TR.X[i]); z0 = Math.min(z0, TR.Z[i]); z1 = Math.max(z1, TR.Z[i]); } TR.box = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, span: Math.max(x1 - x0, (z1 - z0) * 4 / 3) }; } drawMap(cv, false); TR = keep;
-    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-b"] ? "Best " + clock(SAVE.best[t.id + "-b"]) : "";
+    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-c"] ? "Best " + clock(SAVE.best[t.id + "-c"]) : "";
     b.append(cv, n, s); b.onclick = () => { if (t.id === TR.def.id) return; SAVE.track = t.id; store(); buildWorld(t); grid(true); renderMenu(); sfx.tick(); };
     row.append(b);
   }
@@ -11610,6 +11627,8 @@ $("musBtn").onclick = () => { SAVE.music = !SAVE.music; store(); renderMenu(); i
 addEventListener("resize", size);
 document.addEventListener("visibilitychange", () => { G.paused = document.hidden; try { if (actx) document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
 
+// a tap during the map hurries it along
+addEventListener("pointerdown", () => { if (G.state === "count" && G.cd > INTRO.FROM + 0.3 && G.cd < INTRO.HOLD) { FOLK.t += INTRO.HOLD - G.cd; G.cd = INTRO.HOLD; } });
 /* ---------- go ---------- */
 let lastT = 0; const PACE = { t: 0, n: 0, bad: 0 };
 function frame(now) {
@@ -11618,6 +11637,7 @@ function frame(now) {
   if (!W3.ok || G.paused) return;
   update(raw); draw(raw); hud(false);
   // a slow phone gets a slightly less sharp picture, a little at a time, so the race stays smooth (two slow spells running, not one hiccup)
+  if (G.state !== "race") { PACE.t = PACE.n = 0; return; }
   PACE.t += raw; if (++PACE.n >= 45) { PACE.bad = PACE.t / PACE.n > 0.0195 ? PACE.bad + 1 : 0; if (PACE.bad >= 2 && W3.pr > 1) { W3.pr = Math.max(1, W3.pr - 0.25); size(); PACE.bad = 0; } PACE.t = 0; PACE.n = 0; }
 }
 W3.pr = Math.min(window.devicePixelRatio || 1, 2);
@@ -20741,8 +20761,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.142';
+const APP_VERSION='3.143';
 const VERSION_NOTES=[
+['3.143','Micro Taekwondo (still for testing only): the karts are now as tiny as a computer mouse next to the people, and each race opens on the whole hall and zooms in.'],
 ['3.142','Micro Taekwondo (still for testing only): a class trains in the middle of the Training Hall, a sparring match goes on in Sparring Squiggle, and far less gear lies on the track.'],
 ['3.141','Micro Taekwondo (still for testing only): less for the phone to draw, so it should run more smoothly.'],
 ['3.140','Micro Taekwondo (still for testing only): the head guards, gloves and foot guards now look like real ones.'],
