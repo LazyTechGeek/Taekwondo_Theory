@@ -7,43 +7,68 @@ let LAY = null;
 const T1 = {}, T2 = {};
 const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
 const GEAR_SIZE = { headguard: 0.4, glove: 0.5, footguard: 0.5, paddle: 0.5, beltroll: 0.6 };
-const BELTS = ["#f2f0e8", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
+const BELTS = ["#ffffff", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
   TR = makeTrack(def); LAY = layout();
   if (W3.world) { W3.scene.remove(W3.world); W3.world.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
   const g = W3.world = new T.Group(); W3.scene.add(g);
   const N = TR.N, U = TR.units, r = rng(def.seed * 7 + 1), HW = CFG.HALF_W, UP = [0, 1, 0];
-  const belt = new Geo(), flat = new Geo(), soft = new Geo(), shad = new Geo(), sign = new Geo(), solid = [], glass = [], placed = [];
+  const belt = new Geo(), rope = new Geo(), flat = new Geo(), soft = new Geo(), shad = new Geo(), sign = new Geo(), solid = [], glass = [], placed = [];
   const shade = (c, k) => new T.Color().set(c).multiplyScalar(k);
 
-  // ----- the edges -----
+  // ----- the edges: laid out by hand, not printed. A rope runs all the way round, held down with crooked bits of tape;
+  // outside it lie separate belts, each with its own length, wander, folds, knot and loose ends (Dave: they were "too perfect") -----
+  r(); r();                                                    // (keeps everything placed further down where it was)
+  const q2 = rng(def.seed * 31 + 7), rr = (a, b) => a + (b - a) * q2();
+  // a flat band along a line of points {x, y, z}; hw = half its width. Rounded edges, and it bends and lifts with the line
+  function band(G2, pts, hw, thick, col, u0, uk, side) {
+    const n = pts.length, F = [], dk = shade(col, 0.6), mid = shade(col, 0.93); let u = u0 || 0;
+    for (let k = 0; k < n; k++) {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], tx = b.x - a.x, ty = b.y - a.y, tz = b.z - a.z, l = Math.hypot(tx, ty, tz) || 1, h = Math.hypot(tx, tz) || 1;
+      const S = side || [-tz / h, 0, tx / h], N = [S[1] * tz - S[2] * ty, S[2] * tx - S[0] * tz, S[0] * ty - S[1] * tx].map(v => v / l), f = N[1] < 0 ? -1 : 1, c = pts[k], w = c.w || 1, t = c.roll || 0;
+      const at2 = (e, y) => [c.x + S[0] * hw * w * e + N[0] * f * y, c.y + S[1] * hw * w * e + N[1] * f * y + t * e * hw, c.z + S[2] * hw * w * e + N[2] * f * y];
+      if (k) u += Math.hypot(c.x - pts[k - 1].x, c.y - pts[k - 1].y, c.z - pts[k - 1].z) * (uk || 0.42);
+      F.push({ u, N: N.map(v => v * f), S, p: [at2(-1, 0), at2(-0.94, thick * 0.72), at2(-0.6, thick), at2(0.6, thick), at2(0.94, thick * 0.72), at2(1, 0)] });
+    }
+    const V = [0, 0.04, 0.2, 0.8, 0.96, 1], tilt = [-1, -0.5, 0, 0.5, 1], cols = [dk, mid, col, mid, dk];
+    for (let k = 0; k + 1 < n; k++) { const A = F[k], B = F[k + 1]; for (let e = 0; e < 5; e++) { const m = tilt[e], up = 1 - Math.abs(m) * 0.55; G2.quad(A.p[e], A.p[e + 1], B.p[e + 1], B.p[e], [A.N[0] * up + A.S[0] * m, A.N[1] * up + A.S[1] * m, A.N[2] * up + A.S[2] * m], cols[e], [A.u, V[e], A.u, V[e + 1], B.u, V[e + 1], B.u, V[e]]); } }
+    for (const [K, d] of [[F[0], -1], [F[n - 1], 1]]) G2.quad(K.p[0], K.p[1], K.p[4], K.p[5], [K.S[2] * d, 0.3, -K.S[0] * d], dk, [0, 0, 0, 0.1, 0.5, 0.1, 0.5, 0]);
+  }
+  const UL = TR.L, SI = N / UL;                                // s = distance round the lap; SI = track points per unit
   for (const side of [-1, 1]) {
-    const M = Math.floor(N / 2), E = [], S = [], ph = r() * 9;
-    for (let j = 0; j <= M; j++) {
-      const i = TR.w(j * 2), nx = -TR.TZ[i] * side, nz = TR.TX[i] * side;                       // pointing away from the track
-      const wob = j === M ? 0.13 * Math.sin(ph) + 0.07 * Math.sin(ph * 2) : 0.13 * Math.sin(j * 0.31 + ph) + 0.07 * Math.sin(j * 0.093 + ph * 2), w2 = 0.2 * Math.sin((j === M ? 0 : j) * 0.21 + ph * 3);
-      E.push([TR.X[i] + nx * (HW + 0.42 + wob), TR.Z[i] + nz * (HW + 0.42 + wob), nx, nz, TR.TX[i], TR.TZ[i]]);
-      S.push([TR.X[i] + nx * (HW + 1.2 + w2), TR.Z[i] + nz * (HW + 1.2 + w2), nx, nz, TR.TX[i], TR.TZ[i]]);
-    }
-    const nb = Math.round(TR.L / 17), per = M / nb, hw = 0.31, y = 0.15, at = (e, k, yy) => [e[0] + e[2] * k, yy, e[1] + e[3] * k];
-    for (let b = 0; b < nb; b++) {
-      const a = Math.round(b * per), z = Math.round((b + 1) * per) - 1, col = BELTS[(b + (side > 0 ? 3 : 0)) % BELTS.length], dk = shade(col, 0.72);
-      for (let j = a; j < z; j++) {
-        const p = E[j], q = E[j + 1], u0 = j * 0.8, u1 = u0 + 0.8;
-        belt.quad(at(p, -hw, y), at(p, hw, y), at(q, hw, y), at(q, -hw, y), UP, col, [u0, 0, u0, 1, u1, 1, u1, 0]);
-        belt.quad(at(p, -hw, 0), at(p, -hw, y), at(q, -hw, y), at(q, -hw, 0), [-p[2], 0, -p[3]], dk, [u0, 0, u0, 0.2, u1, 0.2, u1, 0]);
-        belt.quad(at(p, hw, 0), at(p, hw, y), at(q, hw, y), at(q, hw, 0), [p[2], 0, p[3]], dk, [u0, 0, u0, 0.2, u1, 0.2, u1, 0]);
-        soft.quad(at(p, -0.62, 0.02), at(p, 0.62, 0.02), at(q, 0.62, 0.02), at(q, -0.62, 0.02), UP, "#000");
+    const pt = (sd, off, y) => { const p = trackAt(((sd % UL) + UL) % UL * SI, side * (HW + off), {}); return { x: p.x, y, z: p.z }; };
+    const f1 = Math.round(UL / 23) * TAU / UL, f2 = Math.round(UL / 9) * TAU / UL, f3 = Math.round(UL / 61) * TAU / UL, ph = [q2() * 6, q2() * 6, q2() * 6];
+    const ropeAt = sd => 0.42 + 0.14 * Math.sin(sd * f1 + ph[0]) + 0.05 * Math.sin(sd * f2 + ph[1]) + 0.1 * Math.sin(sd * f3 + ph[2]);
+    const rp = []; for (let k = 0, m = Math.round(UL); k <= m; k++) { const sd = k * UL / m; rp.push(pt(sd, ropeAt(sd), 0.01)); }
+    band(rope, rp, 0.115, 0.17, "#efe4c8", 0, 1.5);
+    for (let k = 0; k + 1 < rp.length; k++) { const a = pt(k * UL / (rp.length - 1), ropeAt(k) - 0.22, 0.018), b = pt(k * UL / (rp.length - 1), ropeAt(k) + 0.32, 0.018), c = pt((k + 1) * UL / (rp.length - 1), ropeAt(k + 1) + 0.32, 0.018), d = pt((k + 1) * UL / (rp.length - 1), ropeAt(k + 1) - 0.22, 0.018), v = o => [o.x, o.y, o.z]; soft.quad(v(a), v(b), v(c), v(d), UP, "#000"); }
+    // a strip of tape across the rope (and over a belt's end when there is one there), never quite straight
+    const tape = (sd, belt) => {
+      const sk = rr(-0.45, 0.45), o0 = ropeAt(sd) - rr(0.45, 0.75), o1 = belt != null ? belt + rr(0.55, 0.85) : ropeAt(sd) + rr(0.5, 0.95), hgt = o => Math.max(0.035, Math.abs(o - ropeAt(sd)) < 0.16 ? 0.2 : 0, belt != null && Math.abs(o - belt) < 0.46 ? 0.27 : 0), P2 = [];
+      for (let k = 0; k <= 9; k++) { const o = lerp(o0, o1, k / 9); P2.push(pt(sd + (o - o0) * sk, o, hgt(o) + rr(0, 0.025))); }
+      band(flat, P2, rr(0.26, 0.42), 0.015, ["#eee5cd", "#e4dac0", "#f3ecd9"][Math.floor(q2() * 3)]);
+    };
+    let sd = rr(3, 5), last = -1;
+    while (sd < UL - 8) {
+      const len = Math.min(rr(8, 16), UL - 3 - sd); let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
+      const col = BELTS[ci], oA = rr(1.05, 1.35), oB = rr(1.05, 1.4), bow = rr(-0.16, 0.24), rip = rr(0.5, 0.9), pr = q2() * 6, hw = rr(0.43, 0.52), kn = q2() < 0.72 ? rr(0.28, 0.75) : -1, kink = kn > 0 ? rr(-0.22, 0.22) : 0;
+      const offAt = f => lerp(oA, oB, f) + bow * Math.sin(f * Math.PI) + (kn > 0 ? kink * Math.max(0, 1 - Math.abs(f - kn) * 5) : 0) + 0.045 * Math.sin(f * len * 1.3 + pr);
+      const flare = [q2() < 0.45 ? rr(0.35, 0.85) : 0, q2() < 0.45 ? rr(0.35, 0.85) : 0];      // some ends wander off outwards
+      const line = (f0, f1b, dy, dof, wob) => { const P2 = [], m = Math.max(3, Math.round((f1b - f0) * len * 1.25)); for (let k = 0; k <= m; k++) { const f = lerp(f0, f1b, k / m), e0 = Math.max(0, 1 - f * len / 3), e1 = Math.max(0, 1 - (1 - f) * len / 3), near = kn > 0 ? Math.max(0, 1 - Math.abs(f - kn) * len / 1.1) : 0; P2.push(Object.assign(pt(sd + f * len, offAt(f) + dof + flare[0] * e0 * e0 + flare[1] * e1 * e1, 0.02 + dy + Math.max(0, Math.sin(f * len * rip + pr + wob)) * 0.07 + near * 0.1), { w: 1 - near * 0.24, roll: 0.13 * Math.sin(f * len * 0.8 + pr * 2 + wob) })); } return P2; };
+      band(belt, line(0, 1, 0, 0, 0), hw, 0.13, col, q2() * 4);
+      // most are folded double: a second layer that does not quite line up with the first
+      if (q2() < 0.75) band(belt, line(rr(0.03, 0.2), rr(0.8, 0.97), 0.12, rr(0.08, 0.2) * (q2() < 0.5 ? -1 : 1), 1.4), hw * 0.96, 0.12, shade(col, 0.95), q2() * 4);
+      for (let k = 0; k < 12; k++) { const a = k / 12, b = (k + 1) / 12, v = (f, d) => { const o = pt(sd + f * len, offAt(f) + d, 0.016); return [o.x, o.y, o.z]; }; soft.quad(v(a, -0.6), v(a, 0.72), v(b, 0.72), v(b, -0.6), UP, "#000"); }
+      if (kn > 0) {
+        // the knot: a loop wrapped over the belt, and an end or two poking out of it
+        const ks = sd + kn * len, ko = offAt(kn), lp = [], sl = rr(-0.45, 0.45);
+        for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; lp.push(pt(ks + Math.cos(a) * sl * 0.6, ko - Math.cos(a) * 0.64, 0.03 + Math.sin(a) * 0.5)); }
+        band(belt, lp, rr(0.32, 0.4), 0.09, shade(col, 1.06), q2() * 4);
+        for (const dir of q2() < 0.6 ? [q2() < 0.5 ? -1 : 1] : [-1, 1]) { const tl = [], ln = rr(1.5, 2.7), an = rr(0.25, 0.75), cv = rr(-0.3, 0.3); for (let k = 0; k <= 6; k++) { const f = k / 6; tl.push(Object.assign(pt(ks + dir * (0.15 + f * ln * Math.cos(an + cv * f)), ko + 0.12 + f * ln * Math.sin(an + cv * f), 0.05 + 0.32 * (1 - f) * (1 - f)), { roll: 0.12 * Math.sin(f * 4 + an * 9) })); } band(belt, tl, hw * 0.94, 0.11, shade(col, 1.03), q2() * 4); }
       }
-      for (const j of [a, z]) { const p = E[j]; belt.quad(at(p, -hw, 0), at(p, hw, 0), at(p, hw, y), at(p, -hw, y), [p[4], 0, p[5]], dk, [0, 0, 0.6, 0, 0.6, 0.2, 0, 0.2]); }
-      // the knot where this belt is tied to the next one
-      const k = E[z], k2 = E[Math.min(M, z + 1)], kx = (k[0] + k2[0]) / 2, kz = (k[1] + k2[1]) / 2, ang = Math.atan2(k[5], k[4]), c2 = BELTS[(b + 1 + (side > 0 ? 3 : 0)) % BELTS.length];
-      solid.push({ g: t3Box(1.5, 0.24, 0.5), c: col, m: M4(kx, 0.17, kz, 0, -ang + 0.5) }, { g: t3Box(1.5, 0.24, 0.5), c: c2, m: M4(kx, 0.24, kz, 0, -ang - 0.5) }, { g: t3Box(0.62, 0.36, 0.62), c: shade(c2, 0.85), m: M4(kx, 0.2, kz, 0, -ang) });
-    }
-    for (let j = 0; j < M; j++) {
-      const p = S[j], q = S[j + 1];
-      flat.quad(at(p, -0.09, 0.05), at(p, 0.09, 0.05), at(q, 0.09, 0.05), at(q, -0.09, 0.05), UP, "#efe6cf");
-      if (j % 7 === 3) { const tx = p[4] * 0.3, tz = p[5] * 0.3, a = at(p, -0.6, 0.07), b = at(p, 0.6, 0.07); flat.quad([a[0] - tx, a[1], a[2] - tz], [b[0] - tx, b[1], b[2] - tz], [b[0] + tx, b[1], b[2] + tz], [a[0] + tx, a[1], a[2] + tz], UP, "#f7f1dc"); }
+      if (q2() < 0.75) tape(sd + rr(0.3, 0.8), offAt(0.04) + flare[0] * 0.7); if (q2() < 0.5) tape(sd + len - rr(0.3, 0.8), offAt(0.96) + flare[1] * 0.7);
+      const gap = q2() < 0.3 ? rr(-0.9, 0.1) : rr(0.5, 2.8); if (gap > 2.1) tape(sd + len + gap / 2, null);      // here and there two belts overlap; mostly there is a gap with only the rope
+      sd += len + gap;
     }
   }
 
@@ -103,7 +128,7 @@ function buildWorld(def) {
   // ----- meshes -----
   g.add(new T.Mesh(soft.build(), W3.mSoft));
   g.add(new T.Mesh(shad.build(), W3.mShadow));
-  g.add(new T.Mesh(belt.build(), W3.mBelt), new T.Mesh(flat.build(), W3.mFlat));
+  g.add(new T.Mesh(belt.build(), W3.mBelt), new T.Mesh(rope.build(), W3.mRope), new T.Mesh(flat.build(), W3.mFlat));
   if (sign.p.length) g.add(new T.Mesh(sign.build(), W3.mSign || (W3.mSign = new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasTex(512, 384, (c, w, h) => {
     c.fillStyle = "#cfa56b"; c.fillRect(0, 0, w, h); c.fillStyle = "rgba(90,55,20,.1)"; for (let y = 0; y < h; y += 7) c.fillRect(0, y, w, 2);
     for (let k = 0; k < 2; k++) {
