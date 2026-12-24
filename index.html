@@ -1120,6 +1120,10 @@ body.mt :is(.gSelBtn,.gOpt) .belt{display:none}
 @media (min-width:560px){body.mt .hShows{grid-template-columns:repeat(3,minmax(0,1fr))}body.mt #home .mode .nmPic{height:130px}}
 /* 3.127: Learn / Games / Game Shows always fill exactly one screen, whatever the phone: the cards share the space between the heading and the tab bar. No grade card here (Dave: it only belongs in Settings). */
 body.mt #nmChip{display:none!important}
+/* 3.128: no rubber-band bounce on those three tabs. .nmStill is only set (nmStill()) when the page really fits, so nothing can become unreachable. Settings is left alone so pull-to-refresh still works there. */
+html.nmStill:has(body.mt #home:not(.hide)){overscroll-behavior:none}
+html.nmStill:has(body.mt #home:not(.hide)),html.nmStill:has(body.mt #home:not(.hide)) body{height:100dvh;min-height:0;overflow:hidden}   /* the body's 100vh is taller than the screen while the address bar shows: that was the leftover scroll */
+html.nmStill body.mt :is(#home,#nmTabs),html.nmStill body.mt :is(#home,#nmTabs) *{touch-action:pinch-zoom}   /* not the whole page: pop-ups may need to scroll */
 body.mt #home:not(.hide):is([data-tab=learn],[data-tab=games],[data-tab=shows]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100vh - 14px);min-height:calc(100dvh - 14px);margin-bottom:-40px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 body.mt #home:is([data-tab=learn],[data-tab=games],[data-tab=shows])>*{flex:none}
 body.mt #home[data-tab=learn] .hPractice,body.mt #home[data-tab=games] .hMini,body.mt #home[data-tab=shows] .hShows{flex:1 1 0;min-height:max-content;margin:0;grid-auto-rows:minmax(84px,1fr)}
@@ -16749,7 +16753,7 @@ window.BETA_ON=()=>DEV.on&&BETA.on;      // every game asks this one question; a
 window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
-const PIC_V='392bd7ac';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
+const PIC_V='bb67f3b3';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
@@ -16764,6 +16768,8 @@ function nmApply(){const th=themeNow(),on=NM_ON(),mt=th==='manual';document.body
   if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&i.closest('.show'))return;const u=`img/${mt?'menu-manual':'menu'}/${i.dataset.f}.webp?v=${PIC_V}`;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them
   document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
   const c=document.querySelector('#nmChip');if(c&&on){const sc=(SCOPES.find(x=>x[0]===S.scope)||['',''])[1],nm=GRADES[S.grade].name;c.innerHTML=mt?`${beltPic(S.grade)}<span class="nmG"><b>${nm}</b>${sc}</span><i></i>`:`${beltHTML(S.grade)}<b>${nm}</b><span>${sc}</span><i>Change ›</i>`;c.setAttribute('aria-label',`${nm}, ${sc}. Change`)}}
+function nmStill(){const r=document.documentElement;r.classList.toggle('nmStill',themeNow()==='manual'&&NM.tab!=='settings'&&!document.querySelector('#home').classList.contains('hide')&&document.querySelector('#home').offsetHeight<=innerHeight-13)}
+addEventListener('resize',nmStill);addEventListener('load',nmStill);new MutationObserver(nmStill).observe(document.querySelector('#home'),{attributes:true,attributeFilter:['class','data-tab']});
 function nmTab(t){NM.tab=t;document.querySelector('#nmTabs').classList.remove('away');try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
 document.querySelector('#nmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nmTab(b.dataset.tab)});
 document.querySelector('#nmChip').addEventListener('click',()=>nmTab('settings'));
@@ -18755,8 +18761,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.127';
+const APP_VERSION='3.128';
 const VERSION_NOTES=[
+['3.128','Training manual theme: the Hangman picture is now one letter short of being solved, and Learn, Games and Game Shows are locked in place, so they no longer slide or bounce when you drag them.'],
 ['3.127','Training manual theme: Learn, Games and Game Shows now always fit one screen on any phone, with no sliding. Your grade is only shown in Settings. Also fixed for everyone: the Chaser had lost his skin colour on his start screen.'],
 ['3.126','Training manual theme: the Hangman picture is now a nearly solved word (MA?G_).'],
 ['3.125','Training manual theme: the Beat the Clock picture now has the hand racing round with a trail behind it.'],
