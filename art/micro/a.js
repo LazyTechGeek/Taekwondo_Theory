@@ -43,16 +43,27 @@ const STEP = 0.5;                        // the track is worked out as a point e
 /* Circuits: points the middle of the track passes through, in the order driven (x across the hall, z down it).
    Everything else (boxes, ramps, cones, signs, the sparring gear round the edge) is placed by rule from the shape,
    so a named circuit is the same every time. */
+// REAL-LIFE SCALE (Dave: the sizes must agree, or it does not feel tiny). One unit is about 9 cm: a car is 20 cm long, a
+// grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
+// PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
+const PS = { headguard: 0.6, shield: 1, shieldup: 1, glove: 0.72, footguard: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.78, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
+const PERSON = 0.88;
+// what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
+const THEMES = {
+  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "apple"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "glove", "phone", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
+  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard", "tape"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard", "glove", "tape", "footguard", "bottle", "beltroll"], sky: "#e6d8bd" },
+  field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
+};
 const TRACKS = [
-  { id: "loop", name: "Warm-up Lap", seed: 11,
+  { id: "loop", name: "Training Hall", theme: "wood", seed: 11,
     pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [46, 41], [22, 26], [10, 8], [-8, 8], [-20, 26], [-38, 42], [-66, 42], [-88, 20], [-86, -18], [-66, -40]],
     fun: { jump: { from: [50, 41], to: [-36, 41], d: -2.7 }, swing: { at: 0.12 } } },
-  { id: "squiggle", name: "Sparring Squiggle", seed: 23,
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", seed: 23,
     pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
     fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
-  { id: "board", name: "Board Breaker", seed: 37,
+  { id: "board", name: "Board Breaker", theme: "field", seed: 37,
     pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 47], [14, 38], [-2, 18], [-18, 10], [-34, 20], [-48, 41], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]],
-    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 } } },
+    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 }, breakers: 1 } },
 ];
 
 const SAVE = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("tkd_micro") || "{}") || {}; } catch (e) {} return Object.assign({ track: "loop", snd: true, music: true, best: {} }, o); })();
@@ -123,11 +134,11 @@ function layout() {
   // where the runaway head guards of the last lap roll about
   for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
-  const kinds = shuffle(["headguard", "glove", "footguard", "paddle", "beltroll"], r);
+  const kinds = shuffle(THEMES[TR.def.theme].gear, r), nk = kinds.length;
   for (let i = U(27); i < N - U(24); i += U(11)) {
     if (!free(i, 0)) continue;
     const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
-    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % 5], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % 5], ry: r() * TAU });
+    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
   }
   // bends: a stretch turning one way by more than about 35 degrees gets a sign on its outside, a little way in:
   // straight ahead of you as you arrive
@@ -238,10 +249,47 @@ function matTexture() {
     each(() => { c.lineJoin = "round"; c.beginPath(); join(); c.save(); c.translate(1.8, 2.2); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 2.4; c.stroke(); c.restore(); c.strokeStyle = "rgba(10,8,30,.6)"; c.lineWidth = 2.6; c.stroke(); });
   }, true);
 }
+// pale floorboards with a bit of shine, and grass that has just been mown in stripes
+function woodTexture() {
+  return canvasTex(1024, 1024, (c, W) => {
+    const r = rng(8), rows = 16, h = W / rows, tone = ["#c98f52", "#d39c5f", "#bf8547", "#d8a468", "#c68a4c"];
+    for (let y = 0; y < rows; y++) { let x = -r() * 400; const x0 = x; const cuts = []; while (x < W) { const l = 260 + r() * 260; cuts.push([x, l, tone[Math.floor(r() * 5)]]); x += l; }
+      for (const [a, l, t] of cuts) { c.fillStyle = t; c.fillRect(a, y * h, l, h); for (let k = 0; k < 9; k++) { const gy = y * h + r() * h; c.strokeStyle = "rgba(95,55,20," + (0.05 + r() * 0.13) + ")"; c.lineWidth = 1 + r() * 1.6; c.beginPath(); c.moveTo(a, gy); c.bezierCurveTo(a + l * 0.3, gy + (r() - 0.5) * 9, a + l * 0.6, gy + (r() - 0.5) * 9, a + l, gy); c.stroke(); } c.fillStyle = "rgba(60,30,8,.6)"; c.fillRect(a, y * h, 2.4, h); for (const q of [10, l - 12]) { c.beginPath(); c.arc(a + q, y * h + h * 0.25, 2, 0, TAU); c.arc(a + q, y * h + h * 0.75, 2, 0, TAU); c.fill(); } }
+      c.fillStyle = "rgba(60,30,8,.55)"; c.fillRect(0, y * h, W, 2.4); c.fillStyle = "rgba(255,240,210,.22)"; c.fillRect(0, y * h + 3, W, 2); }
+  }, true);
+}
+function grassTexture() {
+  return canvasTex(1024, 1024, (c, W) => {
+    const r = rng(12); for (const k of [0, 1]) { c.fillStyle = k ? "#5f9a3c" : "#4f8a33"; c.fillRect(k * W / 2, 0, W / 2, W); }
+    c.lineCap = "round"; for (let k = 0; k < 15000; k++) { const x = r() * W, y = r() * W, l = 9 + r() * 15, a = (x < W / 2 ? -1 : 1) * (0.9 + r() * 0.9), v = r(); c.strokeStyle = v < 0.4 ? "rgba(30,70,18,.42)" : v < 0.8 ? "rgba(140,196,84,.36)" : "rgba(206,226,130,.28)"; c.lineWidth = 1.4 + r() * 1.6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l * 0.4, y + Math.sin(a) * l * 0.4, x + Math.cos(a + 0.5) * l, y + Math.sin(a + 0.5) * l); c.stroke(); }
+  }, true);
+}
+// put up the right place for a circuit: floor, walls or open air, sky
+function setPlace(name) {
+  const th = THEMES[name], rep = (t, u) => { t.repeat.set(CFG.ROOM_X * 2 / u, CFG.ROOM_Z * 2 / u); t.anisotropy = W3.r.capabilities.getMaxAnisotropy(); return t; };
+  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 18), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 24) : rep(matTexture(), TILE * 2) }));
+  W3.floor.material = M; W3.hall.visible = name !== "field"; if (name === "field" && !W3.field) buildField(); if (W3.field) W3.field.visible = name === "field";
+  W3.r.setClearColor(th.sky); W3.scene.fog.color.set(th.sky);
+}
+// the summer display: a field with a hedge, bunting, trees and gazebos round it
+function buildField() {
+  const s = W3.field = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
+  const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
+  const side = (len, f) => { for (let u = -len; u <= len; u += 7) f(u + (q() - 0.5) * 2); };
+  const hedge = (x, z) => add(t3Blob(6.4 + q() * 1.6, 1), GR[Math.floor(q() * 4)], x, 4.6, z, q(), q(), 0, 1, 1.1 + q() * 0.25, 1);
+  for (const e of [-1, 1]) { side(RX, x => hedge(x, e * (RZ + 3))); side(RZ, z => hedge(e * (RX + 3), z)); }
+  const tree = (x, z, h) => { add(cyl(2.2, 1.5, h, 8), "#6b4a2c", x, h / 2, z); for (let k = 0; k < 5; k++) add(t3Blob(9 + q() * 5, 1), GR[Math.floor(q() * 4)], x + (q() - 0.5) * 14, h + 2 + q() * 11, z + (q() - 0.5) * 14); };
+  for (let k = 0; k < 11; k++) for (const e of [-1, 1]) tree(-RX - 10 + k * 27 + q() * 9, e * (RZ + 34 + q() * 16), 24 + q() * 12); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) tree(e * (RX + 32 + q() * 14), -RZ + 20 + k * 36 + q() * 9, 22 + q() * 12);
+  // bunting on poles all round
+  const flags = (ax, az, bx, bz) => { const n = 10; for (const [x, z] of [[ax, az], [bx, bz]]) add(cyl(0.35, 0.3, 21, 6), "#d9d2c2", x, 10.5, z); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, y = 20.4 - Math.sin(f * Math.PI) * 4; add(t3Ex(t3Poly([[-0.95, 0], [0.95, 0], [0, -2.2]]), 0.06), FL[k % 5], lerp(ax, bx, f), y, lerp(az, bz, f), 0, -Math.atan2(bz - az, bx - ax)); } };
+  for (let k = 0; k < 8; k++) for (const e of [-1, 1]) flags(-RX + 4 + k * 29, e * (RZ - 5), -RX + 33 + k * 29, e * (RZ - 5)); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) flags(e * (RX - 5), -RZ + 5 + k * 29, e * (RX - 5), -RZ + 34 + k * 29);
+  // gazebos in the corners, with a table under each
+  for (const [x, z, c] of [[-RX + 22, -RZ + 20, "#d8322f"], [RX - 22, RZ - 20, "#2a62d8"], [-RX + 22, RZ - 20, "#f2f0e8"], [RX - 22, -RZ + 20, "#f2f0e8"]]) { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); }
+  s.add(new T.Mesh(t3Merge(parts), W3.mLit));
+}
 function buildRoom() {
-  const s = W3.scene, RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
-  const ft = matTexture(); ft.repeat.set(RX / TILE, RZ / TILE); ft.anisotropy = W3.r.capabilities.getMaxAnisotropy();
-  const floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: ft })); s.add(floor);
+  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
+  W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2)));
   // the walls: cream plaster between oak posts, with a row of small-paned windows along the top
   const wt = canvasTex(512, 1024, (c, w, h) => {
     const y = u => h * (1 - u / WH), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f4ead6"); g.addColorStop(1, "#dccbac"); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -260,15 +308,15 @@ function buildRoom() {
   for (const z of [-1, 1]) { along(RX * 2, x => add(t3Box(2.2, WH, 1.6), OAK, x, WH / 2, z * (RZ - 0.8))); for (const y of [25.5, 42]) add(t3Box(RX * 2, 1.6, 1.3), OAK, 0, y, z * (RZ - 0.65)); }
   for (const x of [-1, 1]) { along(RZ * 2, z => add(t3Box(1.6, WH, 2.2), OAK, x * (RX - 0.8), WH / 2, z)); for (const y of [25.5, 42]) add(t3Box(1.3, 1.6, RZ * 2), OAK, x * (RX - 0.65), y, 0); }
   // stacks of spare mats in the corners, and mats stood on end against the wall
-  const stack = (x, z, n, ry) => { for (let k = 0; k < n; k++) add(t3Box(20, 1.7, 20), k % 2 ? "#c2384a" : "#2c54ac", x + (k % 3 - 1) * 0.7, 0.85 + k * 1.72, z + ((k * 2) % 3 - 1) * 0.6, 0, ry + k * 0.05); };
-  stack(-RX + 16, -RZ + 15, 6, 0.1); stack(RX - 17, RZ - 15, 5, -0.2); stack(RX - 16, -RZ + 14, 4, 0.3); stack(-RX + 16, RZ - 15, 3, -0.1);
-  const stood = (x, z, sd) => { for (let k = 0; k < 5; k++) add(t3Box(3, 21, 12), k % 2 ? "#c2384a" : "#2c54ac", x + k * 3.2, 10.6, z + sd * 0.6, sd * -0.09, 0, 0); };
+  const stack = (x, z, n, ry) => { for (let k = 0; k < n * 3; k++) add(t3Box(11, 0.62, 11), k % 2 ? "#c2384a" : "#2c54ac", x + (k % 3 - 1) * 0.3, 0.32 + k * 0.64, z + ((k * 2) % 3 - 1) * 0.3, 0, ry + k * 0.02); };
+  stack(-RX + 12, -RZ + 11, 5, 0.1); stack(-RX + 25, -RZ + 11, 3, -0.05); stack(RX - 13, RZ - 11, 5, -0.2); stack(RX - 12, -RZ + 11, 4, 0.2); stack(-RX + 12, RZ - 11, 3, -0.1);
+  const stood = (x, z, sd) => { for (let k = 0; k < 9; k++) add(t3Box(0.62, 11, 11), k % 2 ? "#c2384a" : "#2c54ac", x + k * 0.8, 5.7, z + sd * 0.6, sd * -0.09, 0, 0); };
   stood(-62, -RZ + 8, -1); stood(30, RZ - 8, 1);
   // benches along all four walls
-  const bench = (x, z, ry) => { const b = M4(x, 0, z, 0, ry), p = (g, c, ...m) => parts.push({ g, c, m: b.clone().multiply(M4(...m)) }); for (const d of [-1.9, 0, 1.9]) p(t3Box(34, 0.8, 1.6), "#bd8650", 0, 6, d); for (const e of [-13, 13]) { p(t3Box(1.4, 5.6, 5), OAK, e, 2.8, 0); } p(t3Box(26, 1, 1), OAK, 0, 2.2, 0); };
+  const bench = (x, z, ry) => { const b = M4(x, 0, z, 0, ry), p = (g, c, ...m) => parts.push({ g, c, m: b.clone().multiply(M4(...m)) }); for (const d of [-1.9, 0, 1.9]) p(t3Box(34, 0.8, 1.6), "#bd8650", 0, 5, d); for (const e of [-13, 13]) { p(t3Box(1.4, 4.7, 5), OAK, e, 2.35, 0); } p(t3Box(26, 1, 1), OAK, 0, 2.2, 0); };
   bench(-14, -RZ + 7, 0); bench(52, -RZ + 7, 0); bench(-30, RZ - 7, 0); bench(-RX + 7, 4, Math.PI / 2); bench(RX - 7, -8, Math.PI / 2);
   // punch bags on chains
-  for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(3.3, 3.3, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(3.38, 3.38, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(3.3, 0.8, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
+  for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(2.05, 2.05, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(2.12, 2.12, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(2.05, 0.6, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
   s.add(new T.Mesh(t3Merge(parts), W3.mLit));
   // framed posters of kicks
   const poster = (pose, x, z, ry) => {
@@ -286,12 +334,33 @@ function buildRoom() {
 /* ---------- the giant things lying about: sparring gear, a water bottle, boards (r = the room each needs) ---------- */
 const RED = "#d8262c", DARK = "#1b1b20", WHITE = "#f3f1ea", WOOD = "#dcae72";
 const PROPS = {
-  headguard: { r: 3.4, build: () => {
-    const p = [{ g: ball(2.5, 22, 16), c: RED, m: M4(0, 2.45, 0, 0, 0, 0, 1, 0.98, 1.06) }, { g: ball(1.75), c: "#2b0a0c", m: M4(1.3, 2.15, 0, 0, 0, 0, 0.72, 0.95, 0.8) },
-      { g: t3Box(0.9, 0.75, 2.5), c: RED, m: M4(1.95, 0.8, 0) }];
-    for (const z of [-1, 1]) p.push({ g: cyl(0.95, 0.95, 0.5, 14), c: "#b81e24", m: M4(0.1, 2.0, 2.5 * z, Math.PI / 2) }, { g: cyl(0.32, 0.32, 0.56, 10), c: "#2b0a0c", m: M4(0.1, 2.0, 2.53 * z, Math.PI / 2) });
-    for (const [az, el] of [[0, 1.2], [2.1, 1.0], [-2.1, 1.0], [3.14, 0.75], [1.1, 0.7], [-1.1, 0.7], [2.5, 0.35], [-2.5, 0.35], [3.14, 0.2]]) p.push({ g: ball(0.24, 8, 6), c: "#2b0a0c", m: M4(Math.cos(el) * Math.cos(az) * 2.44, 2.45 + Math.sin(el) * 2.4, Math.cos(el) * Math.sin(az) * 2.58) });
+  // a dipped-foam head guard: an open face with a thick padded edge, ear holes, long vents over the crown, a chin strap. Faces +x
+  headguard: { r: 3.0, build: () => {
+    const C = 2.55, sx = 1.04, sy = 1.02, sz = 0.92, R = 2.45, gap = 0.98, t0 = 0.33 * Math.PI, t1 = 0.8 * Math.PI, p = [], IN = "#3a0d10", LIP = "#a5151c";
+    const at = (th, ph, k) => [Math.sin(th) * Math.cos(ph) * R * sx * (k || 1), C + Math.cos(th) * R * sy * (k || 1), Math.sin(th) * Math.sin(ph) * R * sz * (k || 1)];
+    // (three.js starts its spheres at -x and goes round towards +z, so the gap in the band is put at +x)
+    const shell = (k, c, inside) => { for (const g of [new T.SphereGeometry(R * k, inside ? 14 : 20, 5, 0, TAU, 0, t0), new T.SphereGeometry(R * k, inside ? 12 : 18, inside ? 4 : 7, Math.PI + gap, TAU - gap * 2, t0, t1 - t0)]) { if (inside) { const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const a = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = a; } } p.push({ g, c, m: M4(0, C, 0, 0, 0, 0, sx, sy, sz) }); } };
+    shell(1, RED); shell(0.86, IN, true);
+    const tube = (pts, r, c) => { for (let q = 0; q + 1 < pts.length; q++) { const a = new T.Vector3(...pts[q]), d = new T.Vector3(...pts[q + 1]).sub(a), l = d.length(); p.push({ g: new T.CylinderGeometry(r, r, l * 1.12, 7, 1, true).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize())), c, m: M4(a.x + d.x / 2, a.y + d.y / 2, a.z + d.z / 2) }); } }, seq = (n, f) => Array.from({ length: n + 1 }, (_, q) => f(q / n));
+    tube(seq(5, u => at(t0 + 0.02, -gap + u * gap * 2, 0.97)), 0.3, RED);                                                  // the brow
+    for (const e of [-1, 1]) { tube(seq(3, u => at(lerp(t0, t1, u), e * (gap - 0.1 * Math.sin(u * Math.PI)), 0.96)), 0.3, RED); p.push({ g: ball(0.7, 12, 10), c: RED, m: M4(...at(0.66 * Math.PI, e * (gap + 0.06), 0.97), 0, 0, 0, 0.75, 1.15, 0.8) }); }      // cheeks
+    tube(seq(9, u => at(t1, gap + u * (TAU - gap * 2), 0.95)), 0.22, DARK);                                                  // the bottom edge
+    tube(seq(3, u => { const a = at(t1, gap, 0.93), z = lerp(a[2], -a[2], u); return [a[0] + 0.25 * Math.sin(u * Math.PI), a[1] - 0.45 * Math.sin(u * Math.PI), z]; }), 0.17, DARK);      // chin strap
+    const vent = (th, ph, w, l, tw) => { const c = at(th, ph, 1), n = new T.Vector3(c[0] / (sx * sx), (c[1] - C) / (sy * sy), c[2] / (sz * sz)).normalize(), m = new T.Matrix4().compose(new T.Vector3(...c), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tw || 0)), new T.Vector3(w, l, 1)); p.push({ g: ball(1, 10, 5), c: IN, m: m.clone().multiply(M4(0, 0, 0, 0, 0, 0, 1, 1, 0.09)) }, { g: new T.TorusGeometry(1.06, 0.13, 4, 12), c: LIP, m: m.clone().multiply(M4(0, 0, 0.02, 0, 0, 0, 1, 1, 0.5)) }); };
+    for (const e of [-1, 1]) { vent(0.52 * Math.PI, e * 1.62, 0.5, 0.62); for (const [a, b] of [[0.38, 1.35], [0.4, 1.95]]) vent(a * Math.PI, e * b, 0.2, 0.36); vent(0.17 * Math.PI, e * 0.95, 0.24, 0.62, e * 0.5); vent(0.19 * Math.PI, e * 2.2, 0.24, 0.62, -e * 0.5); }
+    vent(0.45 * Math.PI, Math.PI, 0.3, 0.55);
     return p; } },
+  shieldup: { r: 2.2, build: () => PROPS.shield.build().map(q => ({ g: q.g, c: q.c, m: M4(0, 3.15, 0, 0, 0, Math.PI / 2).multiply(M4(0, -1.85, 0)).multiply(q.m) })) },
+  // everyday things whose size everybody knows
+  trainer: { r: 2.0, build: () => { const c = "#f2f2ee", p = []; for (const [x, z, a] of [[0, -0.75, 0.08], [0.35, 0.8, -0.16]]) { const b = M4(x, 0, z, 0, a), q = (g, c, ...m) => p.push({ g, c, m: b.clone().multiply(M4(...m)) }); q(t3Ex(t3RR(3.1, 0.34, 0.16), 1.12, 0.08), "#ffffff", 0, 0.18, 0); q(t3Ex(t3Poly([[-1.5, 0.3], [-1.55, 1.35], [-0.75, 1.3], [0.1, 0.95], [1.1, 0.75], [1.55, 0.3]], true), 0.95, 0.2), "#2a4fa8", 0, 0, 0); q(t3Ex(t3RR(0.75, 0.2, 0.09), 0.5, 0.06), "#16171d", -0.95, 1.2, 0); for (let k = 0; k < 4; k++) q(t3Box(0.09, 0.05, 0.62), c, -0.25 + k * 0.27, 1.14 - k * 0.09, 0, 0, 0, -0.32); for (const e of [-1, 1]) q(t3Box(0.85, 0.12, 0.04), c, -0.35, 0.72, e * 0.49, 0, 0, 0.6); } return p; } },
+  slider: { r: 1.9, build: () => { const p = []; for (const [x, z, a] of [[0, -0.75, 0.2], [0.3, 0.75, -0.1]]) { const b = M4(x, 0, z, 0, a); p.push({ g: t3Ex(t3RR(2.9, 1.1, 0.5), 0.3, 0.08), c: "#1d2230", m: b.clone().multiply(M4(0, 0.16, 0, -Math.PI / 2)) }, { g: new T.TorusGeometry(0.52, 0.09, 6, 12, Math.PI).scale(1, 1, 5), c: "#e02b2b", m: b.clone().multiply(M4(0.45, 0.25, 0, 0, Math.PI / 2)) }); } return p; } },
+  phone: { r: 1.1, build: () => [{ g: t3Ex(t3RR(1.75, 0.85, 0.12), 0.1, 0.03), c: "#15161c", m: M4(0, 0.06, 0, -Math.PI / 2) }, { g: t3Box(1.6, 0.012, 0.74), c: "#6fb7ff", m: M4(0, 0.118, 0) }, { g: t3Box(0.9, 0.014, 0.1), c: "#ffffff", m: M4(0.1, 0.122, -0.15) }, { g: t3Box(0.6, 0.014, 0.1), c: "#ffffff", m: M4(-0.05, 0.122, 0.08) }] },
+  medal: { r: 1.5, build: () => { const p = [{ g: cyl(0.48, 0.48, 0.1, 24), c: "#f2b62a", m: M4(0, 0.07, 0) }, { g: new T.TorusGeometry(0.43, 0.05, 6, 24).rotateX(Math.PI / 2), c: "#ffd965", m: M4(0, 0.12, 0) }, { g: t3Box(0.12, 0.05, 0.4), c: "#ffe9a0", m: M4(0, 0.13, 0) }]; const pts = [[-0.5, 0], [-1.3, 0.5], [-2.1, 0.3], [-2.4, -0.4], [-1.8, -0.8], [-1.0, -0.5], [-0.5, 0]]; for (let k = 0; k + 1 < pts.length; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1], l = Math.hypot(c - a, d - b); p.push({ g: t3Box(l + 0.12, 0.05, 0.26), c: k % 2 ? "#d8262c" : "#2a5fd0", m: M4((a + c) / 2, 0.05 + k * 0.004, (b + d) / 2, 0, -Math.atan2(d - b, c - a)) }); } return p; } },
+  apple: { r: 0.7, build: () => [{ g: ball(0.46, 16, 12), c: "#cf2a2a", c2: "#e8b04a", m: M4(0, 0.43, 0, 0, 0, 0.2, 1.05, 0.95, 1.05) }, { g: cyl(0.03, 0.04, 0.24, 5), c: "#5a3a1c", m: M4(-0.08, 0.92, 0, 0, 0, 0.3) }, { g: ball(0.14, 8, 6), c: "#4fa83a", m: M4(0.08, 0.96, 0, 0, 0, 0.4, 1.3, 0.3, 0.7) }] },
+  tape: { r: 0.8, build: () => [{ g: new T.TorusGeometry(0.42, 0.15, 4, 22).rotateX(Math.PI / 2).scale(1, 1.7, 1), c: "#f1e8d0", m: M4(0, 0.25, 0) }, { g: cyl(0.31, 0.31, 0.42, 16), c: "#b98a52", m: M4(0, 0.25, 0) }, { g: cyl(0.26, 0.26, 0.44, 16), c: "#5a4326", m: M4(0, 0.25, 0) }] },
+  football: { r: 1.6, build: () => { const p = [{ g: ball(1.22, 22, 16), c: "#f7f7f4", m: M4(0, 1.22, 0) }], f = (1 + Math.sqrt(5)) / 2; for (const a of [-1, 1]) for (const b of [-f, f]) for (const v of [[0, a, b], [a, b, 0], [b, 0, a]]) { const n = new T.Vector3(...v).normalize(); p.push({ g: new T.CylinderGeometry(0.4, 0.4, 0.05, 5), c: "#1b1c22", m: new T.Matrix4().compose(new T.Vector3(n.x * 1.2, 1.22 + n.y * 1.2, n.z * 1.2), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), n), new T.Vector3(1, 1, 1)) }); } return p; } },
+  cup: { r: 0.8, build: () => [{ g: cyl(0.33, 0.46, 1.1, 16), c: "#d8322f", m: M4(0, 0.55, 0) }, { g: cyl(0.36, 0.42, 0.34, 16), c: "#f6f3ea", m: M4(0, 0.55, 0) }, { g: cyl(0.4, 0.4, 0.03, 14), c: "#7a3b12", m: M4(0, 1.09, 0) }, { g: t3Limb([0.05, 0.9, 0], [0.35, 1.7, 0.1], 0.05), c: "#ffffff" }] },
+  blanket: { r: 5.2, build: () => { const p = [{ g: t3Box(8, 0.08, 7), c: "#c93a3a", m: M4(0, 0.05, 0) }]; for (let k = 0; k < 5; k++) { p.push({ g: t3Box(0.55, 0.09, 7), c: "#f3ede0", m: M4(-3.2 + k * 1.6, 0.055, 0) }, { g: t3Box(8, 0.1, 0.55), c: "#f0b8b0", m: M4(0, 0.052, -2.8 + k * 1.4) }); } p.push({ g: cyl(1.2, 1.35, 0.14, 24), c: "#ffffff", m: M4(-1.6, 0.17, 0.8) }); for (const a of [0, 2, 4]) p.push({ g: t3Ex(t3Poly([[-0.6, 0], [0.6, 0], [0, 0.95]]), 0.5, 0.04), c: "#f0d9a4", m: M4(-1.6 + Math.cos(a) * 0.45, 0.5, 0.8 + Math.sin(a) * 0.45, -Math.PI / 2, 0, a) }); p.push({ g: cyl(0.33, 0.46, 1.1, 14), c: "#3b82d8", m: M4(1.6, 0.62, -1.6) }, { g: t3Ex(t3RR(3, 1.7, 0.25), 1.9, 0.15), c: "#c89352", m: M4(1.7, 0.95, 1.5, 0, 0.3) }); return p; } },
   shield: { r: 3.6, build: () => [
     { g: t3Ex(t3RR(6.2, 3.5, 0.8), 1.6, 0.4), c: RED, m: M4(0, 1.85, 0, -0.16) },
     { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(-2.45, 1.85, 0, -0.16) }, { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(2.45, 1.85, 0, -0.16) },

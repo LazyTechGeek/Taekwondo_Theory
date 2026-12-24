@@ -216,7 +216,7 @@ function update(raw) {
     }
     // a hold-all: solid. You bounce off it towards the open side
     for (const b of BAGS) if (!c.fly && c.y < 1.6) {
-      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.25;
+      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.4;
       if (Math.abs(u) < 3 && (c.d - edge) * side < 0.45) {
         const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
         if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
@@ -360,6 +360,8 @@ function draw(raw) {
   }
   // a giant the camera would pass through steps out of the picture
   if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
+  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11;
+  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 3.35 + Math.sin(G.clock * 6) * 0.13, P.z);
   if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
   if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
   W3.r.render(W3.scene, cam);

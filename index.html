@@ -9919,16 +9919,27 @@ const STEP = 0.5;                        // the track is worked out as a point e
 /* Circuits: points the middle of the track passes through, in the order driven (x across the hall, z down it).
    Everything else (boxes, ramps, cones, signs, the sparring gear round the edge) is placed by rule from the shape,
    so a named circuit is the same every time. */
+// REAL-LIFE SCALE (Dave: the sizes must agree, or it does not feel tiny). One unit is about 9 cm: a car is 20 cm long, a
+// grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
+// PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
+const PS = { headguard: 0.6, shield: 1, shieldup: 1, glove: 0.72, footguard: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.78, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
+const PERSON = 0.88;
+// what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
+const THEMES = {
+  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "apple"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "glove", "phone", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
+  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard", "tape"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard", "glove", "tape", "footguard", "bottle", "beltroll"], sky: "#e6d8bd" },
+  field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
+};
 const TRACKS = [
-  { id: "loop", name: "Warm-up Lap", seed: 11,
+  { id: "loop", name: "Training Hall", theme: "wood", seed: 11,
     pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [46, 41], [22, 26], [10, 8], [-8, 8], [-20, 26], [-38, 42], [-66, 42], [-88, 20], [-86, -18], [-66, -40]],
     fun: { jump: { from: [50, 41], to: [-36, 41], d: -2.7 }, swing: { at: 0.12 } } },
-  { id: "squiggle", name: "Sparring Squiggle", seed: 23,
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", seed: 23,
     pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
     fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
-  { id: "board", name: "Board Breaker", seed: 37,
+  { id: "board", name: "Board Breaker", theme: "field", seed: 37,
     pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 47], [14, 38], [-2, 18], [-18, 10], [-34, 20], [-48, 41], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]],
-    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 } } },
+    fun: { jump: { from: [40, 47], to: [-49, 42], d: -2.7 }, chop: { at: 0.14 }, breakers: 1 } },
 ];
 
 const SAVE = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("tkd_micro") || "{}") || {}; } catch (e) {} return Object.assign({ track: "loop", snd: true, music: true, best: {} }, o); })();
@@ -9999,11 +10010,11 @@ function layout() {
   // where the runaway head guards of the last lap roll about
   for (let k = 0; k < 3; k++) for (let q = 0; q < N / 6; q += 6) { const i = [TR.w(Math.round((k + 0.6) / 3 * N) + q), TR.w(Math.round((k + 0.6) / 3 * N) - q)].find(i => free(i, U(3))); if (i != null) { out.rolls.push(i); taken.push([i, U(5)]); break; } }
   // sparring gear lying about on the track, only to be sent flying
-  const kinds = shuffle(["headguard", "glove", "footguard", "paddle", "beltroll"], r);
+  const kinds = shuffle(THEMES[TR.def.theme].gear, r), nk = kinds.length;
   for (let i = U(27); i < N - U(24); i += U(11)) {
     if (!free(i, 0)) continue;
     const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
-    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % 5], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % 5], ry: r() * TAU });
+    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % nk], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % nk], ry: r() * TAU });
   }
   // bends: a stretch turning one way by more than about 35 degrees gets a sign on its outside, a little way in:
   // straight ahead of you as you arrive
@@ -10114,10 +10125,47 @@ function matTexture() {
     each(() => { c.lineJoin = "round"; c.beginPath(); join(); c.save(); c.translate(1.8, 2.2); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 2.4; c.stroke(); c.restore(); c.strokeStyle = "rgba(10,8,30,.6)"; c.lineWidth = 2.6; c.stroke(); });
   }, true);
 }
+// pale floorboards with a bit of shine, and grass that has just been mown in stripes
+function woodTexture() {
+  return canvasTex(1024, 1024, (c, W) => {
+    const r = rng(8), rows = 16, h = W / rows, tone = ["#c98f52", "#d39c5f", "#bf8547", "#d8a468", "#c68a4c"];
+    for (let y = 0; y < rows; y++) { let x = -r() * 400; const x0 = x; const cuts = []; while (x < W) { const l = 260 + r() * 260; cuts.push([x, l, tone[Math.floor(r() * 5)]]); x += l; }
+      for (const [a, l, t] of cuts) { c.fillStyle = t; c.fillRect(a, y * h, l, h); for (let k = 0; k < 9; k++) { const gy = y * h + r() * h; c.strokeStyle = "rgba(95,55,20," + (0.05 + r() * 0.13) + ")"; c.lineWidth = 1 + r() * 1.6; c.beginPath(); c.moveTo(a, gy); c.bezierCurveTo(a + l * 0.3, gy + (r() - 0.5) * 9, a + l * 0.6, gy + (r() - 0.5) * 9, a + l, gy); c.stroke(); } c.fillStyle = "rgba(60,30,8,.6)"; c.fillRect(a, y * h, 2.4, h); for (const q of [10, l - 12]) { c.beginPath(); c.arc(a + q, y * h + h * 0.25, 2, 0, TAU); c.arc(a + q, y * h + h * 0.75, 2, 0, TAU); c.fill(); } }
+      c.fillStyle = "rgba(60,30,8,.55)"; c.fillRect(0, y * h, W, 2.4); c.fillStyle = "rgba(255,240,210,.22)"; c.fillRect(0, y * h + 3, W, 2); }
+  }, true);
+}
+function grassTexture() {
+  return canvasTex(1024, 1024, (c, W) => {
+    const r = rng(12); for (const k of [0, 1]) { c.fillStyle = k ? "#5f9a3c" : "#4f8a33"; c.fillRect(k * W / 2, 0, W / 2, W); }
+    c.lineCap = "round"; for (let k = 0; k < 15000; k++) { const x = r() * W, y = r() * W, l = 9 + r() * 15, a = (x < W / 2 ? -1 : 1) * (0.9 + r() * 0.9), v = r(); c.strokeStyle = v < 0.4 ? "rgba(30,70,18,.42)" : v < 0.8 ? "rgba(140,196,84,.36)" : "rgba(206,226,130,.28)"; c.lineWidth = 1.4 + r() * 1.6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l * 0.4, y + Math.sin(a) * l * 0.4, x + Math.cos(a + 0.5) * l, y + Math.sin(a + 0.5) * l); c.stroke(); }
+  }, true);
+}
+// put up the right place for a circuit: floor, walls or open air, sky
+function setPlace(name) {
+  const th = THEMES[name], rep = (t, u) => { t.repeat.set(CFG.ROOM_X * 2 / u, CFG.ROOM_Z * 2 / u); t.anisotropy = W3.r.capabilities.getMaxAnisotropy(); return t; };
+  const M = W3.floors[name] = W3.floors[name] || (name === "wood" ? new T.MeshPhongMaterial({ map: rep(woodTexture(), 18), shininess: 38, specular: "#3a3128" }) : new T.MeshLambertMaterial({ map: name === "field" ? rep(grassTexture(), 24) : rep(matTexture(), TILE * 2) }));
+  W3.floor.material = M; W3.hall.visible = name !== "field"; if (name === "field" && !W3.field) buildField(); if (W3.field) W3.field.visible = name === "field";
+  W3.r.setClearColor(th.sky); W3.scene.fog.color.set(th.sky);
+}
+// the summer display: a field with a hedge, bunting, trees and gazebos round it
+function buildField() {
+  const s = W3.field = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
+  const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
+  const side = (len, f) => { for (let u = -len; u <= len; u += 7) f(u + (q() - 0.5) * 2); };
+  const hedge = (x, z) => add(t3Blob(6.4 + q() * 1.6, 1), GR[Math.floor(q() * 4)], x, 4.6, z, q(), q(), 0, 1, 1.1 + q() * 0.25, 1);
+  for (const e of [-1, 1]) { side(RX, x => hedge(x, e * (RZ + 3))); side(RZ, z => hedge(e * (RX + 3), z)); }
+  const tree = (x, z, h) => { add(cyl(2.2, 1.5, h, 8), "#6b4a2c", x, h / 2, z); for (let k = 0; k < 5; k++) add(t3Blob(9 + q() * 5, 1), GR[Math.floor(q() * 4)], x + (q() - 0.5) * 14, h + 2 + q() * 11, z + (q() - 0.5) * 14); };
+  for (let k = 0; k < 11; k++) for (const e of [-1, 1]) tree(-RX - 10 + k * 27 + q() * 9, e * (RZ + 34 + q() * 16), 24 + q() * 12); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) tree(e * (RX + 32 + q() * 14), -RZ + 20 + k * 36 + q() * 9, 22 + q() * 12);
+  // bunting on poles all round
+  const flags = (ax, az, bx, bz) => { const n = 10; for (const [x, z] of [[ax, az], [bx, bz]]) add(cyl(0.35, 0.3, 21, 6), "#d9d2c2", x, 10.5, z); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, y = 20.4 - Math.sin(f * Math.PI) * 4; add(t3Ex(t3Poly([[-0.95, 0], [0.95, 0], [0, -2.2]]), 0.06), FL[k % 5], lerp(ax, bx, f), y, lerp(az, bz, f), 0, -Math.atan2(bz - az, bx - ax)); } };
+  for (let k = 0; k < 8; k++) for (const e of [-1, 1]) flags(-RX + 4 + k * 29, e * (RZ - 5), -RX + 33 + k * 29, e * (RZ - 5)); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) flags(e * (RX - 5), -RZ + 5 + k * 29, e * (RX - 5), -RZ + 34 + k * 29);
+  // gazebos in the corners, with a table under each
+  for (const [x, z, c] of [[-RX + 22, -RZ + 20, "#d8322f"], [RX - 22, RZ - 20, "#2a62d8"], [-RX + 22, RZ - 20, "#f2f0e8"], [RX - 22, -RZ + 20, "#f2f0e8"]]) { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); }
+  s.add(new T.Mesh(t3Merge(parts), W3.mLit));
+}
 function buildRoom() {
-  const s = W3.scene, RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
-  const ft = matTexture(); ft.repeat.set(RX / TILE, RZ / TILE); ft.anisotropy = W3.r.capabilities.getMaxAnisotropy();
-  const floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: ft })); s.add(floor);
+  const s = W3.hall = new T.Group(), RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, WH = 44, OAK = "#8a5a34", OAK2 = "#a8713f";
+  W3.floors = {}; W3.scene.add(s, W3.floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2).rotateX(-Math.PI / 2)));
   // the walls: cream plaster between oak posts, with a row of small-paned windows along the top
   const wt = canvasTex(512, 1024, (c, w, h) => {
     const y = u => h * (1 - u / WH), g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f4ead6"); g.addColorStop(1, "#dccbac"); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -10136,15 +10184,15 @@ function buildRoom() {
   for (const z of [-1, 1]) { along(RX * 2, x => add(t3Box(2.2, WH, 1.6), OAK, x, WH / 2, z * (RZ - 0.8))); for (const y of [25.5, 42]) add(t3Box(RX * 2, 1.6, 1.3), OAK, 0, y, z * (RZ - 0.65)); }
   for (const x of [-1, 1]) { along(RZ * 2, z => add(t3Box(1.6, WH, 2.2), OAK, x * (RX - 0.8), WH / 2, z)); for (const y of [25.5, 42]) add(t3Box(1.3, 1.6, RZ * 2), OAK, x * (RX - 0.65), y, 0); }
   // stacks of spare mats in the corners, and mats stood on end against the wall
-  const stack = (x, z, n, ry) => { for (let k = 0; k < n; k++) add(t3Box(20, 1.7, 20), k % 2 ? "#c2384a" : "#2c54ac", x + (k % 3 - 1) * 0.7, 0.85 + k * 1.72, z + ((k * 2) % 3 - 1) * 0.6, 0, ry + k * 0.05); };
-  stack(-RX + 16, -RZ + 15, 6, 0.1); stack(RX - 17, RZ - 15, 5, -0.2); stack(RX - 16, -RZ + 14, 4, 0.3); stack(-RX + 16, RZ - 15, 3, -0.1);
-  const stood = (x, z, sd) => { for (let k = 0; k < 5; k++) add(t3Box(3, 21, 12), k % 2 ? "#c2384a" : "#2c54ac", x + k * 3.2, 10.6, z + sd * 0.6, sd * -0.09, 0, 0); };
+  const stack = (x, z, n, ry) => { for (let k = 0; k < n * 3; k++) add(t3Box(11, 0.62, 11), k % 2 ? "#c2384a" : "#2c54ac", x + (k % 3 - 1) * 0.3, 0.32 + k * 0.64, z + ((k * 2) % 3 - 1) * 0.3, 0, ry + k * 0.02); };
+  stack(-RX + 12, -RZ + 11, 5, 0.1); stack(-RX + 25, -RZ + 11, 3, -0.05); stack(RX - 13, RZ - 11, 5, -0.2); stack(RX - 12, -RZ + 11, 4, 0.2); stack(-RX + 12, RZ - 11, 3, -0.1);
+  const stood = (x, z, sd) => { for (let k = 0; k < 9; k++) add(t3Box(0.62, 11, 11), k % 2 ? "#c2384a" : "#2c54ac", x + k * 0.8, 5.7, z + sd * 0.6, sd * -0.09, 0, 0); };
   stood(-62, -RZ + 8, -1); stood(30, RZ - 8, 1);
   // benches along all four walls
-  const bench = (x, z, ry) => { const b = M4(x, 0, z, 0, ry), p = (g, c, ...m) => parts.push({ g, c, m: b.clone().multiply(M4(...m)) }); for (const d of [-1.9, 0, 1.9]) p(t3Box(34, 0.8, 1.6), "#bd8650", 0, 6, d); for (const e of [-13, 13]) { p(t3Box(1.4, 5.6, 5), OAK, e, 2.8, 0); } p(t3Box(26, 1, 1), OAK, 0, 2.2, 0); };
+  const bench = (x, z, ry) => { const b = M4(x, 0, z, 0, ry), p = (g, c, ...m) => parts.push({ g, c, m: b.clone().multiply(M4(...m)) }); for (const d of [-1.9, 0, 1.9]) p(t3Box(34, 0.8, 1.6), "#bd8650", 0, 5, d); for (const e of [-13, 13]) { p(t3Box(1.4, 4.7, 5), OAK, e, 2.35, 0); } p(t3Box(26, 1, 1), OAK, 0, 2.2, 0); };
   bench(-14, -RZ + 7, 0); bench(52, -RZ + 7, 0); bench(-30, RZ - 7, 0); bench(-RX + 7, 4, Math.PI / 2); bench(RX - 7, -8, Math.PI / 2);
   // punch bags on chains
-  for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(3.3, 3.3, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(3.38, 3.38, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(3.3, 0.8, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
+  for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(2.05, 2.05, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(2.12, 2.12, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(2.05, 0.6, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
   s.add(new T.Mesh(t3Merge(parts), W3.mLit));
   // framed posters of kicks
   const poster = (pose, x, z, ry) => {
@@ -10162,12 +10210,33 @@ function buildRoom() {
 /* ---------- the giant things lying about: sparring gear, a water bottle, boards (r = the room each needs) ---------- */
 const RED = "#d8262c", DARK = "#1b1b20", WHITE = "#f3f1ea", WOOD = "#dcae72";
 const PROPS = {
-  headguard: { r: 3.4, build: () => {
-    const p = [{ g: ball(2.5, 22, 16), c: RED, m: M4(0, 2.45, 0, 0, 0, 0, 1, 0.98, 1.06) }, { g: ball(1.75), c: "#2b0a0c", m: M4(1.3, 2.15, 0, 0, 0, 0, 0.72, 0.95, 0.8) },
-      { g: t3Box(0.9, 0.75, 2.5), c: RED, m: M4(1.95, 0.8, 0) }];
-    for (const z of [-1, 1]) p.push({ g: cyl(0.95, 0.95, 0.5, 14), c: "#b81e24", m: M4(0.1, 2.0, 2.5 * z, Math.PI / 2) }, { g: cyl(0.32, 0.32, 0.56, 10), c: "#2b0a0c", m: M4(0.1, 2.0, 2.53 * z, Math.PI / 2) });
-    for (const [az, el] of [[0, 1.2], [2.1, 1.0], [-2.1, 1.0], [3.14, 0.75], [1.1, 0.7], [-1.1, 0.7], [2.5, 0.35], [-2.5, 0.35], [3.14, 0.2]]) p.push({ g: ball(0.24, 8, 6), c: "#2b0a0c", m: M4(Math.cos(el) * Math.cos(az) * 2.44, 2.45 + Math.sin(el) * 2.4, Math.cos(el) * Math.sin(az) * 2.58) });
+  // a dipped-foam head guard: an open face with a thick padded edge, ear holes, long vents over the crown, a chin strap. Faces +x
+  headguard: { r: 3.0, build: () => {
+    const C = 2.55, sx = 1.04, sy = 1.02, sz = 0.92, R = 2.45, gap = 0.98, t0 = 0.33 * Math.PI, t1 = 0.8 * Math.PI, p = [], IN = "#3a0d10", LIP = "#a5151c";
+    const at = (th, ph, k) => [Math.sin(th) * Math.cos(ph) * R * sx * (k || 1), C + Math.cos(th) * R * sy * (k || 1), Math.sin(th) * Math.sin(ph) * R * sz * (k || 1)];
+    // (three.js starts its spheres at -x and goes round towards +z, so the gap in the band is put at +x)
+    const shell = (k, c, inside) => { for (const g of [new T.SphereGeometry(R * k, inside ? 14 : 20, 5, 0, TAU, 0, t0), new T.SphereGeometry(R * k, inside ? 12 : 18, inside ? 4 : 7, Math.PI + gap, TAU - gap * 2, t0, t1 - t0)]) { if (inside) { const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const a = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = a; } } p.push({ g, c, m: M4(0, C, 0, 0, 0, 0, sx, sy, sz) }); } };
+    shell(1, RED); shell(0.86, IN, true);
+    const tube = (pts, r, c) => { for (let q = 0; q + 1 < pts.length; q++) { const a = new T.Vector3(...pts[q]), d = new T.Vector3(...pts[q + 1]).sub(a), l = d.length(); p.push({ g: new T.CylinderGeometry(r, r, l * 1.12, 7, 1, true).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize())), c, m: M4(a.x + d.x / 2, a.y + d.y / 2, a.z + d.z / 2) }); } }, seq = (n, f) => Array.from({ length: n + 1 }, (_, q) => f(q / n));
+    tube(seq(5, u => at(t0 + 0.02, -gap + u * gap * 2, 0.97)), 0.3, RED);                                                  // the brow
+    for (const e of [-1, 1]) { tube(seq(3, u => at(lerp(t0, t1, u), e * (gap - 0.1 * Math.sin(u * Math.PI)), 0.96)), 0.3, RED); p.push({ g: ball(0.7, 12, 10), c: RED, m: M4(...at(0.66 * Math.PI, e * (gap + 0.06), 0.97), 0, 0, 0, 0.75, 1.15, 0.8) }); }      // cheeks
+    tube(seq(9, u => at(t1, gap + u * (TAU - gap * 2), 0.95)), 0.22, DARK);                                                  // the bottom edge
+    tube(seq(3, u => { const a = at(t1, gap, 0.93), z = lerp(a[2], -a[2], u); return [a[0] + 0.25 * Math.sin(u * Math.PI), a[1] - 0.45 * Math.sin(u * Math.PI), z]; }), 0.17, DARK);      // chin strap
+    const vent = (th, ph, w, l, tw) => { const c = at(th, ph, 1), n = new T.Vector3(c[0] / (sx * sx), (c[1] - C) / (sy * sy), c[2] / (sz * sz)).normalize(), m = new T.Matrix4().compose(new T.Vector3(...c), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tw || 0)), new T.Vector3(w, l, 1)); p.push({ g: ball(1, 10, 5), c: IN, m: m.clone().multiply(M4(0, 0, 0, 0, 0, 0, 1, 1, 0.09)) }, { g: new T.TorusGeometry(1.06, 0.13, 4, 12), c: LIP, m: m.clone().multiply(M4(0, 0, 0.02, 0, 0, 0, 1, 1, 0.5)) }); };
+    for (const e of [-1, 1]) { vent(0.52 * Math.PI, e * 1.62, 0.5, 0.62); for (const [a, b] of [[0.38, 1.35], [0.4, 1.95]]) vent(a * Math.PI, e * b, 0.2, 0.36); vent(0.17 * Math.PI, e * 0.95, 0.24, 0.62, e * 0.5); vent(0.19 * Math.PI, e * 2.2, 0.24, 0.62, -e * 0.5); }
+    vent(0.45 * Math.PI, Math.PI, 0.3, 0.55);
     return p; } },
+  shieldup: { r: 2.2, build: () => PROPS.shield.build().map(q => ({ g: q.g, c: q.c, m: M4(0, 3.15, 0, 0, 0, Math.PI / 2).multiply(M4(0, -1.85, 0)).multiply(q.m) })) },
+  // everyday things whose size everybody knows
+  trainer: { r: 2.0, build: () => { const c = "#f2f2ee", p = []; for (const [x, z, a] of [[0, -0.75, 0.08], [0.35, 0.8, -0.16]]) { const b = M4(x, 0, z, 0, a), q = (g, c, ...m) => p.push({ g, c, m: b.clone().multiply(M4(...m)) }); q(t3Ex(t3RR(3.1, 0.34, 0.16), 1.12, 0.08), "#ffffff", 0, 0.18, 0); q(t3Ex(t3Poly([[-1.5, 0.3], [-1.55, 1.35], [-0.75, 1.3], [0.1, 0.95], [1.1, 0.75], [1.55, 0.3]], true), 0.95, 0.2), "#2a4fa8", 0, 0, 0); q(t3Ex(t3RR(0.75, 0.2, 0.09), 0.5, 0.06), "#16171d", -0.95, 1.2, 0); for (let k = 0; k < 4; k++) q(t3Box(0.09, 0.05, 0.62), c, -0.25 + k * 0.27, 1.14 - k * 0.09, 0, 0, 0, -0.32); for (const e of [-1, 1]) q(t3Box(0.85, 0.12, 0.04), c, -0.35, 0.72, e * 0.49, 0, 0, 0.6); } return p; } },
+  slider: { r: 1.9, build: () => { const p = []; for (const [x, z, a] of [[0, -0.75, 0.2], [0.3, 0.75, -0.1]]) { const b = M4(x, 0, z, 0, a); p.push({ g: t3Ex(t3RR(2.9, 1.1, 0.5), 0.3, 0.08), c: "#1d2230", m: b.clone().multiply(M4(0, 0.16, 0, -Math.PI / 2)) }, { g: new T.TorusGeometry(0.52, 0.09, 6, 12, Math.PI).scale(1, 1, 5), c: "#e02b2b", m: b.clone().multiply(M4(0.45, 0.25, 0, 0, Math.PI / 2)) }); } return p; } },
+  phone: { r: 1.1, build: () => [{ g: t3Ex(t3RR(1.75, 0.85, 0.12), 0.1, 0.03), c: "#15161c", m: M4(0, 0.06, 0, -Math.PI / 2) }, { g: t3Box(1.6, 0.012, 0.74), c: "#6fb7ff", m: M4(0, 0.118, 0) }, { g: t3Box(0.9, 0.014, 0.1), c: "#ffffff", m: M4(0.1, 0.122, -0.15) }, { g: t3Box(0.6, 0.014, 0.1), c: "#ffffff", m: M4(-0.05, 0.122, 0.08) }] },
+  medal: { r: 1.5, build: () => { const p = [{ g: cyl(0.48, 0.48, 0.1, 24), c: "#f2b62a", m: M4(0, 0.07, 0) }, { g: new T.TorusGeometry(0.43, 0.05, 6, 24).rotateX(Math.PI / 2), c: "#ffd965", m: M4(0, 0.12, 0) }, { g: t3Box(0.12, 0.05, 0.4), c: "#ffe9a0", m: M4(0, 0.13, 0) }]; const pts = [[-0.5, 0], [-1.3, 0.5], [-2.1, 0.3], [-2.4, -0.4], [-1.8, -0.8], [-1.0, -0.5], [-0.5, 0]]; for (let k = 0; k + 1 < pts.length; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1], l = Math.hypot(c - a, d - b); p.push({ g: t3Box(l + 0.12, 0.05, 0.26), c: k % 2 ? "#d8262c" : "#2a5fd0", m: M4((a + c) / 2, 0.05 + k * 0.004, (b + d) / 2, 0, -Math.atan2(d - b, c - a)) }); } return p; } },
+  apple: { r: 0.7, build: () => [{ g: ball(0.46, 16, 12), c: "#cf2a2a", c2: "#e8b04a", m: M4(0, 0.43, 0, 0, 0, 0.2, 1.05, 0.95, 1.05) }, { g: cyl(0.03, 0.04, 0.24, 5), c: "#5a3a1c", m: M4(-0.08, 0.92, 0, 0, 0, 0.3) }, { g: ball(0.14, 8, 6), c: "#4fa83a", m: M4(0.08, 0.96, 0, 0, 0, 0.4, 1.3, 0.3, 0.7) }] },
+  tape: { r: 0.8, build: () => [{ g: new T.TorusGeometry(0.42, 0.15, 4, 22).rotateX(Math.PI / 2).scale(1, 1.7, 1), c: "#f1e8d0", m: M4(0, 0.25, 0) }, { g: cyl(0.31, 0.31, 0.42, 16), c: "#b98a52", m: M4(0, 0.25, 0) }, { g: cyl(0.26, 0.26, 0.44, 16), c: "#5a4326", m: M4(0, 0.25, 0) }] },
+  football: { r: 1.6, build: () => { const p = [{ g: ball(1.22, 22, 16), c: "#f7f7f4", m: M4(0, 1.22, 0) }], f = (1 + Math.sqrt(5)) / 2; for (const a of [-1, 1]) for (const b of [-f, f]) for (const v of [[0, a, b], [a, b, 0], [b, 0, a]]) { const n = new T.Vector3(...v).normalize(); p.push({ g: new T.CylinderGeometry(0.4, 0.4, 0.05, 5), c: "#1b1c22", m: new T.Matrix4().compose(new T.Vector3(n.x * 1.2, 1.22 + n.y * 1.2, n.z * 1.2), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), n), new T.Vector3(1, 1, 1)) }); } return p; } },
+  cup: { r: 0.8, build: () => [{ g: cyl(0.33, 0.46, 1.1, 16), c: "#d8322f", m: M4(0, 0.55, 0) }, { g: cyl(0.36, 0.42, 0.34, 16), c: "#f6f3ea", m: M4(0, 0.55, 0) }, { g: cyl(0.4, 0.4, 0.03, 14), c: "#7a3b12", m: M4(0, 1.09, 0) }, { g: t3Limb([0.05, 0.9, 0], [0.35, 1.7, 0.1], 0.05), c: "#ffffff" }] },
+  blanket: { r: 5.2, build: () => { const p = [{ g: t3Box(8, 0.08, 7), c: "#c93a3a", m: M4(0, 0.05, 0) }]; for (let k = 0; k < 5; k++) { p.push({ g: t3Box(0.55, 0.09, 7), c: "#f3ede0", m: M4(-3.2 + k * 1.6, 0.055, 0) }, { g: t3Box(8, 0.1, 0.55), c: "#f0b8b0", m: M4(0, 0.052, -2.8 + k * 1.4) }); } p.push({ g: cyl(1.2, 1.35, 0.14, 24), c: "#ffffff", m: M4(-1.6, 0.17, 0.8) }); for (const a of [0, 2, 4]) p.push({ g: t3Ex(t3Poly([[-0.6, 0], [0.6, 0], [0, 0.95]]), 0.5, 0.04), c: "#f0d9a4", m: M4(-1.6 + Math.cos(a) * 0.45, 0.5, 0.8 + Math.sin(a) * 0.45, -Math.PI / 2, 0, a) }); p.push({ g: cyl(0.33, 0.46, 1.1, 14), c: "#3b82d8", m: M4(1.6, 0.62, -1.6) }, { g: t3Ex(t3RR(3, 1.7, 0.25), 1.9, 0.15), c: "#c89352", m: M4(1.7, 0.95, 1.5, 0, 0.3) }); return p; } },
   shield: { r: 3.6, build: () => [
     { g: t3Ex(t3RR(6.2, 3.5, 0.8), 1.6, 0.4), c: RED, m: M4(0, 1.85, 0, -0.16) },
     { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(-2.45, 1.85, 0, -0.16) }, { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(2.45, 1.85, 0, -0.16) },
@@ -10209,14 +10278,13 @@ const PROPS = {
 let LAY = null;
 const T1 = {}, T2 = {};
 const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
-const GEAR_SIZE = { headguard: 0.4, glove: 0.5, footguard: 0.5, paddle: 0.5, beltroll: 0.6 };
 const BELTS = ["#ffffff", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
-  TR = makeTrack(def); LAY = layout();
+  setPlace(def.theme); TR = makeTrack(def); LAY = layout();
   if (W3.world) { W3.scene.remove(W3.world); W3.world.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
   const g = W3.world = new T.Group(); W3.scene.add(g);
   const N = TR.N, U = TR.units, r = rng(def.seed * 7 + 1), HW = CFG.HALF_W, UP = [0, 1, 0];
-  const belt = new Geo(), rope = new Geo(), flat = new Geo(), soft = new Geo(), shad = new Geo(), sign = new Geo(), solid = [], glass = [], placed = [];
+  const belts = Array.from({ length: 10 }, () => new Geo()), rope = new Geo(), flat = new Geo(), soft = new Geo(), shad = new Geo(), sign = new Geo(), solid = [], glass = [], placed = [];
 
   // ----- the edges: laid out by hand, not printed. A rope runs all the way round, held down with crooked bits of tape;
   // outside it lie separate belts, each with its own length, wander, folds, knot and loose ends (Dave: they were "too perfect") -----
@@ -10252,19 +10320,18 @@ function buildWorld(def) {
     };
     let sd = rr(3, 5), last = -1;
     while (sd < UL - 8) {
+      const belt = belts[Math.min(9, Math.floor(sd / UL * 10))];
       const len = Math.min(rr(8, 16), UL - 3 - sd); let ci; do ci = Math.floor(q2() * BELTS.length); while (ci === last); last = ci;
-      const col = BELTS[ci], oA = rr(1.05, 1.35), oB = rr(1.05, 1.4), bow = rr(-0.16, 0.24), rip = rr(0.5, 0.9), pr = q2() * 6, hw = rr(0.43, 0.52), kn = q2() < 0.72 ? rr(0.28, 0.75) : -1, kink = kn > 0 ? rr(-0.22, 0.22) : 0;
+      const col = BELTS[ci], oA = rr(1.05, 1.35), oB = rr(1.05, 1.4), bow = rr(-0.16, 0.24), rip = rr(0.5, 0.9), pr = q2() * 6, hw = rr(0.37, 0.43), kn = q2() < 0.72 ? rr(0.28, 0.75) : -1, kink = kn > 0 ? rr(-0.22, 0.22) : 0;
       const offAt = f => lerp(oA, oB, f) + bow * Math.sin(f * Math.PI) + (kn > 0 ? kink * Math.max(0, 1 - Math.abs(f - kn) * 5) : 0) + 0.045 * Math.sin(f * len * 1.3 + pr);
       const flare = [q2() < 0.45 ? rr(0.35, 0.85) : 0, q2() < 0.45 ? rr(0.35, 0.85) : 0];      // some ends wander off outwards
       const line = (f0, f1b, dy, dof, wob) => { const P2 = [], m = Math.max(3, Math.round((f1b - f0) * len * 1.25)); for (let k = 0; k <= m; k++) { const f = lerp(f0, f1b, k / m), e0 = Math.max(0, 1 - f * len / 3), e1 = Math.max(0, 1 - (1 - f) * len / 3), near = kn > 0 ? Math.max(0, 1 - Math.abs(f - kn) * len / 1.1) : 0; P2.push(Object.assign(pt(sd + f * len, offAt(f) + dof + flare[0] * e0 * e0 + flare[1] * e1 * e1, 0.02 + dy + Math.max(0, Math.sin(f * len * rip + pr + wob)) * 0.07 + near * 0.1), { w: 1 - near * 0.24, roll: 0.13 * Math.sin(f * len * 0.8 + pr * 2 + wob) })); } return P2; };
-      band(belt, line(0, 1, 0, 0, 0), hw, 0.13, col, q2() * 4);
-      // most are folded double: a second layer that does not quite line up with the first
-      if (q2() < 0.75) band(belt, line(rr(0.03, 0.2), rr(0.8, 0.97), 0.12, rr(0.08, 0.2) * (q2() < 0.5 ? -1 : 1), 1.4), hw * 0.96, 0.12, shade(col, 0.95), q2() * 4);
+      band(belt, line(0, 1, 0, 0, 0), hw, 0.13, col, q2() * 4);      // laid out singly (Dave: a second layer looked as if they were folded in half)
       for (let k = 0; k < 12; k++) { const a = k / 12, b = (k + 1) / 12, v = (f, d) => { const o = pt(sd + f * len, offAt(f) + d, 0.016); return [o.x, o.y, o.z]; }; soft.quad(v(a, -0.6), v(a, 0.72), v(b, 0.72), v(b, -0.6), UP, "#000"); }
       if (kn > 0) {
         // the knot: a loop wrapped over the belt, and an end or two poking out of it
         const ks = sd + kn * len, ko = offAt(kn), lp = [], sl = rr(-0.45, 0.45);
-        for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; lp.push(pt(ks + Math.cos(a) * sl * 0.6, ko - Math.cos(a) * 0.64, 0.03 + Math.sin(a) * 0.5)); }
+        for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; lp.push(pt(ks + Math.cos(a) * sl * 0.6, ko - Math.cos(a) * 0.54, 0.03 + Math.sin(a) * 0.5)); }
         band(belt, lp, rr(0.32, 0.4), 0.09, shade(col, 1.06), q2() * 4);
         for (const dir of q2() < 0.6 ? [q2() < 0.5 ? -1 : 1] : [-1, 1]) { const tl = [], ln = rr(1.5, 2.7), an = rr(0.25, 0.75), cv = rr(-0.3, 0.3); for (let k = 0; k <= 6; k++) { const f = k / 6; tl.push(Object.assign(pt(ks + dir * (0.15 + f * ln * Math.cos(an + cv * f)), ko + 0.12 + f * ln * Math.sin(an + cv * f), 0.05 + 0.32 * (1 - f) * (1 - f)), { roll: 0.12 * Math.sin(f * 4 + an * 9) })); } band(belt, tl, hw * 0.94, 0.11, shade(col, 1.03), q2() * 4); }
       }
@@ -10284,11 +10351,11 @@ function buildWorld(def) {
   }
   const clear = (x, z, rad) => Math.abs(x) < CFG.ROOM_X - rad - 3 && Math.abs(z) < CFG.ROOM_Z - rad - 3 && trackDist(x, z) > HW + 1.7 + rad && !placed.some(q => Math.hypot(q.x - x, q.z - z) < q.r + rad + 1.2);
 
-  // ----- start line, and the banner tied between two water bottles -----
+  // ----- start line, and the banner tied between two kick shields stood on end -----
   const a0 = TR.ANG[0];
   const line = new T.Mesh(new T.PlaneGeometry(HW * 2, 1.9).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: W3.lineTex || (W3.lineTex = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? "#17171c" : "#f4f1e8"; c.fillRect(i * 16, j * 16, 16, 16); } })) }));
   line.position.set(TR.X[0], 0.03, TR.Z[0]); line.rotation.y = -(a0 + Math.PI / 2); g.add(line);
-  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 2.9), T1); addProp("bottle", p.x, p.z, 0, 1); }
+  for (const s of [-1, 1]) { const p = trackAt(0, s * (HW + 2.9), T1); addProp("shieldup", p.x, p.z, -a0, 1); }
   const ban = W3.banner = new T.Mesh(new T.PlaneGeometry((HW + 2.9) * 2, 1.9), new T.MeshLambertMaterial({ map: W3.banTex || (W3.banTex = canvasTex(1024, 128, (c, w, h) => {
     c.fillStyle = "#f6f2e6"; c.fillRect(0, 0, w, h); c.fillStyle = "#d4322f"; c.fillRect(0, 0, 70, h); c.fillStyle = "#2b5fd0"; c.fillRect(w - 70, 0, 70, h);
     c.fillStyle = "#12183a"; c.font = "900 92px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MICRO TAEKWONDO", w / 2, h / 2 + 6, w - 190); })) }));
@@ -10308,12 +10375,12 @@ function buildWorld(def) {
     placed.push({ x: p.x + bx, z: p.z + bz, r: 2.9 });
   }
 
-  // ----- the giant things beside the track -----
-  const kinds = shuffle(["headguard", "shield", "glove", "footguard", "board", "beltroll", "paddle", "bottle", "headguard", "shield", "glove", "footguard", "paddle", "beltroll"], r);
+  // ----- things beside the track, all their true size: close together, some near the edge, some further off -----
+  const kinds = THEMES[def.theme].props;
   let ki = 0;
-  for (let i = U(10); i < N - U(8); i += U(10.5)) {
-    const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = 0.9 + r() * 0.25, far = r() * 3.5, rot = r() * TAU;
-    for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 2.1 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, rot, sc); ki++; break; } }
+  for (let i = U(10); i < N - U(8); i += U(5.2)) {
+    const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = PS[kind] * (0.96 + r() * 0.08), far = r() * r() * 9, rot = r() * TAU;
+    for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind === "headguard" ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
   }
 
   // ----- board ramps: a jump and a burst of speed -----
@@ -10327,10 +10394,30 @@ function buildWorld(def) {
     RAMPS.push({ i: rp.i, len: U(3.9), d: rp.d });
   }
 
+  // ----- what belongs to the place itself -----
+  if (def.theme === "wood") {
+    // the lines of a sports hall, painted on the boards
+    const RX = CFG.ROOM_X, RZ = CFG.ROOM_Z, W = 0.28, ln = (x0, z0, x1, z1, c, y) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * W, nz = (x1 - x0) / l * W; flat.quad([x0 - nx, y, z0 - nz], [x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], UP, c); };
+    const ring = (x, z, q, c, y, a0, a1) => { const n = 40; for (let k = 0; k < n; k++) { const a = lerp(a0, a1, k / n), b = lerp(a0, a1, (k + 1) / n); ln(x + Math.cos(a) * q, z + Math.sin(a) * q, x + Math.cos(b) * q, z + Math.sin(b) * q, c, y); } }, X = RX - 14, Z = RZ - 14, w = "#f3efe2", b = "#2f66c4", gr = "#3d9a55";
+    for (const e of [-1, 1]) { ln(-X, e * Z, X, e * Z, w, 0.012); ln(e * X, -Z, e * X, Z, w, 0.012); ring(e * X, 0, 56, w, 0.012, e > 0 ? Math.PI / 2 : -Math.PI / 2, e > 0 ? Math.PI * 1.5 : Math.PI / 2); ln(e * X, -20, e * (X - 48), -20, b, 0.013); ln(e * X, 20, e * (X - 48), 20, b, 0.013); ln(e * (X - 48), -20, e * (X - 48), 20, b, 0.013); ln(-X * 0.8, e * Z * 0.55, X * 0.8, e * Z * 0.55, gr, 0.014); ln(e * X * 0.8, -Z * 0.55, e * X * 0.8, Z * 0.55, gr, 0.014); }
+    ln(0, -Z, 0, Z, w, 0.012); ring(0, 0, 20, w, 0.012, 0, TAU);
+  }
+  if (def.theme === "field") {
+    // daisies in the grass, and longer tufts where the mower missed
+    const day = new Geo(), tuft = new Geo();
+    for (let k = 0; k < 900; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 6), z = (r() * 2 - 1) * (CFG.ROOM_Z - 6), q = 0.2 + r() * 0.13, on = trackDist(x, z) < HW + 1.6; if (on && r() < 0.6) continue; const y = on ? 0.06 : 0.35 + r() * 0.2; day.quad([x - q, y, z - q], [x - q, y, z + q], [x + q, y + 0.06, z + q], [x + q, y + 0.06, z - q], UP, "#fff", [0, 0, 0, 1, 1, 1, 1, 0]); }
+    for (let k = 0; k < 1100; k++) { const x = (r() * 2 - 1) * (CFG.ROOM_X - 5), z = (r() * 2 - 1) * (CFG.ROOM_Z - 5), h = 0.7 + r() * 0.9; if (trackDist(x, z) < HW + 2.3) continue; for (let v = 0; v < 2; v++) { const a = r() * 3, dx = Math.cos(a) * h * 0.75, dz = Math.sin(a) * h * 0.75; tuft.quad([x - dx, 0, z - dz], [x + dx, 0, z + dz], [x + dx * 1.1, h, z + dz * 1.1], [x - dx * 1.1, h, z - dz * 1.1], UP, "#fff", [0, 0, 1, 0, 1, 1, 0, 1]); } }
+    W3.mDaisy = W3.mDaisy || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.5, map: canvasTex(64, 64, c => { c.fillStyle = "#fff"; for (let k = 0; k < 12; k++) { c.save(); c.translate(32, 32); c.rotate(k / 12 * TAU); c.beginPath(); c.ellipse(20, 0, 11, 4.6, 0, 0, TAU); c.fill(); c.restore(); } c.fillStyle = "#f5b921"; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); }) });
+    W3.mTuft = W3.mTuft || new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.45, map: canvasTex(128, 128, c => { const q = rng(4); for (let k = 0; k < 26; k++) { const x = 14 + q() * 100, t = x + (x - 64) * (0.3 + q() * 0.4), y = 4 + q() * 60, w = 4 + q() * 4; c.fillStyle = ["#4d8a2f", "#6aa83f", "#3f7626", "#8cc052"][Math.floor(q() * 4)]; c.beginPath(); c.moveTo(x - w, 128); c.quadraticCurveTo(x - w * 0.4, 70, t, y); c.quadraticCurveTo(x + w * 0.8, 70, x + w, 128); c.fill(); } }) });
+    g.add(new T.Mesh(day.build(), W3.mDaisy), new T.Mesh(tuft.build(), W3.mTuft));
+  }
+
   // ----- meshes -----
   g.add(new T.Mesh(soft.build(), W3.mSoft));
   g.add(new T.Mesh(shad.build(), W3.mShadow));
-  g.add(new T.Mesh(belt.build(), W3.mBelt), new T.Mesh(rope.build(), W3.mRope), new T.Mesh(flat.build(), W3.mFlat));
+  // (cut into pieces by where they are, so that only what is in view gets drawn)
+  for (const b of belts) if (b.p.length) g.add(new T.Mesh(b.build(), W3.mBelt));
+  g.add(new T.Mesh(rope.build(), W3.mRope), new T.Mesh(flat.build(), W3.mFlat));
   if (sign.p.length) g.add(new T.Mesh(sign.build(), W3.mSign || (W3.mSign = new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasTex(512, 384, (c, w, h) => {
     c.fillStyle = "#cfa56b"; c.fillRect(0, 0, w, h); c.fillStyle = "rgba(90,55,20,.1)"; for (let y = 0; y < h; y += 7) c.fillRect(0, y, w, 2);
     for (let k = 0; k < 2; k++) {
@@ -10340,7 +10427,8 @@ function buildWorld(def) {
       pts.forEach(([px, py], n) => { const fx = k ? 256 - px : px; n ? c.lineTo(x + fx, py) : c.moveTo(x + fx, py); }); c.closePath(); c.fill();
       c.font = "900 62px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k ? "Orun" : "Wen", x + 128, 206);
     } }) }))));
-  g.add(new T.Mesh(t3Merge(solid), W3.mShiny));
+  const cells = {}; for (const q of solid) { const e = q.m ? q.m.elements : null, k = e ? Math.floor(e[12] / 34) + "_" + Math.floor(e[14] / 34) : "0"; (cells[k] = cells[k] || []).push(q); }
+  for (const k in cells) g.add(new T.Mesh(t3Merge(cells[k]), W3.mShiny));
   if (glass.length) g.add(new T.Mesh(t3Merge(glass), W3.mGlass));
 
   // ----- mystery boxes: rows of three right across the track -----
@@ -10357,14 +10445,14 @@ function buildWorld(def) {
   // ----- sparring gear to knock about (it comes back a few seconds later) -----
   GEAR.length = 0; BAGS.length = 0; OBST.length = 0;
   for (const c of LAY.gear) {
-    const p = trackAt(c.i, c.d, T1), sc = GEAR_SIZE[c.kind], m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = c.ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(2.5, 1, 2.5); g.add(m, s);
-    GEAR.push({ x: p.x, z: p.z, ry: c.ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
+    const p = trackAt(c.i, c.d, T1), sc = PS[c.kind], ry = c.kind === "headguard" ? -p.a + Math.PI + (c.ry / TAU - 0.5) : c.ry, m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(PROPS[c.kind].r * sc * 2, 1, PROPS[c.kind].r * sc * 2); g.add(m, s);
+    GEAR.push({ x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
   }
   // ----- hold-alls: solid -----
   for (const c of LAY.bags) {
     const p = trackAt(c.i, c.d, T1), m = new T.Mesh(W3.geoBag, W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2, 1, 4.2); g.add(m, s);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; m.scale.setScalar(PS.holdall); s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2, 1, 4.2); g.add(m, s);
     const o = { i: c.i, d: c.d, gone: false }; BAGS.push(o); OBST.push(o);
   }
   // the map in the corner
@@ -10379,32 +10467,31 @@ const shade = (c, k) => new T.Color().set(c).multiplyScalar(k);
 const PAINT = ["#e02b2b", "#2a62d8", "#f2c417", "#2fa84a"], HAIR = ["#5a371c", "#241a12", "#6b4423", "#1d1d22"], CAR_NAME = ["You", "Blue", "Yellow", "Green"];
 const BELT_MAIN = ["#f4f4f0", "#f4f4f0", "#ffd21f", "#ffd21f", "#18a04a", "#18a04a", "#1f5fe0", "#1f5fe0", "#e02626", "#e02626", "#15151a"];
 function carParts(paint, hair, k) {
-  // the car: x = forwards. A rounded little go-kart with a sloping nose, arches over the wheels and an open seat
-  const dark = "#1f2028", grey = "#c9ccd6", lo = shade(paint, 0.72), hi = shade(paint, 1.12), side = p2 => t3Poly(p2, true);
+  // an open go-kart (Dave: you must see the whole driver, waist and belt too): a flat floor, a low nose and side pods, bare
+  // wheels on axles, and a shallow seat. x = forwards
+  const dark = "#1f2028", grey = "#c9ccd6", lo = shade(paint, 0.72), side = p2 => t3Poly(p2, true);
   const p = [
-    { g: t3Ex(side([[-1.22, 0.26], [-1.2, 0.8], [-0.72, 0.98], [-0.5, 0.7], [0.18, 0.7], [0.42, 0.98], [0.86, 0.8], [1.26, 0.56], [1.24, 0.24], [0, 0.2]]), 0.98, 0.13), c: paint, c2: lo },
-    { g: t3Ex(side([[0.36, 0.72], [0.52, 1.02], [0.98, 0.78], [1.12, 0.6], [0.4, 0.55]]), 0.5, 0.1), c: hi },                      // the hump on the nose
-    { g: t3Ex(t3RR(0.9, 0.34, 0.15), 1.24, 0.1), c: paint, c2: lo, m: M4(-0.02, 0.48, 0) },                                         // side pods
-    { g: t3Ex(t3RR(0.24, 0.2, 0.09), 1.12, 0.07), c: dark, m: M4(1.2, 0.34, 0) }, { g: t3Ex(t3RR(0.24, 0.24, 0.1), 1.14, 0.08), c: dark, m: M4(-1.2, 0.38, 0) },      // bumpers
-    { g: t3Ex(side([[-0.84, 0.6], [-0.94, 0.98], [-0.72, 1.02], [-0.44, 0.6]]), 0.66, 0.1), c: dark },                              // seat
-    { g: new T.TorusGeometry(0.2, 0.05, 6, 16), c: dark, m: M4(0.36, 1.08, 0, 0, Math.PI / 2, 0.35) }, { g: t3Limb([0.36, 1.06, 0], [0.62, 0.86, 0], 0.045), c: dark },
+    { g: t3Ex(t3RR(2.0, 0.13, 0.06), 0.82, 0.05), c: dark, m: M4(0, 0.3, 0) },                                                        // floor
+    { g: t3Ex(side([[0.62, 0.24], [0.6, 0.56], [0.86, 0.62], [1.32, 0.42], [1.36, 0.2], [0.9, 0.16]]), 0.86, 0.1), c: paint, c2: lo },      // nose
+    { g: t3Ex(t3RR(0.2, 0.18, 0.08), 1.3, 0.07), c: paint, c2: lo, m: M4(1.3, 0.28, 0) },                                              // front bumper
+    { g: t3CylZ(0.055, 1.25, 8), c: grey, m: M4(0.74, 0.31, 0) }, { g: t3CylZ(0.065, 1.3, 8), c: grey, m: M4(-0.74, 0.36, 0) },        // axles
+    { g: t3Ex(side([[-0.72, 0.34], [-0.84, 0.74], [-0.68, 0.8], [-0.52, 0.46], [0.02, 0.42], [0.04, 0.32]]), 0.68, 0.08), c: dark },  // seat
+    { g: t3Ex(t3RR(0.34, 0.26, 0.07), 0.5, 0.05), c: "#4a4d5a", m: M4(-1.0, 0.46, 0) }, { g: t3CylZ(0.055, 1.02, 8), c: paint, m: M4(-1.24, 0.42, 0) },      // engine, back bumper
+    { g: new T.TorusGeometry(0.2, 0.05, 6, 16), c: dark, m: M4(0.42, 0.98, 0, 0, Math.PI / 2, 0.5) }, { g: t3Limb([0.42, 0.97, 0], [0.78, 0.5, 0], 0.045), c: grey },
   ];
   for (const z of [-1, 1]) {
-    p.push({ g: t3Box(0.34, 0.03, 0.05), c: "#ffffff", m: M4(0.86, 0.885, 0.33 * z, 0, 0, -0.42) }, { g: ball(0.1, 10, 8), c: "#fff3c4", m: M4(1.17, 0.56, 0.32 * z, 0, 0, 0, 0.6, 1, 1.2) });      // a stripe of shine, a headlamp
-    p.push({ g: t3Box(0.05, 0.12, 0.24), c: "#ff5140", m: M4(-1.235, 0.66, 0.3 * z) }, { g: t3CylX(0.075, 0.3, 10), c: grey, m: M4(-1.32, 0.42, 0.17 * z) });      // a tail light, an exhaust
-    for (const [x, r, w] of [[-0.7, 0.37, 0.36], [0.72, 0.32, 0.3]]) {
-      const zz = 0.68 * z; p.push({ g: t3CylZ(r, w * 0.72, 18), c: dark, m: M4(x, r, zz) }, { g: t3CylZ(r * 0.92, w, 18), c: "#2c2d37", m: M4(x, r, zz) }, { g: t3CylZ(r * 0.52, w + 0.03, 12), c: grey, m: M4(x, r, zz) }, { g: t3CylZ(r * 0.2, w + 0.07, 8), c: dark, m: M4(x, r, zz) });
-      const arch = new T.TorusGeometry(r + 0.09, 0.085, 6, 12, Math.PI * 0.8); p.push({ g: arch, c: paint, m: M4(x, r, 0.6 * z, 0, 0, Math.PI * 0.1, 1, 1, 1.7) });
-    }
+    p.push({ g: t3Ex(t3RR(0.92, 0.27, 0.12), 0.3, 0.09), c: paint, c2: lo, m: M4(0, 0.38, 0.55 * z) }, { g: t3Box(0.55, 0.02, 0.06), c: "#ffffff", m: M4(0, 0.52, 0.55 * z) }, { g: ball(0.09, 10, 8), c: "#fff3c4", m: M4(1.3, 0.42, 0.3 * z, 0, 0, 0, 0.6, 1, 1.2) });
+    p.push({ g: t3CylX(0.065, 0.3, 10), c: grey, m: M4(-1.22, 0.56, 0.15 * z) }, { g: t3Limb([-1.24, 0.42, 0.48 * z], [-0.9, 0.34, 0.36 * z], 0.05), c: paint });
+    for (const [x, r, w] of [[-0.74, 0.36, 0.38], [0.76, 0.31, 0.3]]) { const zz = 0.72 * z; p.push({ g: t3CylZ(r, w * 0.72, 18), c: dark, m: M4(x, r, zz) }, { g: t3CylZ(r * 0.92, w, 18), c: "#2c2d37", m: M4(x, r, zz) }, { g: t3CylZ(r * 0.52, w + 0.03, 12), c: grey, m: M4(x, r, zz) }, { g: t3CylZ(r * 0.2, w + 0.07, 8), c: paint, m: M4(x, r, zz) }); }
   }
-  // the driver: big head, spiky hair, white dobok
-  const skin = "#f0c39a", white = "#fbfaf5", fold = "#d8d6cc", H = 1.78, q = rng(40 + k * 7);
-  p.push({ g: t3Ex(side([[-0.44, 0.76], [-0.46, 1.42], [-0.02, 1.44], [0.06, 1.05], [0.04, 0.76]]), 0.64, 0.12), c: white, c2: "#e6e4da" });
-  p.push({ g: t3Limb([-0.2, 1.33, -0.26], [-0.2, 1.33, 0.26], 0.13), c: white }, { g: cyl(0.12, 0.12, 0.2, 10), c: skin, m: M4(-0.18, 1.46, 0) }, { g: t3Box(0.02, 0.36, 0.03), c: fold, m: M4(-0.475, 1.2, 0) });
+  // the driver: big head, spiky hair, white dobok. Sits right up on the kart
+  const skin = "#f0c39a", white = "#fbfaf5", fold = "#d8d6cc", H = 1.86, q = rng(40 + k * 7);
+  p.push({ g: t3Ex(side([[-0.54, 0.46], [-0.46, 0.95], [-0.48, 1.5], [0.0, 1.52], [0.1, 1.1], [0.0, 0.94], [0.12, 0.46]]), 0.68, 0.13), c: white, c2: "#e2e0d6" });
+  p.push({ g: t3Limb([-0.2, 1.4, -0.27], [-0.2, 1.4, 0.27], 0.13), c: white }, { g: cyl(0.12, 0.12, 0.2, 10), c: skin, m: M4(-0.18, 1.53, 0) }, { g: t3Box(0.02, 0.34, 0.03), c: fold, m: M4(-0.485, 1.28, 0) });
   p.push({ g: ball(0.41, 20, 16), c: skin, m: M4(-0.12, H, 0, 0, 0, 0, 0.97, 0.98, 1) });
   for (const z of [-1, 1]) {
-    p.push({ g: t3Limb([-0.16, 1.28, 0.33 * z], [0.08, 1.05, 0.36 * z], 0.115), c: white }, { g: t3Limb([0.08, 1.05, 0.36 * z], [0.28, 1.1, 0.22 * z], 0.1), c: white }, { g: t3Blob(0.1, 2), c: skin, m: M4(0.36, 1.12, 0.18 * z) });
-    p.push({ g: t3Limb([-0.12, 0.8, 0.17 * z], [0.38, 0.86, 0.19 * z], 0.13), c: white }, { g: ball(0.085, 8, 8), c: skin, m: M4(-0.14, H - 0.03, 0.41 * z) });
+    p.push({ g: t3Limb([-0.16, 1.36, 0.34 * z], [0.1, 1.1, 0.39 * z], 0.115), c: white }, { g: t3Limb([0.1, 1.1, 0.39 * z], [0.33, 1.05, 0.24 * z], 0.1), c: white }, { g: t3Blob(0.1, 2), c: skin, m: M4(0.42, 1.04, 0.19 * z) });
+    p.push({ g: t3Limb([-0.1, 0.6, 0.18 * z], [0.42, 0.76, 0.27 * z], 0.15), c: white }, { g: t3Limb([0.42, 0.76, 0.27 * z], [0.82, 0.62, 0.22 * z], 0.125), c: white }, { g: ball(0.12, 10, 8), c: skin, m: M4(0.94, 0.68, 0.22 * z, 0, 0, 0, 0.9, 1.25, 0.8) }, { g: ball(0.085, 8, 8), c: skin, m: M4(-0.14, H - 0.03, 0.41 * z) });
     p.push({ g: ball(0.062, 8, 8), c: "#20160f", m: M4(0.255, H + 0.0, 0.14 * z, 0, 0, 0, 0.45, 1.0, 0.75) }, { g: t3Box(0.04, 0.035, 0.15), c: hair, m: M4(0.268, H + 0.13, 0.14 * z, -0.28 * z) });
   }
   // hair: a cap down to the neck at the back, then spikes swept back and up, every one a bit different
@@ -10420,14 +10507,16 @@ function buildCars() {
     const g = new T.Group(), body = new T.Mesh(t3Merge(carParts(PAINT[k], HAIR[k], k)), W3.mCar);
     // the belt, tied at the front with its ends hanging; and the black collar that only a black belt has
     const bm = new T.MeshLambertMaterial({ color: "#f4f4f0" }), one = q => { const g = t3Merge(q.map(x => Object.assign({ c: "#ffffff" }, x))); g.deleteAttribute("color"); return g; };
-    const belt = new T.Mesh(one([{ g: t3Ex(t3RR(0.56, 0.17, 0.06), 0.74, 0.05), m: M4(-0.2, 0.98, 0) }, { g: t3Box(0.1, 0.15, 0.17), m: M4(0.09, 0.98, 0) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.11, 0.86, 0.1, 0.4) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.11, 0.86, -0.1, -0.4) }, { g: t3Box(0.05, 0.2, 0.62), m: M4(-0.475, 1.02, 0) }]), bm);
-    const collar = new T.Mesh(one([{ g: new T.TorusGeometry(0.19, 0.045, 6, 16).rotateX(Math.PI / 2), m: M4(-0.17, 1.43, 0, 0, 0, -0.25) }, { g: t3Limb([0.01, 1.4, 0.13], [0.07, 1.1, -0.04], 0.035) }, { g: t3Limb([0.01, 1.4, -0.13], [0.07, 1.1, 0.04], 0.035) }]), new T.MeshLambertMaterial({ color: "#15151a" }));
+    const belt = new T.Mesh(one([{ g: t3Ex(t3RR(0.62, 0.2, 0.07), 0.8, 0.05), m: M4(-0.2, 0.93, 0) }, { g: t3Box(0.12, 0.18, 0.2), m: M4(0.14, 0.93, 0) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.18, 0.79, 0.12, 0.45) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.18, 0.79, -0.12, -0.45) }, { g: t3Box(0.05, 0.24, 0.72), m: M4(-0.5, 0.95, 0) }]), bm);
+    const collar = new T.Mesh(one([{ g: new T.TorusGeometry(0.19, 0.045, 6, 16).rotateX(Math.PI / 2), m: M4(-0.17, 1.5, 0, 0, 0, -0.25) }, { g: t3Limb([0.02, 1.47, 0.13], [0.09, 1.12, -0.04], 0.035) }, { g: t3Limb([0.02, 1.47, -0.13], [0.09, 1.12, 0.04], 0.035) }]), new T.MeshLambertMaterial({ color: "#15151a" }));
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.scale.set(3.3, 1, 2.3); sh.position.set(0.15, 0.04, 0.12);
     const flame = new T.Mesh(new T.ConeGeometry(0.3, 1.3, 8).rotateZ(Math.PI / 2), new T.MeshBasicMaterial({ color: "#ffb02e", transparent: true, opacity: 0.9, toneMapped: false })); flame.position.set(-1.6, 0.55, 0); flame.visible = false;
     const guard = new T.Mesh(ball(1.35, 16, 12), new T.MeshPhongMaterial({ color: RED, transparent: true, opacity: 0.32, depthWrite: false, shininess: 80 })); guard.position.set(-0.05, 1.0, 0); guard.visible = false;
     body.add(belt, collar); g.add(body, sh, flame, guard); W3.scene.add(g);
     CARS.push({ k, me: k === 0, g, body, belt, collar, sh, flame, gm: guard });
   }
+  // the arrow over your own head
+  W3.me = new T.Sprite(new T.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, map: canvasTex(128, 128, c => { c.lineJoin = "round"; c.beginPath(); c.moveTo(18, 14); c.lineTo(110, 14); c.lineTo(110, 66); c.lineTo(88, 66); c.lineTo(64, 116); c.lineTo(40, 66); c.lineTo(18, 66); c.closePath(); c.lineWidth = 14; c.strokeStyle = "#12183a"; c.stroke(); c.fillStyle = "#ffd23d"; c.fill(); c.fillStyle = "#12183a"; c.font = "900 44px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ME", 64, 42); }) })); W3.me.scale.set(1.5, 1.5, 1); W3.me.renderOrder = 20; W3.scene.add(W3.me);
 }
 
 /* ---------- shared bits: the box, the gear, flying foot guards, dropped kick shields, and little flying pieces ---------- */
@@ -10438,10 +10527,10 @@ function buildPools() {
     const g = c.createLinearGradient(0, 0, 0, w); g.addColorStop(0, "#ffd94a"); g.addColorStop(1, "#ff9a1a"); c.fillStyle = g; c.fillRect(0, 0, w, w);
     c.strokeStyle = "#b85a00"; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, w - 10);
     c.font = "900 96px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#8a4300"; c.lineWidth = 12; c.strokeText("?", w / 2, w / 2 + 6); c.fillStyle = "#fff"; c.fillText("?", w / 2, w / 2 + 6); }), emissive: "#3a2600" });
-W3.geoGear = {}; for (const k in GEAR_SIZE) W3.geoGear[k] = t3Merge(PROPS[k].build()); W3.geoBag = t3Merge(PROPS.holdall.build());
+W3.geoGear = {}; for (const k of new Set(Object.values(THEMES).flatMap(t => t.gear))) W3.geoGear[k] = t3Merge(PROPS[k].build()); W3.geoBag = t3Merge(PROPS.holdall.build());
   W3.geoFoot = t3Merge(PROPS.footguard.build()); W3.geoShield = t3Merge(PROPS.shield.build());
   for (let k = 0; k < 4; k++) { const m = new T.Mesh(W3.geoFoot, W3.mShiny); m.scale.setScalar(0.42); m.visible = false; W3.scene.add(m); SHOTS.push({ mesh: m, on: false }); }
-  for (let k = 0; k < 6; k++) { const m = new T.Mesh(W3.geoShield, W3.mShiny); m.scale.setScalar(0.55); m.visible = false; W3.scene.add(m); DROPS.push({ mesh: m, on: false, gone: true, i: 0, d: 0 }); }
+  for (let k = 0; k < 6; k++) { const m = new T.Mesh(W3.geoShield, W3.mShiny); m.scale.setScalar(0.62); m.visible = false; W3.scene.add(m); DROPS.push({ mesh: m, on: false, gone: true, i: 0, d: 0 }); }
   const pm = W3.parts = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: "#ffffff" }), PARTS.n);
   pm.instanceMatrix.setUsage(T.DynamicDrawUsage); pm.frustumCulled = false; W3.scene.add(pm);
   W3.dummy = new T.Object3D(); W3.pc = new T.Color();
@@ -10478,7 +10567,7 @@ function stepParts(dt) {
              "Please sit down around the area" goes out, and they all sit down (once a race)
    And on every circuit the LAST LAP is wilder: quicker cars, giants and music, and runaway head guards on the track.
    ===================================================================== */
-const FUN = { jump: null, kick: null, crowd: null, swing: null, chop: null, rolls: [] };
+const FUN = { jump: null, kick: null, crowd: null, swing: null, chop: null, rolls: [], breakers: [] };
 const CHOP = { CYCLE: 3.3, WARN: 0.9, DOWN: 1.5, HIT: 1.62, UP: 2.3, MEND: 2.9 };      // hand up, shaking (the warning), down, held, lifted, board mended
 const KICK = { CYCLE: 2.9, WARN: 0.95, OUT: 1.55, HOLD: 1.72, BACK: 2.3 };      // seconds: foot down, lift it (the warning), kick, hold, pull back
 const JUMP = { V: 43, H: 9.5, W: 1.45 };                                        // speed in the air, how high, half the width of the ramp
@@ -10493,7 +10582,9 @@ function giant(o) {
   up.push({ g: t3Ex(t3RR(3.1, 5.2, 0.9), 4.4, 0.4), c: top, m: M4(0, 2.7, 0, 0, 0) }, { g: t3Box(3.0, 0.8, 4.3), c: o.belt || shoe, m: M4(0, 0.35, 0) }, { g: cyl(0.8, 0.8, 1.2, 10), c: skin, m: M4(0, 5.7, 0) });
   up.push({ g: ball(1.75, 18, 14), c: skin, m: M4(0.1, 7.5, 0, 0, 0, 0, 1, 1.1, 1) }, { g: ball(1.86, 18, 12), c: o.hair, m: M4(-0.28, 8.05, 0, 0, 0, 0, 1, 0.92, 1.03) });
   for (const z of [-1, 1]) up.push({ g: t3Box(0.12, 0.4, 0.34), c: "#22232b", m: M4(1.75, 7.6, 0.6 * z) });
-  if (o.phone) {      // filming it all on a phone, of course
+  if (o.hold) for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [2.4, 2.4, 2.5 * z], 0.78), c: top }, { g: t3Limb([2.4, 2.4, 2.5 * z], [4.6, 2.2, 1.9 * z], 0.64), c: top }, { g: t3Blob(0.66, 1), c: skin, m: M4(4.8, 2.2, 1.9 * z) });      // both hands out, holding a board
+  else if (o.noArm) { const z = -o.noArm; up.push({ g: t3Limb([0, 4.6, 2.4 * z], [-0.6, 2.3, 3.0 * z], 0.78), c: top }, { g: t3Limb([-0.6, 2.3, 3.0 * z], [0.6, 1.0, 2.6 * z], 0.62), c: top }, { g: t3Blob(0.66, 1), c: skin, m: M4(0.8, 1.0, 2.6 * z) }); }      // the other arm is drawn separately
+  else if (o.phone) {      // filming it all on a phone, of course
     for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [1.5, 3.2, 2.5 * z], 0.75), c: top }, { g: t3Limb([1.5, 3.2, 2.5 * z], [3.4, 5.0, 0.8 * z], 0.6), c: top }, { g: t3Blob(0.62, 1), c: skin, m: M4(3.5, 5.1, 0.75 * z) });
     up.push({ g: t3Box(0.3, 1.5, 2.7), c: "#17181f", m: M4(3.8, 5.6, 0) });
   } else for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [0.3, 2.3, 3.0 * z], 0.78), c: top }, { g: t3Limb([0.3, 2.3, 3.0 * z], [1.0, 0.2, 2.7 * z], 0.62), c: o.dobok ? top : skin }, { g: t3Blob(0.66, 1), c: skin, m: M4(1.1, -0.2, 2.7 * z) });
@@ -10508,7 +10599,7 @@ function giant(o) {
   const sit = [];
   for (const z of [-1, 1]) sit.push({ g: t3Limb([0, 1.2, 1.3 * z], [3.4, 1.3, 3.1 * z], 1.12), c: trs }, { g: t3Limb([3.4, 1.2, 3.1 * z], [3.5, 0.9, -0.9 * z], 0.95), c: trs }, { g: t3Blob(0.85, 1), c: o.dobok ? skin : shoe, m: M4(3.6, 0.8, -1.7 * z) });
   const seat = new T.Mesh(t3Merge(sit), W3.mLit); seat.visible = false;
-  const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(9, 1, 9); sh.position.set(0.8, 0.035, 0.6);
+  const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(9, 1, 9); sh.position.set(0.8, 0.035, 0.6); g.scale.setScalar(PERSON);
   g.add(upper, seat, sh);
   return { g, upper, legs, seat, k: 1, want: 1, stand(k) { this.k = k; upper.position.y = lerp(1.1, 9.5, k); const s = k < 0.35; seat.visible = s; for (const l of legs) { l.visible = !s; l.position.y = lerp(1.1, 9.5, k); l.scale.y = Math.max(0.2, l.position.y / 9.5); } } };
 }
@@ -10527,7 +10618,7 @@ function layoutFun(def, taken, straightest) {
 // build them (called from buildWorld, before the ordinary props so that nothing is put on top of them)
 function buildFun(g, solid, soft, placed) {
   FUN.jump = FUN.kick = FUN.crowd = FUN.swing = FUN.chop = null; FUN.rolls = LAY.rolls.map((i, n) => {
-    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(0.56); sh.scale.set(3.6, 1, 3.6); m.visible = sh.visible = false; g.add(m, sh);
+    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6, 1, 3.6); m.visible = sh.visible = false; g.add(m, sh);
     return { i, d: 0, v: n % 2 ? 6.5 : -6.5, a: 0, on: false, out: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mesh: m, sh, ob: { i, d: 0, gone: true } };
   }); const L = LAY.fun; if (!L) return;
   W3.va = W3.va || new T.Vector3(); T3V = T3V || new T.Vector3(); W3.vy = W3.vy || new T.Vector3(0, 1, 0);
@@ -10552,8 +10643,8 @@ function buildFun(g, solid, soft, placed) {
     // stands side on, leaning away, one leg to stand on; the kicking leg is drawn separately
     k.g.position.set(p.x, 0, p.z); k.g.rotation.y = -(p.a); k.legs[s > 0 ? 0 : 1].visible = false; k.upper.rotation.x = s * 0.34; g.add(k.g);
     const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), skin = new T.MeshLambertMaterial({ color: "#eebd93" });
-    const thigh = new T.Mesh(cyl(1.15, 1.15, 1, 12), cloth), shin = new T.Mesh(cyl(1.0, 1.0, 1, 12), cloth), knee = new T.Mesh(ball(1.15, 12, 10), cloth), foot = new T.Group();
-    foot.add(new T.Mesh(t3Merge([{ g: t3Ex(t3RR(4.4, 1.9, 0.8), 0.9, 0.3), c: "#eebd93", m: M4(0.7, 0, 0) }]), W3.mLit), new T.Mesh(ball(0.95, 10, 8), skin));
+    const thigh = new T.Mesh(cyl(1.0, 1.0, 1, 12), cloth), shin = new T.Mesh(cyl(0.88, 0.88, 1, 12), cloth), knee = new T.Mesh(ball(1.0, 12, 10), cloth), foot = new T.Group();
+    foot.add(new T.Mesh(t3Merge([{ g: t3Ex(t3RR(3.7, 1.7, 0.7), 0.85, 0.28), c: "#eebd93", m: M4(0.7, 0, 0) }]), W3.mLit), new T.Mesh(ball(0.95, 10, 8), skin));
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; g.add(thigh, shin, knee, foot, sh);
     const ob = { i, d: s * 9, gone: true };
     FUN.kick = { i, s, k, thigh, shin, knee, foot, sh, p, ob, tip: 9, e: 0, t: 0, was: 0 };
@@ -10561,8 +10652,8 @@ function buildFun(g, solid, soft, placed) {
   }
   if (L.swing) {
     const p = trackAt(L.swing.i, 0, {}), piv = new T.Group(); piv.position.set(p.x, 40, p.z); piv.rotation.y = -p.a;
-    const parts = [{ g: cyl(1.75, 1.75, 7.4, 20), c: "#b3202a", m: M4(0, -35.4, 0) }, { g: cyl(1.8, 1.8, 0.8, 20), c: "#f3f1ea", m: M4(0, -33.6, 0) }, { g: cyl(1.8, 1.8, 0.8, 20), c: "#f3f1ea", m: M4(0, -37.2, 0) }, { g: cyl(1.75, 0.5, 0.9, 20), c: DARK, m: M4(0, -31.3, 0) }, { g: cyl(0.16, 0.16, 32, 6), c: "#8a8f9c", m: M4(0, -15, 0) }];
-    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(5.4, 1, 5.4); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
+    const parts = [{ g: cyl(2.0, 2.0, 13.4, 22), c: "#b3202a", m: M4(0, -32.5, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -28.6, 0) }, { g: cyl(2.05, 2.05, 1.1, 22), c: "#f3f1ea", m: M4(0, -36.4, 0) }, { g: cyl(2.0, 0.5, 1.4, 22), c: DARK, m: M4(0, -25.1, 0) }, { g: cyl(0.16, 0.16, 25, 6), c: "#8a8f9c", m: M4(0, -12, 0) }];
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(6, 1, 6); piv.add(new T.Mesh(t3Merge(parts), W3.mShiny)); g.add(piv, sh);
     FUN.swing = { i: L.swing.i, p, piv, sh, t: 0, d: 0, v: 0, ob: { i: L.swing.i, d: 0, gone: false } };
     for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4), {}); placed.push({ x: q.x, z: q.z, r: 3 }); }
   }
@@ -10571,13 +10662,25 @@ function buildFun(g, solid, soft, placed) {
     const base = M4(p.x, 0, p.z, 0, -p.a), edge = HW + 2.2, H = 5;
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) solid.push({ g: t3Box(5, H / 3 - 0.06, 2.2), c: k % 2 ? "#2b5fd0" : RED, m: base.clone().multiply(M4(0, H / 6 + k * H / 3, s * (edge + 0.5), 0, k * 0.06)) });
     const halves = [-1, 1].map(s => { const h = new T.Group(); h.position.set(0, H + 0.2, s * edge); const bits = [{ g: t3Box(4, 0.36, edge), c: WOOD, m: M4(0, 0, -s * edge / 2) }]; for (let k = 0; k < 4; k++) bits.push({ g: t3Box(0.05, 0.38, edge - 0.3), c: "#b98a52", m: M4(k * 0.95 - 1.42, 0, -s * edge / 2) }, { g: t3Box(0.8, 0.34, 0.5), c: "#c9945a", m: M4(k * 1.05 - 1.55, 0, -s * (edge - 0.25), 0, 0.6) }); h.add(new T.Mesh(t3Merge(bits), W3.mLit)); at.add(h); return h; });
-    // the hand, edge down, with its sleeve running up and away to the side
-    const hp = [{ g: t3Ex(t3RR(3.4, 2.3, 0.7), 1.05, 0.3), c: "#eebd93", m: M4(0.4, 1.3, 0) }, { g: t3Limb([-0.9, 2.2, 0.2], [0.7, 3.1, 0.7], 0.42), c: "#eebd93" }, { g: t3Limb([-1.6, 1.4, 0], [-4.4, 5.2, 0], 0.85), c: "#eebd93" }, { g: t3Limb([-3.6, 4.1, 0], [-15, 19.5, 0], 1.6), c: "#f4f2ea" }];
-    for (let k = 0; k < 4; k++) hp.push({ g: t3Limb([1.7, 0.75 + k * 0.52, 0], [4.0 - Math.abs(k - 1.6) * 0.3, 0.75 + k * 0.52, 0], 0.36), c: "#eebd93" });
+    // the breaker: down on one knee beside the track, leaning over it. The hand comes down edge first; the arm is joined up in stepMore
+    const who = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#2a1b12", noArm: 1 }); who.g.position.set(0.4, 0, edge + 4.2); who.g.rotation.y = Math.PI / 2; who.stand(0.4); who.seat.visible = false; for (const l of who.legs) l.visible = false; who.upper.position.y = 5.4; who.upper.rotation.z = -0.5; at.add(who.g);
+    who.g.add(new T.Mesh(t3Merge([{ g: t3Limb([0, 5.2, 1.2], [3.6, 5.0, 1.5], 1.15), c: "#ece9df" }, { g: t3Limb([3.6, 4.9, 1.5], [3.5, 0.9, 1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(4.1, 0.6, 1.5, 0, 0, 0, 1.7, 0.7, 1) }, { g: t3Limb([0, 5.2, -1.2], [1.0, 1.1, -1.5], 1.15), c: "#ece9df" }, { g: t3Limb([1.0, 1.0, -1.5], [-3.4, 0.9, -1.5], 1.0), c: "#ece9df" }, { g: t3Blob(0.8, 2), c: "#eebd93", m: M4(-4.2, 0.8, -1.5, 0, 0, 0, 0.8, 1.2, 1) }]), W3.mLit));
+    const hp = [{ g: t3Ex(t3RR(2.5, 1.75, 0.55), 0.8, 0.24), c: "#eebd93", m: M4(0.4, 0.95, 0) }, { g: t3Limb([-0.6, 1.65, 0.15], [0.6, 2.3, 0.5], 0.32), c: "#eebd93" }];
+    for (let k = 0; k < 4; k++) hp.push({ g: t3Limb([1.35, 0.52 + k * 0.4, 0], [3.1 - Math.abs(k - 1.6) * 0.25, 0.52 + k * 0.4, 0], 0.28), c: "#eebd93" });
     const hand = new T.Group(), hm = new T.Mesh(t3Merge(hp), W3.mLit); hm.rotation.y = Math.PI / 2; hand.add(hm); at.add(hand);
+    const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), arm = new T.Mesh(cyl(0.78, 0.78, 1, 12), cloth), fore = new T.Mesh(cyl(0.7, 0.85, 1, 12), cloth), elb = new T.Mesh(ball(0.84, 12, 10), cloth); at.add(arm, fore, elb);
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.position.y = 0.045; at.add(sh);
-    FUN.chop = { i: L.chop.i, p, at, halves, hand, sh, t: 0, was: 0, ob: { i: L.chop.i, d: 0.4, gone: true } };
+    FUN.chop = { i: L.chop.i, p, at, halves, hand, arm, fore, elb, edge, sh, t: 0, was: 0, ob: { i: L.chop.i, d: 0.4, gone: true } };
     for (const s of [-1, 1]) { const q = trackAt(L.chop.i, s * (HW + 3), {}); placed.push({ x: q.x, z: q.z, r: 3.4 }); }
+  }
+  // people breaking boards in the background: one holds, the other kicks
+  FUN.breakers = [];
+  if (TR.def.fun.breakers) for (let n = 0, i = U(34); i < TR.N && n < 6; i += U(23)) for (const s of [-1, 1]) {
+    const off = HW + 11.5, p = trackAt(i, s * off, {}); if (trackDist(p.x, p.z) < HW + 9.5 || Math.abs(p.x) > CFG.ROOM_X - 12 || Math.abs(p.z) > CFG.ROOM_Z - 12 || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9)) continue;
+    const bl = ["#e02626", "#1f5fe0", "#18a04a", "#ffd21f", "#15151a"], hr = ["#2a1b12", "#6b3b1c", "#c9a14e", "#1f1a18"], suit = (b, h, o) => Object.assign({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: bl[b % 5], hair: hr[h % 4] }, o);
+    const pair = new T.Group(), a = giant(suit(n, n)), b = giant(suit(n + 2, n + 1, { hold: 1 })); a.g.position.x = -5.6; b.g.position.x = 8.2; b.g.rotation.y = Math.PI; pair.add(a.g, b.g);
+    const hv = [-1, 1].map(e => { const m = new T.Mesh(t3Merge([{ g: t3Box(0.3, 1.7, 3.4), c: WOOD, m: M4(0, e * 0.85, 0) }, { g: t3Box(0.31, 0.2, 3.3), c: "#c9945a", m: M4(0, e * 0.06, 0) }]), W3.mLit); m.position.set(3.7, 10.2, 0); pair.add(m); return m; });
+    pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
   }
   if (L.crowd) {
     const suit = (belt, hair, phone) => ({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt, hair, phone });      // everyone here does Taekwondo
@@ -10600,7 +10703,7 @@ function resetFun() {
 function placeWalker() {
   const c = FUN.crowd, p = trackAt(c.i, c.d, T1), w = c.w; w.g.position.set(p.x, 0, p.z); w.g.rotation.y = -(p.a + c.dir * Math.PI / 2);
   c.feet.length = 0;
-  w.legs.forEach((l, n) => { const a = c.on ? Math.sin(c.ph + n * Math.PI) * 0.42 : 0, z = n ? 1.15 : -1.15; l.rotation.z = a; const lift = c.on ? Math.max(0, Math.cos(c.ph + n * Math.PI)) * 1.5 : 0; if (w.k > 0.9) l.position.y = 9.5 + lift; c.feet.push({ d: c.d + c.dir * (0.75 + Math.sin(a) * 8.7), u: -c.dir * z, y: lift + 8.7 * (1 - Math.cos(a)) }); });
+  w.legs.forEach((l, n) => { const a = c.on ? Math.sin(c.ph + n * Math.PI) * 0.42 : 0, z = n ? 1.15 : -1.15; l.rotation.z = a; const lift = c.on ? Math.max(0, Math.cos(c.ph + n * Math.PI)) * 1.5 : 0; if (w.k > 0.9) l.position.y = 9.5 + lift; c.feet.push({ d: c.d + c.dir * PERSON * (0.75 + Math.sin(a) * 8.7), u: -c.dir * z * PERSON, y: PERSON * (lift + 8.7 * (1 - Math.cos(a))) }); });
 }
 
 // the announcement every competitor knows
@@ -10628,7 +10731,7 @@ function stepFun(dt) {
     const t = K.t % KICK.CYCLE, u = t < KICK.WARN ? 0 : t < KICK.OUT ? 0 : t < KICK.HOLD ? (t - KICK.OUT) / (KICK.HOLD - KICK.OUT) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK);
     const lift = t < KICK.WARN ? 0 : t < KICK.OUT ? (t - KICK.WARN) / (KICK.OUT - KICK.WARN) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK), wob = lift > 0 && u === 0 ? Math.sin(G.clock * 26) * 0.12 : 0;
     // everything in the kicker's own terms: r = how far in towards the track from the hip, y = up
-    const hip = [0.6, 9.0], ft = [lerp(lerp(0.6, 2.4, lift), 9.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.55, u)], L1 = 4.9, L2 = 5.3, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
+    const hip = [0.6, 8.1], ft = [lerp(lerp(0.6, 2.4, lift), 9.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.55, u)], L1 = 4.7, L2 = 5.0, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
     const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0], q[1], K.p.z + Z * q[0]];
     const a = W(hip), m = W(kn), f = W(ft);
     bar(K.thigh, a, m); bar(K.shin, m, f); K.knee.position.set(...m); K.foot.position.set(...f);
@@ -10664,16 +10767,21 @@ function stepMore(dt, fast, live, along) {
   if (S) {
     S.t += dt * fast; const w = 1.75, a = Math.sin(S.t * w) * 0.17; S.piv.rotation.x = -a; S.d = Math.sin(a) * 36; S.v = Math.cos(S.t * w); S.ob.d = S.d + S.v * 1.5;
     const q = trackAt(S.i, S.d, T1); S.sh.position.set(q.x + 0.3, 0.045, q.z + 0.2);
-    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 2.5 && Math.abs(c.d - S.d) < 2.35) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
+    if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, S.i)) < 2.5 && Math.abs(c.d - S.d) < 2.5) { c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = (c.d > S.d ? 1 : -1) * 9; if (c.me) { pop("Bagged!", true); sfx.bump(); } } }
   }
   if (H) {
     H.t += dt * fast; const t = H.t % CHOP.CYCLE, down = t < CHOP.DOWN ? 0 : t < CHOP.HIT ? ((t - CHOP.DOWN) / (CHOP.HIT - CHOP.DOWN)) ** 2 : t < CHOP.UP ? 1 : Math.max(0, 1 - (t - CHOP.UP) / 0.5), hot = t > CHOP.WARN && t < CHOP.DOWN;
     const broke = t < CHOP.HIT ? 0 : t < CHOP.UP ? Math.min(1, (t - CHOP.HIT) * 9) : Math.max(0, 1 - (t - CHOP.UP) / (CHOP.MEND - CHOP.UP));
-    H.hand.position.set(0, lerp(hot ? 9.6 : 8.4, 0.1, down) + (hot ? Math.sin(G.clock * 30) * 0.14 : 0), 0.2); H.halves[0].rotation.x = broke * 0.5; H.halves[1].rotation.x = -broke * 0.5;
+    const hy = lerp(hot ? 11.4 : 9.4, 0.05, down) + (hot ? Math.sin(G.clock * 30) * 0.14 : 0), hz = lerp(3.4, 0.6, down); H.hand.position.set(0, hy, hz); const w = [0, hy + 1.1, hz + 0.9], sd = [0.9, 8.4, H.edge + 1.6], up2 = Math.hypot(sd[1] - w[1], sd[2] - w[2]), eb = [1.6 + Math.max(0, 9 - up2) * 0.35, (sd[1] + w[1]) / 2 + 0.5, (sd[2] + w[2]) / 2 + Math.max(0, 9 - up2) * 0.3]; bar(H.arm, eb, sd); bar(H.fore, w, eb); H.elb.position.set(...eb); H.halves[0].rotation.x = broke * 0.5; H.halves[1].rotation.x = -broke * 0.5;
     const k = lerp(3, 6.4, down); H.sh.scale.set(k * 0.6, 1, k); H.ob.gone = !(hot || down > 0.4);
     if (down > 0.6 && H.was <= 0.6 && t < CHOP.UP) { puff(H.p.x, 4.4, H.p.z, 18, [WOOD, "#c9945a", "#f0d3a0"], 8, 6, 0.42, 0.8, 18); if (live && !P.auto && Math.abs(along(P, H.i)) < 45) { voice("gs-m-kihap"); hiss(0.12, 0.14, 1500); tone(150, 0.14, "square", 0.08, 70); } }
     H.was = down;
-    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 1.7 && Math.abs(c.d) < 2.3) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
+    if (live && down > 0.7) for (const c of CARS) if (!safe(c) && Math.abs(along(c, H.i)) < 1.7 && Math.abs(c.d + 0.1) < 2.2) { c.mercy = 2.2; if (knock(c)) { c.shove = (c.d > 0 ? 1 : -1) * 8; if (c.me) { pop("Chopped!", true); sfx.bump(); } } }
+  }
+  for (const B of FUN.breakers) {
+    B.t = (B.t + dt) % 4.6; const t = B.t, k = t < 1.1 ? 0 : t < 1.28 ? (t - 1.1) / 0.18 : t < 1.6 ? 1 : Math.max(0, 1 - (t - 1.6) / 0.45), fall = t < 1.27 ? 0 : t < 3.8 ? Math.min(1, (t - 1.27) * 2.4) : 0;
+    B.a.legs[0].rotation.z = k * 1.52 - (t > 0.8 && t < 1.1 ? (t - 0.8) * 1.4 : 0); B.a.upper.rotation.z = k * 0.34;
+    B.hv.forEach((m, n) => { const e = n ? 1 : -1; m.visible = fall < 1; m.position.set(3.7 + fall * 3, 10.2 + e * fall * 1.6 - fall * fall * 6, 0); m.rotation.z = -e * fall * 2.2; });
   }
   // the last lap begins when you start yours
   if (live && !G.last && P.lap >= CFG.LAPS) { G.last = true; musicRate(CFG.LAST_MUSIC); for (const r of FUN.rolls) { r.on = true; r.mesh.visible = r.sh.visible = true; } }
@@ -11001,7 +11109,7 @@ function update(raw) {
     }
     // a hold-all: solid. You bounce off it towards the open side
     for (const b of BAGS) if (!c.fly && c.y < 1.6) {
-      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.25;
+      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.4;
       if (Math.abs(u) < 3 && (c.d - edge) * side < 0.45) {
         const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
         if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
@@ -11145,6 +11253,8 @@ function draw(raw) {
   }
   // a giant the camera would pass through steps out of the picture
   if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
+  for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11;
+  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 3.35 + Math.sin(G.clock * 6) * 0.13, P.z);
   if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9;
   if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9;
   W3.r.render(W3.scene, cam);
@@ -20384,8 +20494,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.135';
+const APP_VERSION='3.136';
 const VERSION_NOTES=[
+['3.136','Micro Taekwondo (still for testing only): three different places (a wooden training hall, sparring mats, and an outdoor board-breaking display), everything at its true size, open go-karts so you can see the belts, a proper head guard, and a ME arrow over your kart.'],
 ['3.135','Micro Taekwondo (still for testing only): textured foam mats, rounder shinier cars, drivers with spiky hair and proper belts, and a real hall with windows, beams, benches and posters.'],
 ['3.134','Micro Taekwondo (still for testing only): the belts round the track look like real ones laid out by hand, with stitching, knots, loose ends, rope and tape.'],
 ['3.133','Micro Taekwondo (still for testing only): a swinging punch bag on Warm-up Lap, a giant hand chopping a board on Board Breaker, a flying short cut on both, and a wilder last lap everywhere.'],
