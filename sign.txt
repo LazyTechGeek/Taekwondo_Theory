@@ -1,0 +1,12 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+total 46916
+-rw-r--r-- 1 runner runner 48030328 Dec 23 23:57 app-release.apk
+drwxr-xr-x 4 runner runner     4096 Dec 23 23:57 baselineProfiles
+-rw-r--r-- 1 runner runner      722 Dec 23 23:57 output-metadata.json

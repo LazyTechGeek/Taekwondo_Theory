@@ -1,0 +1,56 @@
+focus at start mCurrentFocus=null
+  mCurrentFocus=Window{3b70b76 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  focus mCurrentFocus=null
+  mCurrentFocus=Window{2642975 u0 uk.co.lazytechgeek.taekwondotheory/uk.co.lazytechgeek.taekwondotheory.MainActivity}
+PASS opens offline 3.126
+webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36
+PASS pictures offline 
+PASS mp3 plays offline [22.282438, 0.654376]
+PASS video seeks chon-ji [73.003537, 36.703026, 1747]
+PASS video seeks yul-gok [113.684898, 100.702017, 1717]
+PASS update check offline says so Could not update
+PASS finds the newer version Update ready There is a new version of the app (2.7 MB to download). Your scores are kept.
+PASS downloads it Updated
+PASS new version is running 3.126 -> 3.127
+  focus mCurrentFocus=null
+  mCurrentFocus=Window{d148e24 u0 uk.co.lazytechgeek.taekwondotheory/uk.co.lazytechgeek.taekwondotheory.MainActivity}
+PASS still new after a restart 
+PASS scores kept 
+PASS then says up to date Up to date
+PASS reads aloud end 1103
+PASS Back returns to the menu 
+PASS no slide on learn scrollY 0, spare 0, view 412x842
+PASS no slide on games scrollY 0, spare 0, view 412x842
+PASS no slide on shows scrollY 0, spare 0, view 412x842
+PASS no slide on settings scrollY 0, spare 0, view 412x842
+modes ['quiz', 'patterns', 'pat', 'flash', 'study', 'body', 'turbo', 'sl', 'match', 'clock', 'ws', 'hm', 'gp', 'bp', 'gs', 'chaser', 'hof', 'tl']
+PASS Back works from quiz quiz
+PASS Back works from patterns quiz
+PASS Back works from pat pat
+PASS Back works from flash flash
+PASS Back works from study study
+PASS Back works from body body
+PASS Back works from turbo tSetup
+PASS Back works from sl home
+PASS Back works from match mSetup
+PASS Back works from clock home
+PASS Back works from ws home
+PASS Back works from hm hmSetup
+PASS Back works from gp gpSetup
+PASS Back works from bp bpSetup
+  frame speech ok: ['object 2']
+PASS Back works from gs gs
+PASS Back works from chaser chSetup
+PASS Back works from hof hfSetup
+  frame speech ok: ['object 2']
+PASS Back works from tl tl
+front window mCurrentFocus=null
+  mCurrentFocus=Window{29581b1 u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity}
+video buttons 5
+youtube ['https://www.youtube.com/embed/WwaIE57J4uU?start=12&end=44&autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=https%3'] This video can’t play inside the app. Its owner may not allow it on other sites.▶ Watch on YouTube from 0:12
+youtube in the app    ['WwaIE57J4uU error 150', 'M7lc1UVf-VE error 150']
+youtube in Chrome     ['WwaIE57J4uU error 150', 'M7lc1UVf-VE error 150']
+PASS Back closes the video 
+crashes: none
+page errors: none
+ALL PASSED 0
