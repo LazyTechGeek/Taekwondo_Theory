@@ -5,7 +5,8 @@
    ===================================================================== */
 let LAY = null;
 const T1 = {}, T2 = {};
-const BOXROWS = [], CONES = [], RAMPS = [], OBST = [];
+const BOXROWS = [], GEAR = [], BAGS = [], RAMPS = [], OBST = [];
+const GEAR_SIZE = { headguard: 0.4, glove: 0.5, footguard: 0.5, paddle: 0.5, beltroll: 0.6 };
 const BELTS = ["#f2f0e8", "#f3c623", "#2f9e44", "#2b5fd0", "#d4322f", "#1c1c22"];
 function buildWorld(def) {
   TR = makeTrack(def); LAY = layout();
@@ -126,13 +127,18 @@ function buildWorld(def) {
     }
     BOXROWS.push(R);
   }
-  // ----- cones to weave through (they fly off when hit and come back a few seconds later) -----
-  CONES.length = 0; OBST.length = 0;
-  for (const c of LAY.cones) {
-    const p = trackAt(c.i, c.d, T1), m = new T.Mesh(W3.geoCone, W3.mLit), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(2.1, 1, 2.1); g.add(m, s);
-    const o = { i: c.i, d: c.d, x: p.x, z: p.z, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 };
-    CONES.push(o); OBST.push(o);
+  // ----- sparring gear to knock about (it comes back a few seconds later) -----
+  GEAR.length = 0; BAGS.length = 0; OBST.length = 0;
+  for (const c of LAY.gear) {
+    const p = trackAt(c.i, c.d, T1), sc = GEAR_SIZE[c.kind], m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = c.ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(2.5, 1, 2.5); g.add(m, s);
+    GEAR.push({ x: p.x, z: p.z, ry: c.ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
+  }
+  // ----- hold-alls: solid -----
+  for (const c of LAY.bags) {
+    const p = trackAt(c.i, c.d, T1), m = new T.Mesh(W3.geoBag, W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
+    m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = -p.a; s.position.set(p.x + 0.3, 0.04, p.z + 0.2); s.rotation.y = -p.a; s.scale.set(7.2, 1, 4.2); g.add(m, s);
+    const o = { i: c.i, d: c.d, gone: false }; BAGS.push(o); OBST.push(o);
   }
   // the map in the corner
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -180,7 +186,7 @@ function buildCars() {
   }
 }
 
-/* ---------- shared bits: the box, the cone, flying foot guards, dropped kick shields, and little flying pieces ---------- */
+/* ---------- shared bits: the box, the gear, flying foot guards, dropped kick shields, and little flying pieces ---------- */
 const SHOTS = [], DROPS = [], PARTS = { n: 150, list: [], next: 0 };
 function buildPools() {
   W3.geoBox = new T.BoxGeometry(1.38, 1.38, 1.38);
@@ -188,10 +194,10 @@ function buildPools() {
     const g = c.createLinearGradient(0, 0, 0, w); g.addColorStop(0, "#ffd94a"); g.addColorStop(1, "#ff9a1a"); c.fillStyle = g; c.fillRect(0, 0, w, w);
     c.strokeStyle = "#b85a00"; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, w - 10);
     c.font = "900 96px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#8a4300"; c.lineWidth = 12; c.strokeText("?", w / 2, w / 2 + 6); c.fillStyle = "#fff"; c.fillText("?", w / 2, w / 2 + 6); }), emissive: "#3a2600" });
-  W3.geoCone = t3Merge([{ g: cyl(0.62, 0.1, 1.5, 14), c: "#ff7a1a", m: M4(0, 0.86, 0) }, { g: cyl(0.47, 0.36, 0.32, 14), c: "#fff7ea", m: M4(0, 0.7, 0) }, { g: t3Box(1.5, 0.13, 1.5), c: "#ff7a1a", m: M4(0, 0.07, 0) }]);
+W3.geoGear = {}; for (const k in GEAR_SIZE) W3.geoGear[k] = t3Merge(PROPS[k].build()); W3.geoBag = t3Merge(PROPS.holdall.build());
   W3.geoFoot = t3Merge(PROPS.footguard.build()); W3.geoShield = t3Merge(PROPS.shield.build());
   for (let k = 0; k < 4; k++) { const m = new T.Mesh(W3.geoFoot, W3.mShiny); m.scale.setScalar(0.42); m.visible = false; W3.scene.add(m); SHOTS.push({ mesh: m, on: false }); }
-  for (let k = 0; k < 6; k++) { const m = new T.Mesh(W3.geoShield, W3.mShiny); m.scale.setScalar(0.4); m.visible = false; W3.scene.add(m); DROPS.push({ mesh: m, on: false, gone: true, i: 0, d: 0 }); }
+  for (let k = 0; k < 6; k++) { const m = new T.Mesh(W3.geoShield, W3.mShiny); m.scale.setScalar(0.55); m.visible = false; W3.scene.add(m); DROPS.push({ mesh: m, on: false, gone: true, i: 0, d: 0 }); }
   const pm = W3.parts = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: "#ffffff" }), PARTS.n);
   pm.instanceMatrix.setUsage(T.DynamicDrawUsage); pm.frustumCulled = false; W3.scene.add(pm);
   W3.dummy = new T.Object3D(); W3.pc = new T.Color();

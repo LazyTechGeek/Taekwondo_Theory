@@ -22,6 +22,10 @@ function giant(o) {
     for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [1.5, 3.2, 2.5 * z], 0.75), c: top }, { g: t3Limb([1.5, 3.2, 2.5 * z], [3.4, 5.0, 0.8 * z], 0.6), c: top }, { g: t3Blob(0.62, 1), c: skin, m: M4(3.5, 5.1, 0.75 * z) });
     up.push({ g: t3Box(0.3, 1.5, 2.7), c: "#17181f", m: M4(3.8, 5.6, 0) });
   } else for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [0.3, 2.3, 3.0 * z], 0.78), c: top }, { g: t3Limb([0.3, 2.3, 3.0 * z], [1.0, 0.2, 2.7 * z], 0.62), c: o.dobok ? top : skin }, { g: t3Blob(0.66, 1), c: skin, m: M4(1.1, -0.2, 2.7 * z) });
+  if (o.dobok) {      // the crossed front of the jacket and the ends of the belt; a black belt has a black collar
+    const trim = o.belt === "#15151a" ? "#15151a" : "#d5d1c4"; for (const z of [-1, 1]) up.push({ g: t3Box(0.12, 4.2, 0.42), c: trim, m: M4(1.6, 3.4, z * 0.72, z * 0.36) }, { g: t3Box(0.2, 1.9, 0.5), c: o.belt, m: M4(1.72, -0.5, z * 0.42, z * -0.22) });
+    up.push({ g: t3Box(0.35, 0.95, 0.9), c: o.belt, m: M4(1.62, 0.35, 0) });
+  }
   const upper = new T.Mesh(t3Merge(up), W3.mLit), legs = [];
   for (const z of [-1, 1]) {
     const m = new T.Mesh(t3Merge([{ g: t3Limb([0, 0.2, 0], [0, -8.6, 0], 1.12), c: trs }, { g: t3Blob(1, 2), c: o.dobok ? skin : shoe, m: M4(0.75, -8.75, 0, 0, 0, 0, 2.05, 0.75, 1.02) }]), W3.mLit); m.position.set(0, 9.5, 1.15 * z); legs.push(m); g.add(m);
@@ -77,7 +81,8 @@ function buildFun(g, solid, soft, placed) {
     placed.push({ x: p.x, z: p.z, r: 5.5 });
   }
   if (L.crowd) {
-    const LOOK = [{ top: "#7a4fb0", trousers: "#2f3d63", hair: "#c9a14e", phone: 1 }, { top: "#e08a2c", trousers: "#3b3b44", hair: "#3a2517" }, { top: "#2d8f7f", trousers: "#2f3d63", hair: "#8d8d92", phone: 1 }, { top: "#c24b7a", trousers: "#4a4038", hair: "#1f1a18" }, { top: "#4b7fc2", trousers: "#5a5142", hair: "#6b3b1c", phone: 1 }];
+    const suit = (belt, hair, phone) => ({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt, hair, phone });      // everyone here does Taekwondo
+    const LOOK = [suit("#ffd21f", "#c9a14e", 1), suit("#18a04a", "#3a2517"), suit("#e02626", "#8d8d92", 1), suit("#1f5fe0", "#1f1a18"), suit("#15151a", "#6b3b1c", 1)];
     const at = [[-9, -1, 7.6], [8, -1, 7.6], [-9, 1, 7.6], [9, 1, 7.6]], list = [];
     at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 5) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 4.6 }); list.push(m); });
     const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 6, {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); const q2 = trackAt(L.crowd.i, -HW - 6, {}); placed.push({ x: q2.x, z: q2.z, r: 4.6 });
@@ -101,10 +106,8 @@ let tanT = 0;
 function tannoy(on) {
   const el = $("tannoy"); clearTimeout(tanT); el.classList.toggle("on", !!on); if (!on) return;
   [784, 659, 523].forEach((f, k) => tone(f, 0.5, "sine", 0.12, 0, k * 0.28));
-  setTimeout(() => { if (G.state === "race") say("Please sit down around the area!"); }, 950);
   tanT = setTimeout(() => el.classList.remove("on"), 5200);
 }
-function say(text) { if (!SAVE.snd) return; try { const s = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; const v = s.getVoices().find(v => /en[-_]GB/i.test(v.lang)); if (v) u.voice = v; u.rate = 0.92; s.cancel(); s.speak(u); } catch (e) {} }
 
 const safe = c => c.fly || c.y > 1.6 || c.spin > 0 || c.done || (c.me && (G.q || c.auto || c.mercy > 0));      // not to be knocked about just now
 function stepFun(dt) {

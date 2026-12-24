@@ -9,7 +9,7 @@ let P = null;                                                // your car
 function resetCar(c, slot) {
   const back = TR.units(3.4 + slot * 3.3), i = TR.N - back, p = trackAt(i, slot % 2 ? -1.75 : 1.75, T1);
   Object.assign(c, { x: p.x, z: p.z, h: p.a, hv: p.a, v: 0, y: 0, vy: 0, steer: 0, i, d: 0, f: 0, prog: -back, pp: -back, lap: 1, auto: true, lane: slot % 2 ? -1.75 : 1.75, laneT: slot % 2 ? -1.75 : 1.75, laneClock: 1 + Math.random() * 3,
-    skill: 1, band: 1, boost: 0, boostK: 1, spin: 0, spinA: 0, bump: 0, scrape: 0, guard: 0, item: null, itemClock: 0, done: false, doneT: 0, wrong: 0, stuck: 0, onRamp: false, fly: null, wantJump: false, mercy: 0, shove: 0, hold: 0, holdS: 0, place: slot + 1, go: 0 });
+    skill: 1, band: 1, boost: 0, boostK: 1, spin: 0, spinA: 0, bump: 0, scrape: 0, guard: 0, item: null, itemClock: 0, done: false, doneT: 0, wrong: 0, stuck: 0, onRamp: false, fly: null, wantJump: false, mercy: 0, shove: 0, bagT: 0, hold: 0, holdS: 0, place: slot + 1, go: 0 });
   locate(c, true); c.prog = -back; c.pp = c.prog + c.f;
 }
 // line the cars up behind the start line; you start at the back
@@ -18,7 +18,7 @@ function grid(attract) {
   CARS.forEach((c, k) => { resetCar(c, order[k]); c.skill = k ? CFG.AI_SKILL[k - 1] : 1; c.go = k ? 0.1 + Math.random() * 0.35 : 0; });
   if (attract) CARS.forEach((c, k) => { c.skill = 0.86 + k * 0.03; });
   SHOTS.forEach(s => { s.on = false; s.mesh.visible = false; }); DROPS.forEach(d => { d.on = false; d.gone = true; d.mesh.visible = false; });
-  OBST.length = 0; CONES.forEach(c => { c.gone = false; c.t = 0; c.mesh.visible = c.sh.visible = true; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, 0, 0); OBST.push(c); }); DROPS.forEach(d => OBST.push(d));
+  OBST.length = 0; GEAR.forEach(c => { c.gone = false; c.t = 0; c.sh.visible = true; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.ry, 0); }); BAGS.forEach(b => OBST.push(b)); DROPS.forEach(d => OBST.push(d));
   BOXROWS.forEach(R => R.boxes.forEach(b => { b.t = 0; b.mesh.visible = b.sh.visible = true; }));
   G.camH = P.h; resetFun();
 }
@@ -136,7 +136,7 @@ function useItem(c) {
   if (it === "boost") { giveBoost(c, CFG.BOOST, CFG.BOOST_T); if (c.me) sfx.boost(); }
   else if (it === "guard") { c.guard = CFG.GUARD_T; if (c.me) sfx.item(); }
   else if (it === "foot") { const s = SHOTS.find(s => !s.on); if (s) { s.on = true; s.own = c; s.prog = total(c) + 3 / STEP; s.d = c.d; s.t = 0; s.mesh.visible = true; } if (c.me) sfx.shoot(); }
-  else if (it === "shield") { const d = DROPS.find(d => !d.on); if (d) { const i = TR.w(c.i - TR.units(2.6)), p = trackAt(i, c.d, T1); d.on = true; d.gone = false; d.own = c; d.i = i; d.d = c.d; d.x = p.x; d.z = p.z; d.t = 0; d.mesh.visible = true; d.mesh.position.set(p.x, 0, p.z); d.mesh.rotation.y = -p.a + Math.PI / 2; } if (c.me) sfx.drop(); }
+  else if (it === "shield") { const d = DROPS.find(d => !d.on); if (d) { const i = TR.w(c.i - TR.units(3.6)), p = trackAt(i, clamp(c.d, -3, 3), T1); d.x0 = c.x; d.z0 = c.z; d.land = false; d.on = true; d.gone = false; d.own = c; d.i = i; d.d = clamp(c.d, -3, 3); d.x = p.x; d.z = p.z; d.t = 0; d.mesh.visible = true; d.ry = -p.a + Math.PI / 2; d.mesh.position.set(c.x, 1.5, c.z); if (c.me) pop("Shield dropped!"); } if (c.me) sfx.drop(); }
   if (c.me) showItem();
 }
 // a car has driven into a mystery box
@@ -208,14 +208,26 @@ function update(raw) {
     for (const rp of RAMPS) { const k = ahead(rp.i, c.i); if (k >= 0 && k <= rp.len && Math.abs(c.d - rp.d) < 1.8) on = true; }
     if (on && !c.onRamp && c.y <= 0 && c.v > 8) { c.vy = 8.8; c.y = 0.01; giveBoost(c, CFG.RAMP, CFG.RAMP_T); if (c.me && !c.auto) { sfx.jump(); pop("Board jump!"); } }
     c.onRamp = on;
-    // cones
-    for (const o of CONES) if (!o.gone && c.y < 0.8 && Math.hypot(o.x - c.x, o.z - c.z) < 1.05) {
-      o.gone = true; o.t = 5; o.fx = o.x; o.fy = 0.2; o.fz = o.z; o.vx = Math.cos(c.hv) * c.v * 0.7 + (Math.random() - 0.5) * 5; o.vz = Math.sin(c.hv) * c.v * 0.7 + (Math.random() - 0.5) * 5; o.vy = 7; o.sh.visible = false;
-      c.v *= 0.7; if (c.me && !c.auto) sfx.bump();
+    // sparring gear: just sent flying, it does not slow you
+    if (c.y < 0.9) for (const o of GEAR) if (!o.gone && Math.hypot(o.x - c.x, o.z - c.z) < 1.4) {
+      const v = c.v * 0.75 + 4, side = Math.sign(Math.sin(Math.atan2(o.z - c.z, o.x - c.x) - c.hv)) || 1;
+      o.gone = true; o.t = 6; o.fx = o.x; o.fy = 0.3; o.fz = o.z; o.vx = Math.cos(c.hv) * v - Math.sin(c.hv) * side * 7; o.vz = Math.sin(c.hv) * v + Math.cos(c.hv) * side * 7; o.vy = 9 + Math.random() * 4; o.sh.visible = false;
+      if (c.me && !c.auto) sfx.thud();
     }
+    // a hold-all: solid. You bounce off it towards the open side
+    for (const b of BAGS) if (!c.fly && c.y < 1.6) {
+      const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 1.25;
+      if (Math.abs(u) < 3 && (c.d - edge) * side < 0.45) {
+        const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
+        if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
+        c.bagT = 1.2;
+      }
+    }
+    if (c.bagT > 0) c.bagT -= dt;
     // kick shields left on the track
-    for (const d of DROPS) if (d.on && c.y < 0.8 && (d.t > 1.2 || d.own !== c) && d.t > 0.25 && Math.hypot(d.x - c.x, d.z - c.z) < 1.25) {
+    for (const d of DROPS) if (d.on && c.y < 0.8 && (d.t > 1.2 || d.own !== c) && d.t > 0.45 && Math.hypot(d.x - c.x, d.z - c.z) < 1.55) {
       d.on = false; d.gone = true; d.mesh.visible = false; puff(d.x, 0.8, d.z, 12, [RED, DARK, "#ffffff"], 7, 6, 0.28, 0.6, 16);
+      if (d.own.me && !c.me) { pop(CAR_NAME[c.k] + " hit your shield!"); sfx.item(); }
       if (c.guard > 0) { if (c.me) pop("Blocked!"); } else { c.bump = CFG.BUMP_T; c.vy = 5; c.y = 0.01; c.v *= 0.5; if (c.me) sfx.bump(); }
     }
     // laps and the finish
@@ -235,11 +247,16 @@ function update(raw) {
     for (const c of CARS) if (c !== s.own && s.t > 0.08 && Math.hypot(c.x - p.x, c.z - p.z) < 1.35 && c.spin <= 0 && c.y < 1.6) { knock(c); if (s.own.me) pop("Got them!"); s.t = 9; break; }
     if (s.t > 3.2) { s.on = false; s.mesh.visible = false; if (s.t < 9) puff(p.x, 0.7, p.z, 6, [RED, "#ffffff"], 4, 4, 0.22, 0.4, 14); }
   }
+  for (const d of DROPS) if (d.on) {
+    // tossed over your shoulder: up, tumbling, and down with a thump behind you
+    const u = Math.min(1, d.t / 0.55); d.mesh.position.set(lerp(d.x0, d.x, u), 1.5 * (1 - u) + 3.4 * 4 * u * (1 - u), lerp(d.z0, d.z, u)); d.mesh.rotation.set((1 - u) * -6.3, d.ry, 0);
+    if (u >= 1 && !d.land) { d.land = true; puff(d.x, 0.2, d.z, 14, ["#efe6cf", "#ffffff", RED], 7, 3, 0.32, 0.55, 8); if (d.own.me) sfx.land(); }
+  }
   for (const d of DROPS) if (d.on) { d.t += dt; if (d.t > 30) { d.on = false; d.gone = true; d.mesh.visible = false; } }
-  for (const o of CONES) if (o.gone) {
-    o.t -= dt; o.vy -= 22 * dt; o.fx += o.vx * dt; o.fy += o.vy * dt; o.fz += o.vz * dt; if (o.fy < 0.35) { o.fy = 0.35; o.vy *= -0.3; o.vx *= 0.8; o.vz *= 0.8; }
-    o.mesh.position.set(o.fx, o.fy, o.fz); o.mesh.rotation.set(o.t * 5, 0, 1.4);
-    if (o.t <= 0 && CARS.every(c => Math.hypot(c.x - o.x, c.z - o.z) > 7)) { o.gone = false; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.set(0, 0, 0); o.sh.visible = true; }
+  for (const o of GEAR) if (o.gone) {
+    o.t -= dt; o.vy -= 22 * dt; o.fx += o.vx * dt; o.fy += o.vy * dt; o.fz += o.vz * dt; if (o.fy < 0.3) { o.fy = 0.3; o.vy *= -0.45; o.vx *= 0.75; o.vz *= 0.75; }
+    const roll = Math.hypot(o.vx, o.vz) > 0.6 || o.vy > 1; if (roll) { o.mesh.rotation.x += dt * 9; o.mesh.rotation.z += dt * 6; } o.mesh.position.set(o.fx, o.fy, o.fz);
+    if (o.t <= 0 && CARS.every(c => Math.hypot(c.x - o.x, c.z - o.z) > 45)) { o.gone = false; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.set(0, o.ry, 0); o.sh.visible = true; }
   }
   for (const R of BOXROWS) for (const b of R.boxes) {
     if (b.t > 0) { b.t -= dt; if (b.t <= 0) { b.mesh.visible = b.sh.visible = true; } }
@@ -307,7 +324,7 @@ function showEnd() {
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
 function showMenu() {
-  G.state = "menu"; G.t = 0; closeQuestion(); music(false); try { speechSynthesis.cancel(); } catch (e) {}
+  G.state = "menu"; G.t = 0; closeQuestion(); music(false);
   for (const id of ["hud", "end", "how", "qa"]) $(id).hidden = true;
   $("menu").hidden = false; grid(true); renderMenu();
 }
@@ -410,6 +427,7 @@ const sfx = {
   box: () => { tone(660, 0.07, "square", 0.05); tone(990, 0.1, "square", 0.05, 0, 0.06); }, item: () => { tone(880, 0.08, "triangle", 0.09); tone(1320, 0.14, "triangle", 0.09, 0, 0.08); },
   boost: () => { hiss(0.5, 0.1, 900); tone(220, 0.45, "sawtooth", 0.05, 660); }, shoot: () => tone(700, 0.2, "square", 0.06, 180), drop: () => tone(300, 0.12, "triangle", 0.09, 150),
   spin: () => { tone(500, 0.6, "sawtooth", 0.06, 120); hiss(0.4, 0.07, 2400); }, bump: () => { tone(130, 0.14, "square", 0.09, 70); hiss(0.12, 0.08, 500); }, scrape: () => hiss(0.16, 0.05, 700),
+  thud: () => { tone(180, 0.1, "triangle", 0.12, 90); hiss(0.07, 0.05, 900); },
   jump: () => tone(300, 0.25, "triangle", 0.09, 760), land: () => tone(110, 0.1, "triangle", 0.1, 60), lap: () => { tone(660, 0.1, "square", 0.06); tone(880, 0.16, "square", 0.06, 0, 0.1); },
   right: () => { tone(660, 0.1, "triangle", 0.11); tone(880, 0.1, "triangle", 0.11, 0, 0.09); tone(1320, 0.22, "triangle", 0.11, 0, 0.18); }, wrong: () => tone(196, 0.4, "sawtooth", 0.07, 110),
   finish: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.22, "square", 0.07, 0, k * 0.12)),

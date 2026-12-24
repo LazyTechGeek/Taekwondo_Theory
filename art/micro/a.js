@@ -94,12 +94,12 @@ function trackAt(i, d, out) {
 function trackDist(x, z) { let best = 1e9; for (let i = 0; i < TR.N; i += 3) { const dx = x - TR.X[i], dz = z - TR.Z[i], q = dx * dx + dz * dz; if (q < best) best = q; } return Math.sqrt(best); }
 
 /* Where things go on a circuit, by rule: rows of boxes on the straighter parts, board ramps on the longest straights,
-   pairs of cones to weave through, and a sign before each real bend saying Wen (left) or Orun (right). */
+   sparring gear to knock about, a couple of hold-alls to drive round, and a sign before each real bend saying Wen (left) or Orun (right). */
 function layout() {
   const N = TR.N, U = TR.units, r = rng(TR.def.seed), taken = [[0, U(26)], [N - U(22), U(22)]];      // keep the start line and grid clear
   const free = (i, gap) => taken.every(([j, g]) => { let d = Math.abs(i - j); d = Math.min(d, N - d); return d > g + gap; });
   const straightest = (i, span) => { let best = i, bk = 1e9; for (let k = -span; k <= span; k += 2) { let s = 0; for (let q = -U(5); q <= U(5); q += 4) s += Math.abs(TR.K[TR.w(i + k + q)]); if (s < bk && free(TR.w(i + k), U(4))) { bk = s; best = TR.w(i + k); } } return best; };
-  const out = { boxes: [], ramps: [], cones: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
+  const out = { boxes: [], ramps: [], gear: [], bags: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
   // straights: runs where the track hardly bends
   const runs = []; let a = -1;
   for (let i = 0; i <= N; i++) { const flat = i < N && Math.abs(TR.K[i]) < 1 / 90; if (flat && a < 0) a = i; if (!flat && a >= 0) { runs.push([a, i - a]); a = -1; } }
@@ -111,10 +111,18 @@ function layout() {
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);
   }
   for (let k = 0; k < 4; k++) { const i = straightest(Math.round((k + 0.42) / 4 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
-  for (let k = 0; k < 4; k++) {
-    const i = straightest(Math.round((k + 0.9) / 4 * N), U(14)); if (!free(i, U(8))) continue;
-    const s = r() < 0.5 ? 1 : -1;
-    out.cones.push({ i, d: 1.9 * s }, { i: TR.w(i + U(8)), d: -1.9 * s }); taken.push([i, U(14)]);
+  // hold-all bags at the side of the track, a quarter of its width: these you have to drive round
+  for (let k = 0; k < 2; k++) {
+    let at = -1; const c = Math.round((k + 0.72) / 2 * N) % N;
+    for (let q = 0; q < N / 3 && at < 0; q += 4) for (const g of [q, -q]) if (at < 0 && free(TR.w(c + g), U(6))) at = TR.w(c + g);
+    if (at >= 0) { out.bags.push({ i: at, d: (r() < 0.5 ? 1 : -1) * 2.95 }); taken.push([at, U(9)]); }
+  }
+  // sparring gear lying about on the track, only to be sent flying
+  const kinds = shuffle(["headguard", "glove", "footguard", "paddle", "beltroll"], r);
+  for (let i = U(27); i < N - U(24); i += U(11)) {
+    if (!free(i, 0)) continue;
+    const s = r() < 0.5 ? 1 : -1, n = out.gear.length;
+    out.gear.push({ i, d: s * (0.6 + r() * 2.3), kind: kinds[n % 5], ry: r() * TAU }); if (r() < 0.45) out.gear.push({ i: TR.w(i + U(3)), d: -s * (0.8 + r() * 2.1), kind: kinds[(n + 1) % 5], ry: r() * TAU });
   }
   // bends: a stretch turning one way by more than about 35 degrees gets a sign on its outside, a little way in:
   // straight ahead of you as you arrive
@@ -276,6 +284,11 @@ const PROPS = {
   beltroll: { r: 1.9, build: () => [
     { g: cyl(1.25, 1.25, 0.62, 22), c: "#2b5fd0", m: M4(0, 0.31, 0) }, { g: cyl(0.5, 0.5, 0.64, 14), c: "#1d3f8c", m: M4(0, 0.32, 0) },
     { g: t3Box(2.2, 0.1, 0.6), c: "#2b5fd0", m: M4(1.7, 0.06, 0.5, 0, 0.5) }] },
+  holdall: { r: 2.4, build: () => {
+    const p = [{ g: t3CylX(1.15, 4.4, 20), c: "#20222c", m: M4(0, 1.05, 0, 0, 0, 0, 1, 0.92, 1.05) }, { g: t3Box(4.1, 0.5, 2.1), c: "#20222c", m: M4(0, 0.25, 0) }, { g: t3Box(3.7, 0.07, 0.1), c: "#d9dbe2", m: M4(0, 2.12, 0) }];
+    for (const x of [-1, 1]) p.push({ g: t3CylX(1.19, 0.34, 20), c: RED, m: M4(x * 1.15, 1.05, 0, 0, 0, 0, 1, 0.93, 1.05) }, { g: t3CylX(0.95, 4.5, 18), c: "#343846", m: M4(0, 1.05, 0) });
+    for (const z of [-1, 1]) p.push({ g: new T.TorusGeometry(1.0, 0.11, 6, 16, Math.PI), c: RED, m: M4(0, 1.75, z * 0.62, z * 0.5) });
+    return p; } },
   paddle: { r: 2.6, build: () => [
     { g: cyl(1.5, 1.5, 0.5, 20), c: "#2b5fd0", m: M4(0.9, 0.28, 0, 0, 0, 0, 1.35, 1, 1) }, { g: cyl(1.1, 1.1, 0.54, 18), c: WHITE, m: M4(0.9, 0.29, 0, 0, 0, 0, 1.3, 1, 1) },
     { g: cyl(0.6, 0.6, 0.58, 14), c: "#2b5fd0", m: M4(0.9, 0.3, 0, 0, 0, 0, 1.3, 1, 1) }, { g: t3Box(2.2, 0.4, 0.5), c: DARK, m: M4(-1.9, 0.24, 0) }] },
