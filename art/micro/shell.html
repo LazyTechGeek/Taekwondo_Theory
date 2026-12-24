@@ -30,6 +30,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 #msg small{display:block;font-size:.42em;color:#fff;font-style:normal;margin-top:6px}
 #pop{position:absolute;left:0;right:0;top:43%;text-align:center;font-size:1.7rem;opacity:0;transition:opacity .2s}
 #pop.on{opacity:1}
+#tannoy{position:absolute;bottom:calc(var(--sb) + 122px);left:var(--sl);right:var(--sr);max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#ffd23d;color:#12183a;border:3px solid #12183a;border-radius:14px;padding:9px 14px;font-size:1.2rem;line-height:1.15;box-shadow:0 5px 0 #0007;opacity:0;transform:translateY(-14px);transition:opacity .2s,transform .2s}
+#tannoy.on{opacity:1;transform:none}
+#tannoy svg{width:38px;height:38px;flex:none}
+@media (orientation:landscape){#tannoy{bottom:auto;top:calc(var(--st) + 4px)}}
 #pop.bad{color:#ff8d8d}
 .steer{position:absolute;bottom:var(--sb);width:86px;height:86px;border-radius:50%;background:#0b122666;border:3px solid #ffffffb0;display:flex;align-items:center;justify-content:center}
 .steer svg{width:44px;height:44px}
@@ -46,15 +50,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 
 /* ---------- question ---------- */
 #qa{position:fixed;inset:0;pointer-events:none}
-#qBox{position:absolute;top:calc(var(--st) + 6px);left:var(--sl);right:var(--sr);background:#0f1933f5;border:2px solid #9fb4de;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 5px 0 #0007}
+#qGrp{position:absolute;top:calc(var(--st) + 6px);left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + 128px);display:flex;flex-direction:column;justify-content:center;gap:16px}   /* in the middle: never over the steering buttons */
+#qBox{background:#0f1933f5;border:2px solid #9fb4de;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 5px 0 #0007}
 #qTag{font-size:.74rem;font-weight:800;letter-spacing:1.5px;color:#ffd23d;text-transform:uppercase;margin-bottom:6px}
 #qText{font-size:1.32rem;font-weight:800;line-height:1.25}
 #qBar{height:8px;border-radius:4px;background:#26334f;margin-top:12px;overflow:hidden}
 #qBar i{display:block;height:100%;width:100%;background:#ffd23d;border-radius:4px}
 #qNote{min-height:1.2em;margin-top:8px;font-weight:800;font-size:1rem}
 #qNote.ok{color:#5ee08f}#qNote.no{color:#ff8d8d}
-#qBtns{position:absolute;left:var(--sl);right:var(--sr);bottom:var(--sb);display:flex;gap:12px;pointer-events:auto}
+#qBtns{transition:opacity .15s;display:flex;gap:12px;pointer-events:auto}
 .ans{flex:1;min-height:92px;padding:10px 8px;border-radius:18px;background:#1b2a52f5;border:3px solid #9fb4de;font-size:1.22rem;font-weight:800;line-height:1.2;box-shadow:0 5px 0 #0007;overflow-wrap:anywhere}
+#qBtns.wait .ans{color:#fff9;background:#141f3df5;border-color:#5f719c}
 .ans:active{transform:translateY(2px)}
 .ans.ok{background:#1f9d57;border-color:#bff5d5}.ans.no{background:#c2313b;border-color:#ffc9cd}.ans.dim{opacity:.55}
 
@@ -95,6 +101,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   #itemBtn svg{width:62px;height:62px}
   #shield{left:auto;right:calc(var(--sr) + 100px);transform:none}
   .ans{min-height:64px}
+  #qGrp{bottom:calc(var(--sb) + 92px);gap:10px}
   #msg{top:20%}
 }
 @media (max-height:480px){
@@ -115,6 +122,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   <div id="place" class="out"><span id="placeNo">4</span><sup id="placeSuf">TH</sup></div>
   <div id="msg" class="out"></div>
   <div id="pop" class="out"></div>
+  <div id="tannoy"><svg viewBox="0 0 48 48"><path d="M6 19h9L34 8v32L15 29H6z" fill="#12183a"/><path d="M17 30l4 12h-7l-4-13z" fill="#12183a"/><path d="M39 17c3 4 3 10 0 14" fill="none" stroke="#12183a" stroke-width="4" stroke-linecap="round"/></svg><b>Please sit down around the area!</b></div>
   <div id="shield" class="pill" hidden>Head guard on</div>
   <button class="steer" id="btnL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 6.500 12l9 8z" fill="#fff"/></svg></button>
   <button class="steer" id="btnR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.500 4l9 8-9 8z" fill="#fff"/></svg></button>
@@ -122,8 +130,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 </div>
 
 <div id="qa" hidden>
-  <div id="qBox"><div id="qTag">Question box</div><div id="qText"></div><div id="qBar"><i></i></div><div id="qNote"></div></div>
-  <div id="qBtns"><button class="ans" id="ans0"></button><button class="ans" id="ans1"></button></div>
+  <div id="qGrp"><div id="qBox"><div id="qTag">Question box</div><div id="qText"></div><div id="qBar"><i></i></div><div id="qNote"></div></div>
+  <div id="qBtns"><button class="ans" id="ans0"></button><button class="ans" id="ans1"></button></div></div>
 </div>
 
 <div id="menu" class="screen">
@@ -146,8 +154,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   <div class="card">
     <h2 class="out">How to play</h2>
     <p>Your car drives by itself. Hold <b>◀</b> or <b>▶</b> (or touch that side of the screen) to steer. Three laps, four cars.</p>
-    <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: get it right for a super boost. A few make you <b>spin</b>!</p>
-    <p>Hit the <b>board ramp</b> for a jump and a burst of speed. Keep off the belts: they slow you down.</p>
+    <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: right gives you a super boost, wrong makes you spin out!</p>
+    <p>A tap steers a little, holding steers more. Keep off the belts: they slow you down. On <b>Sparring Squiggle</b>, hit the big ramp to fly over the loop, and mind the giants!</p>
     <button class="go" id="howOk">OK</button>
   </div>
 </div>

@@ -3,8 +3,8 @@
    MICRO TAEKWONDO (3.130, beta)
    A race of tiny toy cars round the floor of a taekwondo training hall. Mostly just a fun race; the theory comes
    from the mystery boxes: a row of three right across the track (left / middle / right), so they cannot be dodged.
-   Most give a power-up, some ask a question (the race slows right down and your car steers itself while you
-   read and answer), and a few make you spin. All the numbers are in CFG.
+   Most give a power-up, the rest ask a question (the race slows right down and your car steers itself while you
+   read and answer): right = super boost, wrong = you spin out. All the numbers are in CFG.
    QUESTIONS come from the ITF Taekwondo Theory app (MT_MAKE: its central syllabus, the grade range chosen on the
    app's own start screen). The 3D library and model helpers are the app's (T3KIT_SRC), as in Grand Prix.
    ===================================================================== */
@@ -20,15 +20,19 @@ const CFG = {
   HALF_W: 4.2,              // half the width of the track (the belts lie just outside this)
   CAR_R: 0.6,
   VMAX: 21, ACC: 13, TURN: 2.55, GRIP: 6.5,
-  AI_SKILL: [0.965, 0.94, 0.915],          // the three rivals, as a share of your top speed
+  // your own steering (Dave: it was far too twitchy): a tap is a nudge, holding turns harder bit by bit
+  TAP: 0.3, HOLD_T: 0.55, MY_TURN: 2.35,   // how hard at first touch, seconds to full lock, full lock
+  HELP: 0.55, STRAIGHTEN: 1.7, MAX_OFF: 0.62,   // share of a bend the car takes by itself; how fast it lines up when you let go; most it can point away from the track (radians)
+  AI_JUMP: 0.3,                          // how often a rival takes a short cut
+  AI_SKILL: [0.99, 0.97, 0.95],          // the three rivals, as a share of your top speed
   BOOST: 1.42, BOOST_T: 2.2,             // power-up boost
   SUPER: 1.6, SUPER_T: 3,                // the boost for a right answer
   RAMP: 1.3, RAMP_T: 1.1,                // the burst of speed off a board ramp
   SPIN_T: 1.25, BUMP_T: 0.8, GUARD_T: 8,
-  // what a mystery box holds (Dave: mostly a fun power-up, sometimes a question, now and then a spin)
-  P_ITEM: 0.7, P_QUESTION: 0.2, P_SPIN: 0.1,
+  // what a mystery box holds (Dave: mostly a fun power-up, sometimes a question; never just a penalty, because you cannot tell what happened)
+  P_QUESTION: 0.25,
   PITY: 5,                               // never more than this many boxes in a row without a question (about 3 questions a race)
-  Q_TIME: 10, Q_SLOW: 0.1,               // seconds to answer; how slow the race runs meanwhile
+  Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
   CAM_H: 16.5, CAM_BACK: 12.5, CAM_AHEAD: 5.5, FOV: 54,
   ROOM_X: 122, ROOM_Z: 92,               // half the size of the hall floor
@@ -42,7 +46,8 @@ const TRACKS = [
   { id: "loop", name: "Warm-up Lap", seed: 11,
     pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [40, 40], [8, 28], [-26, 40], [-64, 44], [-88, 20], [-86, -18], [-66, -40]] },
   { id: "squiggle", name: "Sparring Squiggle", seed: 23,
-    pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [30, 24], [6, 8], [-14, 20], [-22, 42], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]] },
+    pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
+    fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
   { id: "board", name: "Board Breaker", seed: 37,
     pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 48], [10, 40], [-10, 22], [-34, 24], [-48, 42], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]] },
 ];
@@ -94,13 +99,13 @@ function layout() {
   const N = TR.N, U = TR.units, r = rng(TR.def.seed), taken = [[0, U(26)], [N - U(22), U(22)]];      // keep the start line and grid clear
   const free = (i, gap) => taken.every(([j, g]) => { let d = Math.abs(i - j); d = Math.min(d, N - d); return d > g + gap; });
   const straightest = (i, span) => { let best = i, bk = 1e9; for (let k = -span; k <= span; k += 2) { let s = 0; for (let q = -U(5); q <= U(5); q += 4) s += Math.abs(TR.K[TR.w(i + k + q)]); if (s < bk && free(TR.w(i + k), U(4))) { bk = s; best = TR.w(i + k); } } return best; };
-  const out = { boxes: [], ramps: [], cones: [], signs: [] };
+  const out = { boxes: [], ramps: [], cones: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
   // straights: runs where the track hardly bends
   const runs = []; let a = -1;
   for (let i = 0; i <= N; i++) { const flat = i < N && Math.abs(TR.K[i]) < 1 / 90; if (flat && a < 0) a = i; if (!flat && a >= 0) { runs.push([a, i - a]); a = -1; } }
   runs.sort((p, q) => q[1] - p[1]);
   for (const [s, len] of runs) {
-    if (out.ramps.length >= 2 || len < U(30)) break;
+    if (out.ramps.length >= 2 || len < U(30) || out.fun) break;
     const i = TR.w(s + Math.floor(len / 2));
     if (!free(i, U(10))) continue;
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);

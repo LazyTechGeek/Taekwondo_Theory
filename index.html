@@ -9729,6 +9729,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 #msg small{display:block;font-size:.42em;color:#fff;font-style:normal;margin-top:6px}
 #pop{position:absolute;left:0;right:0;top:43%;text-align:center;font-size:1.7rem;opacity:0;transition:opacity .2s}
 #pop.on{opacity:1}
+#tannoy{position:absolute;bottom:calc(var(--sb) + 122px);left:var(--sl);right:var(--sr);max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#ffd23d;color:#12183a;border:3px solid #12183a;border-radius:14px;padding:9px 14px;font-size:1.2rem;line-height:1.15;box-shadow:0 5px 0 #0007;opacity:0;transform:translateY(-14px);transition:opacity .2s,transform .2s}
+#tannoy.on{opacity:1;transform:none}
+#tannoy svg{width:38px;height:38px;flex:none}
+@media (orientation:landscape){#tannoy{bottom:auto;top:calc(var(--st) + 4px)}}
 #pop.bad{color:#ff8d8d}
 .steer{position:absolute;bottom:var(--sb);width:86px;height:86px;border-radius:50%;background:#0b122666;border:3px solid #ffffffb0;display:flex;align-items:center;justify-content:center}
 .steer svg{width:44px;height:44px}
@@ -9745,15 +9749,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 
 /* ---------- question ---------- */
 #qa{position:fixed;inset:0;pointer-events:none}
-#qBox{position:absolute;top:calc(var(--st) + 6px);left:var(--sl);right:var(--sr);background:#0f1933f5;border:2px solid #9fb4de;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 5px 0 #0007}
+#qGrp{position:absolute;top:calc(var(--st) + 6px);left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + 128px);display:flex;flex-direction:column;justify-content:center;gap:16px}   /* in the middle: never over the steering buttons */
+#qBox{background:#0f1933f5;border:2px solid #9fb4de;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 5px 0 #0007}
 #qTag{font-size:.74rem;font-weight:800;letter-spacing:1.5px;color:#ffd23d;text-transform:uppercase;margin-bottom:6px}
 #qText{font-size:1.32rem;font-weight:800;line-height:1.25}
 #qBar{height:8px;border-radius:4px;background:#26334f;margin-top:12px;overflow:hidden}
 #qBar i{display:block;height:100%;width:100%;background:#ffd23d;border-radius:4px}
 #qNote{min-height:1.2em;margin-top:8px;font-weight:800;font-size:1rem}
 #qNote.ok{color:#5ee08f}#qNote.no{color:#ff8d8d}
-#qBtns{position:absolute;left:var(--sl);right:var(--sr);bottom:var(--sb);display:flex;gap:12px;pointer-events:auto}
+#qBtns{transition:opacity .15s;display:flex;gap:12px;pointer-events:auto}
 .ans{flex:1;min-height:92px;padding:10px 8px;border-radius:18px;background:#1b2a52f5;border:3px solid #9fb4de;font-size:1.22rem;font-weight:800;line-height:1.2;box-shadow:0 5px 0 #0007;overflow-wrap:anywhere}
+#qBtns.wait .ans{color:#fff9;background:#141f3df5;border-color:#5f719c}
 .ans:active{transform:translateY(2px)}
 .ans.ok{background:#1f9d57;border-color:#bff5d5}.ans.no{background:#c2313b;border-color:#ffc9cd}.ans.dim{opacity:.55}
 
@@ -9794,6 +9800,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   #itemBtn svg{width:62px;height:62px}
   #shield{left:auto;right:calc(var(--sr) + 100px);transform:none}
   .ans{min-height:64px}
+  #qGrp{bottom:calc(var(--sb) + 92px);gap:10px}
   #msg{top:20%}
 }
 @media (max-height:480px){
@@ -9814,6 +9821,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   <div id="place" class="out"><span id="placeNo">4</span><sup id="placeSuf">TH</sup></div>
   <div id="msg" class="out"></div>
   <div id="pop" class="out"></div>
+  <div id="tannoy"><svg viewBox="0 0 48 48"><path d="M6 19h9L34 8v32L15 29H6z" fill="#12183a"/><path d="M17 30l4 12h-7l-4-13z" fill="#12183a"/><path d="M39 17c3 4 3 10 0 14" fill="none" stroke="#12183a" stroke-width="4" stroke-linecap="round"/></svg><b>Please sit down around the area!</b></div>
   <div id="shield" class="pill" hidden>Head guard on</div>
   <button class="steer" id="btnL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 6.500 12l9 8z" fill="#fff"/></svg></button>
   <button class="steer" id="btnR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.500 4l9 8-9 8z" fill="#fff"/></svg></button>
@@ -9821,8 +9829,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 </div>
 
 <div id="qa" hidden>
-  <div id="qBox"><div id="qTag">Question box</div><div id="qText"></div><div id="qBar"><i></i></div><div id="qNote"></div></div>
-  <div id="qBtns"><button class="ans" id="ans0"></button><button class="ans" id="ans1"></button></div>
+  <div id="qGrp"><div id="qBox"><div id="qTag">Question box</div><div id="qText"></div><div id="qBar"><i></i></div><div id="qNote"></div></div>
+  <div id="qBtns"><button class="ans" id="ans0"></button><button class="ans" id="ans1"></button></div></div>
 </div>
 
 <div id="menu" class="screen">
@@ -9845,8 +9853,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   <div class="card">
     <h2 class="out">How to play</h2>
     <p>Your car drives by itself. Hold <b>◀</b> or <b>▶</b> (or touch that side of the screen) to steer. Three laps, four cars.</p>
-    <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: get it right for a super boost. A few make you <b>spin</b>!</p>
-    <p>Hit the <b>board ramp</b> for a jump and a burst of speed. Keep off the belts: they slow you down.</p>
+    <p>Drive through a <b>? box</b>. Most give you a <b>power-up</b>: tap the round button to use it. Some ask a <b>question</b>: right gives you a super boost, wrong makes you spin out!</p>
+    <p>A tap steers a little, holding steers more. Keep off the belts: they slow you down. On <b>Sparring Squiggle</b>, hit the big ramp to fly over the loop, and mind the giants!</p>
     <button class="go" id="howOk">OK</button>
   </div>
 </div>
@@ -9871,8 +9879,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
    MICRO TAEKWONDO (3.130, beta)
    A race of tiny toy cars round the floor of a taekwondo training hall. Mostly just a fun race; the theory comes
    from the mystery boxes: a row of three right across the track (left / middle / right), so they cannot be dodged.
-   Most give a power-up, some ask a question (the race slows right down and your car steers itself while you
-   read and answer), and a few make you spin. All the numbers are in CFG.
+   Most give a power-up, the rest ask a question (the race slows right down and your car steers itself while you
+   read and answer): right = super boost, wrong = you spin out. All the numbers are in CFG.
    QUESTIONS come from the ITF Taekwondo Theory app (MT_MAKE: its central syllabus, the grade range chosen on the
    app's own start screen). The 3D library and model helpers are the app's (T3KIT_SRC), as in Grand Prix.
    ===================================================================== */
@@ -9888,15 +9896,19 @@ const CFG = {
   HALF_W: 4.2,              // half the width of the track (the belts lie just outside this)
   CAR_R: 0.6,
   VMAX: 21, ACC: 13, TURN: 2.55, GRIP: 6.5,
-  AI_SKILL: [0.965, 0.94, 0.915],          // the three rivals, as a share of your top speed
+  // your own steering (Dave: it was far too twitchy): a tap is a nudge, holding turns harder bit by bit
+  TAP: 0.3, HOLD_T: 0.55, MY_TURN: 2.35,   // how hard at first touch, seconds to full lock, full lock
+  HELP: 0.55, STRAIGHTEN: 1.7, MAX_OFF: 0.62,   // share of a bend the car takes by itself; how fast it lines up when you let go; most it can point away from the track (radians)
+  AI_JUMP: 0.3,                          // how often a rival takes a short cut
+  AI_SKILL: [0.99, 0.97, 0.95],          // the three rivals, as a share of your top speed
   BOOST: 1.42, BOOST_T: 2.2,             // power-up boost
   SUPER: 1.6, SUPER_T: 3,                // the boost for a right answer
   RAMP: 1.3, RAMP_T: 1.1,                // the burst of speed off a board ramp
   SPIN_T: 1.25, BUMP_T: 0.8, GUARD_T: 8,
-  // what a mystery box holds (Dave: mostly a fun power-up, sometimes a question, now and then a spin)
-  P_ITEM: 0.7, P_QUESTION: 0.2, P_SPIN: 0.1,
+  // what a mystery box holds (Dave: mostly a fun power-up, sometimes a question; never just a penalty, because you cannot tell what happened)
+  P_QUESTION: 0.25,
   PITY: 5,                               // never more than this many boxes in a row without a question (about 3 questions a race)
-  Q_TIME: 10, Q_SLOW: 0.1,               // seconds to answer; how slow the race runs meanwhile
+  Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
   CAM_H: 16.5, CAM_BACK: 12.5, CAM_AHEAD: 5.5, FOV: 54,
   ROOM_X: 122, ROOM_Z: 92,               // half the size of the hall floor
@@ -9910,7 +9922,8 @@ const TRACKS = [
   { id: "loop", name: "Warm-up Lap", seed: 11,
     pts: [[-30, -46], [25, -46], [68, -38], [88, -8], [76, 26], [40, 40], [8, 28], [-26, 40], [-64, 44], [-88, 20], [-86, -18], [-66, -40]] },
   { id: "squiggle", name: "Sparring Squiggle", seed: 23,
-    pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [30, 24], [6, 8], [-14, 20], [-22, 42], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]] },
+    pts: [[-40, -50], [0, -50], [36, -44], [54, -24], [76, -20], [92, 0], [84, 28], [54, 40], [32, 20], [15, -2], [-6, -2], [-17, 18], [-26, 41], [-54, 52], [-84, 38], [-90, 6], [-76, -12], [-62, -36]],
+    fun: { jump: { from: [57, 39], to: [-25, 44], d: -2.7 }, kick: { at: 0.2, side: 1 }, crowd: { at: 0.75 } } },
   { id: "board", name: "Board Breaker", seed: 37,
     pts: [[-50, -48], [10, -48], [58, -48], [86, -32], [88, -4], [72, 14], [62, 34], [38, 48], [10, 40], [-10, 22], [-34, 24], [-48, 42], [-72, 46], [-90, 26], [-86, -4], [-76, -22], [-70, -40]] },
 ];
@@ -9962,13 +9975,13 @@ function layout() {
   const N = TR.N, U = TR.units, r = rng(TR.def.seed), taken = [[0, U(26)], [N - U(22), U(22)]];      // keep the start line and grid clear
   const free = (i, gap) => taken.every(([j, g]) => { let d = Math.abs(i - j); d = Math.min(d, N - d); return d > g + gap; });
   const straightest = (i, span) => { let best = i, bk = 1e9; for (let k = -span; k <= span; k += 2) { let s = 0; for (let q = -U(5); q <= U(5); q += 4) s += Math.abs(TR.K[TR.w(i + k + q)]); if (s < bk && free(TR.w(i + k), U(4))) { bk = s; best = TR.w(i + k); } } return best; };
-  const out = { boxes: [], ramps: [], cones: [], signs: [] };
+  const out = { boxes: [], ramps: [], cones: [], signs: [], fun: layoutFun(TR.def, taken, straightest) };
   // straights: runs where the track hardly bends
   const runs = []; let a = -1;
   for (let i = 0; i <= N; i++) { const flat = i < N && Math.abs(TR.K[i]) < 1 / 90; if (flat && a < 0) a = i; if (!flat && a >= 0) { runs.push([a, i - a]); a = -1; } }
   runs.sort((p, q) => q[1] - p[1]);
   for (const [s, len] of runs) {
-    if (out.ramps.length >= 2 || len < U(30)) break;
+    if (out.ramps.length >= 2 || len < U(30) || out.fun) break;
     const i = TR.w(s + Math.floor(len / 2));
     if (!free(i, U(10))) continue;
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);
@@ -10214,6 +10227,8 @@ function buildWorld(def) {
     c.fillStyle = "#12183a"; c.font = "900 92px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MICRO TAEKWONDO", w / 2, h / 2 + 6, w - 190); })) }));
   ban.position.set(TR.X[0], 5.3, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban);
 
+  buildFun(g, solid, soft, placed);
+
   // ----- signs before the bends: a folded card with an arrow and the Korean for left (Wen) or right (Orun) -----
   for (const s of LAY.signs) {
     let p = null;
@@ -10364,18 +10379,266 @@ function stepParts(dt) {
   }
   pm.instanceMatrix.needsUpdate = true;
 }
+/* =====================================================================
+   THE EXTRAS that make a circuit its own (a circuit asks for them in its "fun" setting; so far Sparring Squiggle):
+     jump    a big ramp on the outside of a bend: hit it and you fly over the loop and skip that part of the lap
+     kicker  a giant doing side kicks across the track: time your run, or go round the foot
+     crowd   grown-ups standing round the area. On lap 2 one wanders across the track, the announcement
+             "Please sit down around the area" goes out, and they all sit down (once a race)
+   ===================================================================== */
+const FUN = { jump: null, kick: null, crowd: null };
+const KICK = { CYCLE: 2.9, WARN: 0.95, OUT: 1.55, HOLD: 1.72, BACK: 2.3 };      // seconds: foot down, lift it (the warning), kick, hold, pull back
+const JUMP = { T: 1.95, H: 9.5, W: 1.45 };                                      // seconds in the air, how high, half the width of the ramp
+
+// two points of a giant's leg joined up
+function bar(m, a, b) { const d = W3.va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(W3.vy, d.normalize()); }
+
+// a giant grown-up: a top half that moves up and down, two legs to stand on and a pair of crossed ones to sit on. Faces along +x.
+function giant(o) {
+  const g = new T.Group(), skin = o.skin || "#eebd93", top = o.top, trs = o.trousers, shoe = o.shoe || "#2a2c36", up = [];
+  up.push({ g: t3Ex(t3RR(3.1, 5.2, 0.9), 4.4, 0.4), c: top, m: M4(0, 2.7, 0, 0, 0) }, { g: t3Box(3.0, 0.8, 4.3), c: o.belt || shoe, m: M4(0, 0.35, 0) }, { g: cyl(0.8, 0.8, 1.2, 10), c: skin, m: M4(0, 5.7, 0) });
+  up.push({ g: ball(1.75, 18, 14), c: skin, m: M4(0.1, 7.5, 0, 0, 0, 0, 1, 1.1, 1) }, { g: ball(1.86, 18, 12), c: o.hair, m: M4(-0.28, 8.05, 0, 0, 0, 0, 1, 0.92, 1.03) });
+  for (const z of [-1, 1]) up.push({ g: t3Box(0.12, 0.4, 0.34), c: "#22232b", m: M4(1.75, 7.6, 0.6 * z) });
+  if (o.phone) {      // filming it all on a phone, of course
+    for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [1.5, 3.2, 2.5 * z], 0.75), c: top }, { g: t3Limb([1.5, 3.2, 2.5 * z], [3.4, 5.0, 0.8 * z], 0.6), c: top }, { g: t3Blob(0.62, 1), c: skin, m: M4(3.5, 5.1, 0.75 * z) });
+    up.push({ g: t3Box(0.3, 1.5, 2.7), c: "#17181f", m: M4(3.8, 5.6, 0) });
+  } else for (const z of [-1, 1]) up.push({ g: t3Limb([0, 4.6, 2.4 * z], [0.3, 2.3, 3.0 * z], 0.78), c: top }, { g: t3Limb([0.3, 2.3, 3.0 * z], [1.0, 0.2, 2.7 * z], 0.62), c: o.dobok ? top : skin }, { g: t3Blob(0.66, 1), c: skin, m: M4(1.1, -0.2, 2.7 * z) });
+  const upper = new T.Mesh(t3Merge(up), W3.mLit), legs = [];
+  for (const z of [-1, 1]) {
+    const m = new T.Mesh(t3Merge([{ g: t3Limb([0, 0.2, 0], [0, -8.6, 0], 1.12), c: trs }, { g: t3Blob(1, 2), c: o.dobok ? skin : shoe, m: M4(0.75, -8.75, 0, 0, 0, 0, 2.05, 0.75, 1.02) }]), W3.mLit); m.position.set(0, 9.5, 1.15 * z); legs.push(m); g.add(m);
+  }
+  const sit = [];
+  for (const z of [-1, 1]) sit.push({ g: t3Limb([0, 1.2, 1.3 * z], [3.4, 1.3, 3.1 * z], 1.12), c: trs }, { g: t3Limb([3.4, 1.2, 3.1 * z], [3.5, 0.9, -0.9 * z], 0.95), c: trs }, { g: t3Blob(0.85, 1), c: o.dobok ? skin : shoe, m: M4(3.6, 0.8, -1.7 * z) });
+  const seat = new T.Mesh(t3Merge(sit), W3.mLit); seat.visible = false;
+  const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; sh.scale.set(9, 1, 9); sh.position.set(0.8, 0.035, 0.6);
+  g.add(upper, seat, sh);
+  return { g, upper, legs, seat, k: 1, want: 1, stand(k) { this.k = k; upper.position.y = lerp(1.1, 9.5, k); const s = k < 0.35; seat.visible = s; for (const l of legs) { l.visible = !s; l.position.y = lerp(1.1, 9.5, k); l.scale.y = Math.max(0.2, l.position.y / 9.5); } } };
+}
+
+// where the extras go, worked out before anything else is placed (called from layout)
+function layoutFun(def, taken, straightest) {
+  const f = def.fun, U = TR.units, out = {}; if (!f) return null;
+  const near = p => { let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = p[0] - TR.X[i], dz = p[1] - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; };
+  if (f.jump) { const a = near(f.jump.from), b = near(f.jump.to); out.jump = { i: a, i1: b, d: f.jump.d }; taken.push([TR.w(a + U(2)), U(17)], [b, U(16)]); }
+  if (f.kick) { const i = straightest(Math.round(f.kick.at * TR.N), U(10)); out.kick = { i, side: f.kick.side }; taken.push([i, U(15)]); }
+  if (f.crowd) { const i = straightest(Math.round(f.crowd.at * TR.N), U(10)); out.crowd = { i }; taken.push([i, U(17)]); }
+  return out;
+}
+
+// build them (called from buildWorld, before the ordinary props so that nothing is put on top of them)
+function buildFun(g, solid, soft, placed) {
+  FUN.jump = FUN.kick = FUN.crowd = null; const L = LAY.fun; if (!L) return;
+  W3.va = W3.va || new T.Vector3(); W3.vy = W3.vy || new T.Vector3(0, 1, 0);
+  const HW = CFG.HALF_W, U = TR.units, UP = [0, 1, 0];
+  if (L.jump) {
+    const p = trackAt(L.jump.i, L.jump.d, {}), q = trackAt(L.jump.i1, 0, {}), a = Math.atan2(q.z - p.z, q.x - p.x), base = M4(p.x, 0, p.z, 0, -p.a), up = 0.36, W = JUMP.W * 2;
+    // the ramp: a long board propped up on two kick shields, with yellow edges and big arrows
+    const tilt = base.clone().multiply(M4(3.3, 1.18, 0, 0, 0, up));
+    solid.push({ g: t3Box(7.2, 0.34, W), c: WOOD, m: tilt });
+    for (const z of [-1, 1]) solid.push({ g: t3Box(7.2, 0.42, 0.3), c: "#ffd23d", m: tilt.clone().multiply(M4(0, 0.04, z * (W / 2 - 0.1))) });
+    for (const ax of [-2.2, -0.1, 2]) for (const z of [-1, 1]) solid.push({ g: t3Box(1.7, 0.06, 0.45), c: "#c2262c", m: tilt.clone().multiply(M4(ax, 0.2, z * 0.52, 0, z * 0.75)) });
+    solid.push({ g: t3Box(1.3, 0.9, W - 0.3), c: RED, m: base.clone().multiply(M4(5.7, 0.45, 0)) }, { g: t3Box(1.2, 0.9, W - 0.4), c: DARK, m: base.clone().multiply(M4(5.75, 1.35, 0)) });
+    // where you come down: a big target painted on the mat
+    const ring = new T.Mesh(new T.PlaneGeometry(7.6, 7.6).rotateX(-Math.PI / 2), W3.mRing || (W3.mRing = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(256, 256, c => { [[122, "#ffd23dcc"], [92, "#d8262ccc"], [62, "#ffd23dcc"], [32, "#d8262ccc"]].forEach(([r, k]) => { c.fillStyle = k; c.beginPath(); c.arc(128, 128, r, 0, TAU); c.fill(); }); }) })));
+    ring.position.set(q.x, 0.032, q.z); g.add(ring);
+    placed.push({ x: p.x + p.tx * 9, z: p.z + p.tz * 9, r: 4.5 });
+    let span = L.jump.i1 - L.jump.i; if (span < 0) span += TR.N;
+    FUN.jump = { i: L.jump.i, d: L.jump.d, span, x: q.x, z: q.z, a: q.a, dir: a, len: U(5.6) };
+  }
+  if (L.kick) {
+    const s = L.kick.side, i = L.kick.i, hipD = s * (HW + 5.2), p = trackAt(i, hipD, {}), k = giant({ top: "#f4f2ea", trousers: "#f4f2ea", belt: "#15151a", hair: "#2a1b12", dobok: true });
+    // stands side on, leaning away, one leg to stand on; the kicking leg is drawn separately
+    k.g.position.set(p.x, 0, p.z); k.g.rotation.y = -(p.a); k.legs[s > 0 ? 0 : 1].visible = false; k.upper.rotation.x = s * 0.34; g.add(k.g);
+    const cloth = new T.MeshLambertMaterial({ color: "#f4f2ea" }), skin = new T.MeshLambertMaterial({ color: "#eebd93" });
+    const thigh = new T.Mesh(cyl(1.15, 1.15, 1, 12), cloth), shin = new T.Mesh(cyl(1.0, 1.0, 1, 12), cloth), knee = new T.Mesh(ball(1.15, 12, 10), cloth), foot = new T.Group();
+    foot.add(new T.Mesh(t3Merge([{ g: t3Ex(t3RR(4.4, 1.9, 0.8), 0.9, 0.3), c: "#eebd93", m: M4(0.7, 0, 0) }]), W3.mLit), new T.Mesh(ball(0.95, 10, 8), skin));
+    const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.userData.keep = true; g.add(thigh, shin, knee, foot, sh);
+    const ob = { i, d: s * 9, gone: true };
+    FUN.kick = { i, s, k, thigh, shin, knee, foot, sh, p, ob, tip: 9, e: 0, t: 0, was: 0 };
+    placed.push({ x: p.x, z: p.z, r: 5.5 });
+  }
+  if (L.crowd) {
+    const LOOK = [{ top: "#7a4fb0", trousers: "#2f3d63", hair: "#c9a14e", phone: 1 }, { top: "#e08a2c", trousers: "#3b3b44", hair: "#3a2517" }, { top: "#2d8f7f", trousers: "#2f3d63", hair: "#8d8d92", phone: 1 }, { top: "#c24b7a", trousers: "#4a4038", hair: "#1f1a18" }, { top: "#4b7fc2", trousers: "#5a5142", hair: "#6b3b1c", phone: 1 }];
+    const at = [[-9, -1, 7.6], [8, -1, 7.6], [-9, 1, 7.6], [9, 1, 7.6]], list = [];
+    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 5) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 4.6 }); list.push(m); });
+    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 6, {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); const q2 = trackAt(L.crowd.i, -HW - 6, {}); placed.push({ x: q2.x, z: q2.z, r: 4.6 });
+    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 6, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
+  }
+}
+function resetFun() {
+  const c = FUN.crowd, k = FUN.kick;
+  if (k) { k.t = 0; k.ob.gone = true; OBST.push(k.ob); }
+  if (c) { c.d = CFG.HALF_W + 6; c.dir = -1; c.ph = 0; c.on = c.done = c.told = false; c.ob.gone = true; OBST.push(c.ob); for (const m of [...c.list, c.w]) { m.want = 1; m.stand(1); } placeWalker(); }
+  tannoy(false);
+}
+function placeWalker() {
+  const c = FUN.crowd, p = trackAt(c.i, c.d, T1), w = c.w; w.g.position.set(p.x, 0, p.z); w.g.rotation.y = -(p.a + c.dir * Math.PI / 2);
+  c.feet.length = 0;
+  w.legs.forEach((l, n) => { const a = c.on ? Math.sin(c.ph + n * Math.PI) * 0.42 : 0, z = n ? 1.15 : -1.15; l.rotation.z = a; const lift = c.on ? Math.max(0, Math.cos(c.ph + n * Math.PI)) * 1.5 : 0; if (w.k > 0.9) l.position.y = 9.5 + lift; c.feet.push({ d: c.d + c.dir * (0.75 + Math.sin(a) * 8.7), u: -c.dir * z, y: lift + 8.7 * (1 - Math.cos(a)) }); });
+}
+
+// the announcement every competitor knows
+let tanT = 0;
+function tannoy(on) {
+  const el = $("tannoy"); clearTimeout(tanT); el.classList.toggle("on", !!on); if (!on) return;
+  [784, 659, 523].forEach((f, k) => tone(f, 0.5, "sine", 0.12, 0, k * 0.28));
+  setTimeout(() => { if (G.state === "race") say("Please sit down around the area!"); }, 950);
+  tanT = setTimeout(() => el.classList.remove("on"), 5200);
+}
+function say(text) { if (!SAVE.snd) return; try { const s = window.speechSynthesis, u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; const v = s.getVoices().find(v => /en[-_]GB/i.test(v.lang)); if (v) u.voice = v; u.rate = 0.92; s.cancel(); s.speak(u); } catch (e) {} }
+
+const safe = c => c.fly || c.y > 1.6 || c.spin > 0 || c.done || (c.me && (G.q || c.auto || c.mercy > 0));      // not to be knocked about just now
+function stepFun(dt) {
+  const J = FUN.jump, K = FUN.kick, C = FUN.crowd, U = TR.units;
+  for (const c of CARS) if (c.mercy > 0) c.mercy -= dt;
+  if (J) for (const c of CARS) {
+    if (!c.me && crossed(c, TR.w(J.i - U(45)))) c.wantJump = G.state === "race" && Math.random() < CFG.AI_JUMP;
+    const k = ahead(J.i, c.i);
+    if (!c.fly && c.y <= 0 && c.v > 9 && c.spin <= 0 && k >= 0 && k <= J.len && Math.abs(c.d - J.d) < JUMP.W + 0.25 && Math.cos(angDiff(c.h, TR.ANG[c.i])) > 0.6 && !(c.me && G.q)) {
+      c.wantJump = false; c.fly = { t: 0, x: c.x, z: c.z, h: c.h, p0: total(c), i: c.i, n: J.span - k };
+      if (c.me && !c.auto) { sfx.jump(); hiss(0.9, 0.07, 700); msg("Twimyo!", "Flying short cut", 1300); }
+    } else if (k > J.len) c.wantJump = false;
+  }
+  if (K) {
+    if (G.state !== "count") K.t += dt;
+    const t = K.t % KICK.CYCLE, u = t < KICK.WARN ? 0 : t < KICK.OUT ? 0 : t < KICK.HOLD ? (t - KICK.OUT) / (KICK.HOLD - KICK.OUT) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK);
+    const lift = t < KICK.WARN ? 0 : t < KICK.OUT ? (t - KICK.WARN) / (KICK.OUT - KICK.WARN) : t < KICK.BACK ? 1 : 1 - (t - KICK.BACK) / (KICK.CYCLE - KICK.BACK), wob = lift > 0 && u === 0 ? Math.sin(G.clock * 26) * 0.12 : 0;
+    // everything in the kicker's own terms: r = how far in towards the track from the hip, y = up
+    const hip = [0.6, 9.0], ft = [lerp(lerp(0.6, 2.4, lift), 9.6, u) + wob, lerp(lerp(0.7, 3.6, lift), 1.55, u)], L1 = 4.9, L2 = 5.3, dx = ft[0] - hip[0], dy = ft[1] - hip[1], D = Math.min(L1 + L2 - 0.05, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), kn = [hip[0] + Math.cos(ang + b) * L1, hip[1] + Math.sin(ang + b) * L1];
+    const X = -(-K.p.tz) * K.s, Z = -K.p.tx * K.s, W = q => [K.p.x + X * q[0], q[1], K.p.z + Z * q[0]];
+    const a = W(hip), m = W(kn), f = W(ft);
+    bar(K.thigh, a, m); bar(K.shin, m, f); K.knee.position.set(...m); K.foot.position.set(...f);
+    K.foot.rotation.y = -K.p.a; K.foot.rotation.z = u * 0.12; K.sh.position.set(f[0] + 0.3, 0.045, f[2] + 0.2); K.sh.scale.set(5.5, 1, 4);
+    K.tip = K.s * (CFG.HALF_W + 5.2 - ft[0]); K.e = u; K.ob.d = K.tip; K.ob.gone = lift < 0.4;
+    if (u > 0 && K.was === 0 && G.state === "race" && !P.auto && Math.abs(ahead(P.i, K.i)) * STEP < 45) voice("gs-m-kihap");
+    K.was = u;
+    if (u > 0.15 && G.state === "race") for (const c of CARS) if (!safe(c) && Math.abs(ahead(K.i, c.i) * STEP + c.f * STEP - 0.5) < 3 && Math.abs(c.d - K.tip) < 1.25) {
+      c.mercy = 2.2; if (knock(c)) { c.vy = 7; c.y = 0.01; c.shove = -K.s * 9; if (c.me) { pop("Side kicked!", true); sfx.bump(); } }
+    }
+  }
+  if (C) {
+    const to = ahead(P.i, C.i) * STEP, live = G.state === "race";
+    if (live && !C.on && !C.done && P.lap >= 2 && !P.fly && to > 20 && to < 95) { C.on = true; }
+    if (C.on && !C.told && !G.q) { C.told = true; tannoy(true); }
+    if (G.q && $("tannoy").classList.contains("on")) tannoy(false);
+    if (C.on) {
+      // sets off when you are about two seconds away, so it is in the middle of the track just as you get there
+      const far = CFG.HALF_W + 6; if (to < 44 && to > -40 || Math.abs(C.d) < far) { C.ph += dt * 5.2; C.d += C.dir * dt * 5.4; }
+      // one after another the others do as they are told; the wanderer crosses first and then sits too
+      C.list.forEach((m, n) => { if (to < 48 - n * 8) m.want = 0; });
+      if (C.dir * C.d >= far) { C.d = C.dir * far; C.on = false; C.done = true; C.w.want = 0; C.list.forEach(m => m.want = 0); }
+    }
+    placeWalker(); C.ob.d = C.d + C.dir * 0.8; C.ob.gone = !C.on || Math.abs(C.d) > CFG.HALF_W + 3;
+    for (const m of [...C.list, C.w]) if (m.k !== m.want) m.stand(clamp(m.k + Math.sign(m.want - m.k) * dt * 2.2, 0, 1));
+    if (C.on && live) for (const c of CARS) if (!safe(c)) { const u = ahead(C.i, c.i) * STEP + c.f * STEP; for (const f of C.feet) if (f.y < 1.1 && Math.abs(u - f.u) < 1.75 && Math.abs(c.d - f.d) < 2.2) { c.mercy = 2.2; if (knock(c) && c.me) { pop("Mind the feet!", true); sfx.bump(); } break; } }
+  }
+}
+// a car in the air over the short cut: along a curve from the ramp to the target
+function stepFly(c, dt) {
+  const f = c.fly, J = FUN.jump; f.t += dt; const u = Math.min(1, f.t / JUMP.T), N = TR.N;
+  c.x = lerp(f.x, J.x, u); c.z = lerp(f.z, J.z, u); c.y = 0.01 + JUMP.H * 4 * u * (1 - u); c.vy = (0.5 - u) * 18; c.v = Math.hypot(J.x - f.x, J.z - f.z) / JUMP.T;
+  c.h = f.h + angDiff(J.dir, f.h) * Math.min(1, u * 3); if (u > 0.7) c.h = J.dir + angDiff(J.a, J.dir) * (u - 0.7) / 0.3; c.hv = c.h; c.steer = 0;
+  c.prog = Math.floor(f.p0 + f.n * u); c.f = 0; c.i = ((c.prog % N) + N) % N; c.d = 0;
+  if (u >= 1) { c.fly = null; c.y = 0; c.vy = 0; c.v = 24; c.i = LAY.fun.jump.i1; locate(c); c.lane = 0; giveBoost(c, CFG.RAMP, CFG.RAMP_T); puff(c.x, 0.3, c.z, 16, ["#ffd23d", "#efe6cf", "#ffffff"], 8, 4, 0.3, 0.6, 10); if (c.me && !c.auto) sfx.land(); }
+}
+/* =====================================================================
+   MUSIC: "Dojang Dash" (Dave's tune, made with ChatGPT: art/music/dojang-dash.html). The notes, speed, instruments and
+   arrangement are exactly that file's; only its player page is gone. All made by code, no sound files.
+   It is worked out once in the background, a bar at a time, into a loop of 16 bars (22 seconds). Playing one finished
+   loop costs the phone nothing, so the beat cannot stumble while the 3D picture is busy.
+   ===================================================================== */
+const DASH = { bpm: 174, roots: [45, 41, 48, 43, 45, 41, 43, 43, 48, 43, 45, 41, 48, 43, 41, 43], lead: [76, 76, 74, 72, 0, 72, 74, 76, 79, 0, 76, 74, 72, 0, 69, 0], TAIL: 0.75, buf: null, busy: false, wait: [] };
+const DASH_CURVE = (() => { const a = new Float32Array(512); for (let i = 0; i < a.length; i++) a[i] = Math.tanh((i / 255.5 - 1) * 3); return a; })();
+function dashNote(ctx, n, t, d, v, kind, pan) {
+  if (!n) return;
+  const g = ctx.createGain(), f = ctx.createBiquadFilter(), bass = kind === "bass";
+  f.type = "lowpass"; f.frequency.setValueAtTime(bass ? 650 : 2400, t); f.Q.value = 0.7;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  f.connect(g);
+  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); p.connect(ctx.destination); } else g.connect(ctx.destination);
+  let dest = f; if (!bass) { const sh = ctx.createWaveShaper(); sh.curve = DASH_CURVE; sh.oversample = "2x"; sh.connect(f); dest = sh; }
+  (bass ? ["triangle", "sine"] : ["sawtooth", "square"]).forEach((type, i) => {
+    const o = ctx.createOscillator(), mix = ctx.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((n - 69) / 12); o.detune.value = i ? 5 : -3; mix.gain.value = i ? 0.22 : 0.65;
+    o.connect(mix); mix.connect(dest); o.start(t); o.stop(t + d + 0.02);
+  });
+}
+function dashDrum(ctx, noise, k, t, v) {
+  const g = ctx.createGain(), d = k === "kick" ? 0.16 : k === "snare" ? 0.15 : k === "crash" ? 0.65 : 0.045; g.connect(ctx.destination);
+  g.gain.setValueAtTime(v * (k === "kick" ? 0.48 : k === "snare" ? 0.25 : 0.12), t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  if (k === "kick") { const o = ctx.createOscillator(); o.frequency.setValueAtTime(135, t); o.frequency.exponentialRampToValueAtTime(43, t + d * 0.7); o.connect(g); o.start(t); o.stop(t + d); }
+  else { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; f.type = k === "snare" ? "bandpass" : "highpass"; f.frequency.value = k === "snare" ? 1800 : 6500; s.connect(f); f.connect(g); s.start(t); s.stop(t + d); }
+}
+// bar b of the tune, starting at time t0
+function dashBar(ctx, noise, b, t0) {
+  const u = 60 / DASH.bpm / 4, r = DASH.roots[b], chorus = b >= 8;
+  for (let j = 0; j < 16; j++) {
+    const t = t0 + j * u, l = DASH.lead[(j + (chorus ? 4 : 0)) % 16];
+    if (j % 2 === 0) {
+      [0, 7, 12].forEach((x, i) => dashNote(ctx, r + x, t, 1.7 * u, 0.052, "dirty", i % 2 ? 0.45 : -0.45));
+      dashNote(ctx, r - 12, t, 1.8 * u, 0.14, "bass", 0);
+      if (l) dashNote(ctx, l + (chorus ? 0 : -12), t, 2.5 * u, 0.085, "dirty", 0.25);
+      dashDrum(ctx, noise, "hat", t, 1);
+    }
+    if (j === 0 || j === 6 || j === 8 || j === 14) dashDrum(ctx, noise, "kick", t, 1);
+    if (j === 4 || j === 12) dashDrum(ctx, noise, "snare", t, 1);
+    if (j === 0 && b % 4 === 0) dashDrum(ctx, noise, "crash", t, 0.8);
+  }
+}
+// works the loop out (once), then calls back with it
+function dashMake(cb) {
+  if (DASH.buf) { cb(DASH.buf); return; }
+  if (cb) DASH.wait.push(cb); if (DASH.busy) return; DASH.busy = true;
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, SR = 44100, bar = 240 / DASH.bpm, N = Math.round(bar * 16 * SR), L = new Float32Array(N), R = new Float32Array(N);
+  if (!Off) return;
+  let noise = null, b = 0;
+  const done = () => { const c = new Off(2, 1, SR), out = c.createBuffer(2, N, SR); out.getChannelData(0).set(L); out.getChannelData(1).set(R); DASH.buf = out; DASH.wait.splice(0).forEach(f => f(out)); };
+  const next = () => {
+    try {
+      const at = Math.floor(b * bar * SR), n = Math.ceil((bar + DASH.TAIL) * SR), c = new Off(2, n, SR);
+      if (!noise) { noise = c.createBuffer(1, SR, SR); const a = noise.getChannelData(0); for (let i = 0; i < SR; i++) a[i] = Math.random() * 2 - 1; }
+      dashBar(c, noise, b, b * bar - at / SR);
+      c.oncomplete = e => {
+        const l = e.renderedBuffer.getChannelData(0), r = e.renderedBuffer.getChannelData(1);
+        for (let i = 0, k = at; i < n; i++, k++) { if (k >= N) k -= N; L[k] += l[i]; R[k] += r[i]; }      // what rings on past the last bar runs into the first
+        if (++b < 16) setTimeout(next, 0); else done();
+      };
+      const p = c.startRendering(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { console.warn("music", e); }
+  };
+  next();
+}
+
+// one tune at a time, whatever is pressed: MUS.want says whether it should be playing, MUS.src is the one that is
+const MUS = { src: null, gain: null, want: false };
+function musicVolume() { let v = 70; try { const o = JSON.parse(localStorage.getItem("tkd_gp") || "{}"); if (isFinite(+o.musicVol)) v = clamp(+o.musicVol, 0, 100); } catch (e) {} return v / 70 * 0.45; }      // the app's own music volume; its usual 70 = the level the tune was made at
+function music(on) {
+  MUS.want = !!on && SAVE.music;
+  if (!MUS.want) {
+    if (MUS.src) { const s = MUS.src; MUS.src = null; try { s.fade.gain.setTargetAtTime(0, actx.currentTime, 0.06); s.node.stop(actx.currentTime + 0.4); } catch (e) { try { s.node.stop(); } catch (e2) {} } }
+    return;
+  }
+  if (MUS.src || !audio()) return;
+  dashMake(buf => {
+    if (!MUS.want || MUS.src) return;
+    try {
+      if (!MUS.gain) { MUS.gain = actx.createGain(); const comp = actx.createDynamicsCompressor(); MUS.gain.connect(comp); comp.connect(actx.destination); }
+      MUS.gain.gain.value = musicVolume();
+      const node = actx.createBufferSource(), fade = actx.createGain(); node.buffer = buf; node.loop = true; node.connect(fade); fade.connect(MUS.gain); node.start(); MUS.src = { node, fade };
+    } catch (e) { console.warn("music", e); }
+  });
+}
 
 /* =====================================================================
    THE RACE
    ===================================================================== */
-const G = { state: "menu", clock: 0, t: 0, ts: 1, raceT: 0, cd: 0, cdStep: -1, q: null, sinceQ: 0, boxes: 0, lastSpin: true, pool: [], all: [], right: 0, asked: 0, camH: 0, doneClock: 0, paused: false, frame: 0 };
+const G = { state: "menu", clock: 0, t: 0, ts: 1, raceT: 0, cd: 0, cdStep: -1, q: null, sinceQ: 0, boxes: 0, pool: [], all: [], right: 0, asked: 0, camH: 0, doneClock: 0, paused: false, frame: 0 };
 const INPUT = { l: false, r: false, ptr: new Map() };
 let P = null;                                                // your car
 
 function resetCar(c, slot) {
   const back = TR.units(3.4 + slot * 3.3), i = TR.N - back, p = trackAt(i, slot % 2 ? -1.75 : 1.75, T1);
   Object.assign(c, { x: p.x, z: p.z, h: p.a, hv: p.a, v: 0, y: 0, vy: 0, steer: 0, i, d: 0, f: 0, prog: -back, pp: -back, lap: 1, auto: true, lane: slot % 2 ? -1.75 : 1.75, laneT: slot % 2 ? -1.75 : 1.75, laneClock: 1 + Math.random() * 3,
-    skill: 1, band: 1, boost: 0, boostK: 1, spin: 0, spinA: 0, bump: 0, scrape: 0, guard: 0, item: null, itemClock: 0, done: false, doneT: 0, wrong: 0, stuck: 0, onRamp: false, place: slot + 1, go: 0 });
+    skill: 1, band: 1, boost: 0, boostK: 1, spin: 0, spinA: 0, bump: 0, scrape: 0, guard: 0, item: null, itemClock: 0, done: false, doneT: 0, wrong: 0, stuck: 0, onRamp: false, fly: null, wantJump: false, mercy: 0, shove: 0, hold: 0, holdS: 0, place: slot + 1, go: 0 });
   locate(c, true); c.prog = -back; c.pp = c.prog + c.f;
 }
 // line the cars up behind the start line; you start at the back
@@ -10386,7 +10649,7 @@ function grid(attract) {
   SHOTS.forEach(s => { s.on = false; s.mesh.visible = false; }); DROPS.forEach(d => { d.on = false; d.gone = true; d.mesh.visible = false; });
   OBST.length = 0; CONES.forEach(c => { c.gone = false; c.t = 0; c.mesh.visible = c.sh.visible = true; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, 0, 0); OBST.push(c); }); DROPS.forEach(d => OBST.push(d));
   BOXROWS.forEach(R => R.boxes.forEach(b => { b.t = 0; b.mesh.visible = b.sh.visible = true; }));
-  G.camH = P.h;
+  G.camH = P.h; resetFun();
 }
 // where the car is along the track (nearest point), how far across it, and how far it has come
 function locate(c, wide) {
@@ -10411,11 +10674,12 @@ function aiThink(c, dt) {
   if (c.laneClock <= 0) { c.laneClock = 2.5 + Math.random() * 4; c.laneT = (Math.random() * 2 - 1) * 2.7; }
   let want = c.laneT;
   for (const o of OBST) { if (o.gone) continue; const ds = ahead(c.i, o.i); if (ds > 0 && ds < TR.units(16) && Math.abs(o.d - c.lane) < 2) want = o.d > 0 ? o.d - 2.7 : o.d + 2.7; }
+  if (c.wantJump && FUN.jump && ahead(c.i, FUN.jump.i) > -FUN.jump.len) want = FUN.jump.d;
   c.lane += (clamp(want, -3, 3) - c.lane) * Math.min(1, dt * 3);
   if (c.me || G.state !== "race") return;
   // stay in touch with you: ease off when well ahead, push on when behind
   const gap = (total(c) - total(P)) * STEP;
-  c.band = clamp(1 - gap / 300, 0.84, 1.08);
+  c.band = clamp(1 - gap / 260, 0.84, 1.15);
   if (c.item) {
     c.itemClock -= dt;
     if (c.itemClock <= 0) {
@@ -10428,19 +10692,32 @@ function aiThink(c, dt) {
 /* ---------- moving one car ---------- */
 function stepCar(c, dt) {
   c.pp = total(c);
+  if (c.fly) { stepFly(c, dt); for (const k of ["boost", "guard"]) if (c[k] > 0) c[k] -= dt; return; }
   const racing = G.state !== "count" && G.t >= c.go;
   let steerIn = 0;
+  const mine = c.me && !c.auto;
   if (racing && c.spin <= 0) steerIn = c.auto ? aiSteer(c) : (INPUT.r ? 1 : 0) - (INPUT.l ? 1 : 0);
-  c.steer += (steerIn - c.steer) * Math.min(1, dt * 10);
+  if (mine) {
+    // a tap nudges, holding turns harder; and the more you already point at the belt, the less it turns that way
+    if (steerIn !== c.holdS) { c.holdS = steerIn; c.hold = 0; } else if (steerIn) c.hold += dt;
+    const off = angDiff(c.h, TR.ANG[c.i]) * steerIn;
+    steerIn *= lerp(CFG.TAP, 1, Math.min(1, c.hold / CFG.HOLD_T)) * clamp((CFG.MAX_OFF - off) / 0.35, 0, 1);
+  }
+  c.steer += (steerIn - c.steer) * Math.min(1, dt * (mine ? 12 : 10));
   let top = racing ? CFG.VMAX * c.skill * c.band : 0;
   if (c.boost > 0) top *= c.boostK;
   if (c.spin > 0) top *= 0.2; else if (c.bump > 0) top *= 0.4;
-  if (c.scrape > 0) top *= 0.7;
+  if (c.scrape > 0) top *= mine ? 0.85 : 0.7;
   if (c.done) top *= 0.6;
   top *= 1 - 0.1 * Math.abs(c.steer);
   const acc = c.v < top ? (c.boost > 0 ? 34 : CFG.ACC) : 30;
   c.v += clamp(top - c.v, -acc * dt, acc * dt);
-  c.h += c.steer * CFG.TURN * dt * clamp(c.v / 7, 0, 1);
+  c.h += c.steer * (mine ? CFG.MY_TURN : CFG.TURN) * dt * clamp(c.v / 7, 0, 1);
+  if (mine && racing && c.spin <= 0) {
+    const rel = angDiff(c.h, TR.ANG[c.i]);
+    if (Math.abs(rel) < 1.4) { c.h += TR.K[c.i] * c.v * dt * CFG.HELP; if (!c.holdS) c.h -= rel * Math.min(1, dt * CFG.STRAIGHTEN); }
+  }
+  if (c.shove) { const i = c.i, q = c.shove * dt; c.x -= TR.TZ[i] * q; c.z += TR.TX[i] * q; c.shove *= Math.max(0, 1 - dt * 5); if (Math.abs(c.shove) < 0.3) c.shove = 0; }
   c.hv += angDiff(c.h, c.hv) * Math.min(1, dt * CFG.GRIP);
   c.x += Math.cos(c.hv) * c.v * dt; c.z += Math.sin(c.hv) * c.v * dt;
   if (c.y > 0 || c.vy > 0) { c.vy -= 27 * dt; c.y += c.vy * dt; if (c.y <= 0) { c.y = 0; c.vy = 0; if (c.me && !c.auto) sfx.land(); puff(c.x, 0.2, c.z, 5, ["#efe6cf", "#ffffff"], 3, 1.5, 0.22, 0.4, 6); } }
@@ -10453,7 +10730,7 @@ function stepCar(c, dt) {
     const s = Math.sign(c.d), over = Math.abs(c.d) - lim, i = c.i, ta = TR.ANG[i], rel = angDiff(c.hv, ta);
     c.x += TR.TZ[i] * s * over; c.z -= TR.TX[i] * s * over; c.d = s * lim;
     if (Math.sin(rel) * s > 0) {                                            // heading outwards
-      if (c.scrape <= 0) { c.v *= 1 - Math.min(0.35, Math.abs(Math.sin(rel)) * 0.6); if (c.me && !c.auto && c.v > 6) sfx.scrape(); }
+      if (c.scrape <= 0) { c.v *= 1 - Math.min(mine ? 0.2 : 0.35, Math.abs(Math.sin(rel)) * (mine ? 0.3 : 0.6)); if (c.me && !c.auto && c.v > 6) sfx.scrape(); }
       const way = Math.cos(rel) < 0 ? -1 : 1, base = way < 0 ? ta + Math.PI : ta;        // along the belt, whichever way the car is going
       c.hv = base - angDiff(c.hv, base) * 0.2;
       c.h += angDiff(base - s * way * 0.1, c.h) * Math.min(1, dt * 6);
@@ -10468,7 +10745,7 @@ function rescue(c) {
 }
 
 /* ---------- things that happen to cars ---------- */
-function knock(c, why) {                 // spun round: by a foot guard, or a box that had a slippy surprise in it
+function knock(c, why) {                 // spun round: by a foot guard, a wrong answer, or something on the track
   if (c.guard > 0) { puff(c.x, 1, c.z, 10, ["#ffd23d", "#ffffff"], 6, 5, 0.25, 0.5, 14); if (c.me) { pop("Blocked!"); sfx.item(); } return false; }
   c.spin = CFG.SPIN_T; c.v *= 0.45; c.boost = 0;
   puff(c.x, 0.4, c.z, 14, ["#7cc4ee", "#cfe9f8", "#ffffff"], 7, 6, 0.24, 0.6, 16);
@@ -10496,16 +10773,14 @@ function openBox(c, b) {
   b.t = c.me ? 2.4 : 0.7; b.mesh.visible = b.sh.visible = false;
   puff(b.x, 1.2, b.z, 14, ["#ffd94a", "#ff9a1a", "#ffffff"], 7, 7, 0.3, 0.6, 18);
   if (G.state !== "race" || G.q) return;                                   // behind the start screen, after the finish, or while you are answering: just a pop
-  if (!c.me) { const u = Math.random(); if (u < 0.07) knock(c); else if (u < 0.75 && !c.item) giveItem(c); return; }
+  if (!c.me) { if (Math.random() < 0.7 && !c.item) giveItem(c); return; }
   sfx.box(); G.boxes++;
   const canQ = G.all.length > 0 && !G.q, u = Math.random();
   let kind = "item";
   if (canQ && G.sinceQ >= CFG.PITY) kind = "q";
-  else if (u < CFG.P_SPIN && !G.lastSpin) kind = "spin";
-  else if (u < CFG.P_SPIN + CFG.P_QUESTION && canQ) kind = "q";
-  G.lastSpin = kind === "spin"; G.sinceQ = kind === "q" ? 0 : G.sinceQ + 1;
-  if (kind === "spin") { if (knock(c)) pop("Whoops! Slippy!", true); }
-  else if (kind === "q") ask();
+  else if (u < CFG.P_QUESTION && canQ && G.sinceQ > 0) kind = "q";
+  G.sinceQ = kind === "q" ? 0 : G.sinceQ + 1;
+  if (kind === "q") ask();
   else giveItem(c);
 }
 
@@ -10519,10 +10794,10 @@ function ask() {
   opts.forEach((o, k) => { const b = $("ans" + k); b.textContent = o; b.className = "ans"; });
   $("qBar").firstElementChild.style.width = "100%";
   $("msg").classList.remove("on"); $("pop").classList.remove("on");
-  $("qa").hidden = false; $("hud").classList.add("asking");
+  $("qBtns").classList.add("wait"); $("qa").hidden = false; $("hud").classList.add("asking");
 }
 function answer(k) {
-  const Q = G.q; if (!Q || Q.state !== "ask") return;
+  const Q = G.q; if (!Q || Q.state !== "ask" || (k >= 0 && Q.t > CFG.Q_TIME - CFG.Q_GUARD)) return;
   const ok = k >= 0 && Q.opts[k] === Q.q.a; Q.state = "show"; Q.ok = ok; Q.hold = ok ? 1.0 : 2.1;
   Q.opts.forEach((o, j) => { const b = $("ans" + j); b.classList.add(o === Q.q.a ? "ok" : j === k ? "no" : "dim"); });
   const n = $("qNote"); n.className = ok ? "ok" : "no"; n.textContent = ok ? "Correct! Super boost!" : (k < 0 ? "Time's up! " : "") + "The answer is: " + Q.q.a;
@@ -10530,13 +10805,13 @@ function answer(k) {
 }
 function stepQuestion(raw) {
   const Q = G.q; if (!Q) return;
-  if (Q.state === "ask") { Q.t -= raw; $("qBar").firstElementChild.style.width = Math.max(0, Q.t / CFG.Q_TIME * 100) + "%"; if (Q.t <= 0) answer(-1); }
+  if (Q.state === "ask") { Q.t -= raw; $("qBtns").classList.toggle("wait", Q.t > CFG.Q_TIME - CFG.Q_GUARD); $("qBar").firstElementChild.style.width = Math.max(0, Q.t / CFG.Q_TIME * 100) + "%"; if (Q.t <= 0) answer(-1); }
   else { Q.hold -= raw; if (Q.hold <= 0) closeQuestion(); }
 }
 function closeQuestion() {
   const Q = G.q; if (!Q) return; G.q = null;
   $("qa").hidden = true; $("hud").classList.remove("asking");
-  if (G.state === "race") { P.auto = false; if (Q.ok) { giveBoost(P, CFG.SUPER, CFG.SUPER_T); sfx.boost(); pop("Super boost!"); } }
+  if (G.state === "race") { P.auto = false; if (Q.ok) { giveBoost(P, CFG.SUPER, CFG.SUPER_T); sfx.boost(); pop("Super boost!"); } else if (knock(P)) pop("Wrong answer!", true); P.mercy = Math.max(P.mercy, 2); }
 }
 
 /* ---------- one step of the whole race ---------- */
@@ -10548,6 +10823,7 @@ function update(raw) {
   if (G.state === "race") { G.t += dt; G.raceT += dt; } else if (G.state === "menu" || G.state === "done") G.t += dt;
   stepQuestion(raw);
   for (const c of CARS) { if (c.auto) aiThink(c, dt); stepCar(c, dt); }
+  stepFun(dt);
   // cars bumping each other
   for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
     const p = CARS[a], q = CARS[b], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), min = CFG.CAR_R * 2;
@@ -10585,7 +10861,7 @@ function update(raw) {
     let tgt = null; for (const c of CARS) if (c !== s.own && total(c) > s.prog - 2 && (!tgt || total(c) < total(tgt))) tgt = c;
     if (tgt && (total(tgt) - s.prog) * STEP < 40) s.d += clamp(tgt.d - s.d, -9 * dt, 9 * dt);
     const p = trackAt(s.prog, s.d, T1); s.mesh.position.set(p.x, 0.75, p.z); s.mesh.rotation.set(0, -p.a, s.t * 14);
-    for (const c of CARS) if (c !== s.own && s.t > 0.08 && Math.hypot(c.x - p.x, c.z - p.z) < 1.35 && c.spin <= 0) { knock(c); if (s.own.me) pop("Got them!"); s.t = 9; break; }
+    for (const c of CARS) if (c !== s.own && s.t > 0.08 && Math.hypot(c.x - p.x, c.z - p.z) < 1.35 && c.spin <= 0 && c.y < 1.6) { knock(c); if (s.own.me) pop("Got them!"); s.t = 9; break; }
     if (s.t > 3.2) { s.on = false; s.mesh.visible = false; if (s.t < 9) puff(p.x, 0.7, p.z, 6, [RED, "#ffffff"], 4, 4, 0.22, 0.4, 14); }
   }
   for (const d of DROPS) if (d.on) { d.t += dt; if (d.t > 30) { d.on = false; d.gone = true; d.mesh.visible = false; } }
@@ -10602,13 +10878,13 @@ function update(raw) {
   const order = CARS.slice().sort((a, b) => (b.done ? 1e9 - b.doneT : total(b)) - (a.done ? 1e9 - a.doneT : total(a)));
   order.forEach((c, k) => c.place = k + 1);
   // you: wrong way round, or stuck
-  if (G.state === "race" && !P.auto) {
+  if (G.state === "race" && !P.auto && !P.fly) {
     const back = Math.cos(angDiff(P.h, TR.ANG[P.i])) < -0.25;
     P.wrong = back ? P.wrong + raw : 0; P.stuck = P.v < 2.5 && P.spin <= 0 ? P.stuck + raw : 0;
     if (P.wrong > 0.8 && P.wrong - raw <= 0.8) msg("Wrong way!", "", 1200);
     if (P.wrong > 2.2 || P.stuck > 2.6) rescue(P);
   }
-  if (G.state === "race") for (const c of CARS) if (c.auto && !c.done && G.t > c.go + 1) { c.stuck = c.v < 2.5 && c.spin <= 0 ? c.stuck + raw : 0; if (c.stuck > 2.5) rescue(c); }      // a rival that has got itself stuck
+  if (G.state === "race") for (const c of CARS) if (c.auto && !c.fly && !c.done && G.t > c.go + 1) { c.stuck = c.v < 2.5 && c.spin <= 0 ? c.stuck + raw : 0; if (c.stuck > 2.5) rescue(c); }      // a rival that has got itself stuck
   if (G.state === "done") { G.doneClock += raw; if (G.doneClock > 2.7 && $("end").hidden) showEnd(); }
   stepParts(dt);
   // boost flames, sparks and dust
@@ -10631,7 +10907,7 @@ function stepCount(raw) {
 function startRace() {
   let info = {}; try { info = HOST && HOST.MT_INFO ? HOST.MT_INFO() : {}; } catch (e) {}
   try { G.all = HOST && HOST.MT_MAKE ? HOST.MT_MAKE() : []; } catch (e) { G.all = []; }
-  G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.lastSpin = true; G.right = 0; G.asked = 0; G.ts = 1;
+  G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.right = 0; G.asked = 0; G.ts = 1;
   G.state = "count"; G.cd = 0; G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
   const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
@@ -10645,7 +10921,7 @@ function finish() {
   G.state = "done"; G.doneClock = 0; P.auto = true; P.laneT = 0; closeQuestion();
   const place = CARS.filter(c => c.done).length;
   P.place = place; G.place = place;
-  msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
+  music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
   const id = TR.def.id, old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
@@ -10660,7 +10936,7 @@ function showEnd() {
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
 function showMenu() {
-  G.state = "menu"; G.t = 0; closeQuestion(); music(false);
+  G.state = "menu"; G.t = 0; closeQuestion(); music(false); try { speechSynthesis.cancel(); } catch (e) {}
   for (const id of ["hud", "end", "how", "qa"]) $(id).hidden = true;
   $("menu").hidden = false; grid(true); renderMenu();
 }
@@ -10689,10 +10965,13 @@ function draw(raw) {
     G.camH += angDiff(c.h, G.camH) * Math.min(1, raw * 3.4);
     const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH);                       // a phone on its side: a lower, flatter view
     const back = (wide ? 13 : CFG.CAM_BACK) + e * 5, hgt = (wide ? 12 : CFG.CAM_H) * (1 - e * 0.58), fwd = (wide ? 2.7 : CFG.CAM_AHEAD) + e * 9;
-    cam.position.set(c.x - fx * back, hgt, c.z - fz * back); cam.lookAt(c.x + fx * fwd, 0.6 + e * 1.2, c.z + fz * fwd);
+    const hop = c.fly ? c.y : 0;
+    cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); cam.lookAt(c.x + fx * fwd, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd);
     // the banner would hide the track as you drive up to it, so it steps aside
     const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? e0 > 0.42 : toLine > 30 || toLine < -2;
   }
+  // a giant the camera would pass through steps out of the picture
+  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5;
   W3.r.render(W3.scene, cam);
 }
 
@@ -10741,7 +11020,7 @@ function renderMenu() {
 }
 
 /* =====================================================================
-   SOUND: little made-up effects, the app's recorded Korean words for the count-in, and one of the app's tunes
+   SOUND: little made-up effects, the app's recorded Korean words for the count-in, (the tune is in m.js)
    ===================================================================== */
 let actx = null;
 function audio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} return actx; }
@@ -10766,15 +11045,6 @@ const sfx = {
 };
 const VO = {};
 function voice(name) { if (!SAVE.snd) return; try { const a = VO[name] || (VO[name] = new Audio("mp3/" + name + ".mp3")); a.currentTime = 0; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-const MUS = { src: null, gain: null, want: false };
-function music(on) {
-  if (!on || !SAVE.music || !HOST || !HOST.TKD_MUSIC_GET) { MUS.want = false; if (MUS.src) { try { MUS.src.stop(); } catch (e) {} MUS.src = null; } return; }
-  if (MUS.src || MUS.want || !audio()) return;
-  try { if (!MUS.gain) { MUS.gain = actx.createGain(); MUS.gain.connect(actx.destination); } let v = 70; try { const o = JSON.parse(localStorage.getItem("tkd_gp") || "{}"); if (isFinite(+o.musicVol)) v = clamp(+o.musicVol, 0, 100); } catch (e) {} MUS.gain.gain.value = v / 100 * 0.6; } catch (e) { return; }
-  MUS.want = true;
-  HOST.TKD_MUSIC_GET(HOST.TKD_MUSIC_PICK("micro"), r => { if (!MUS.want || MUS.src || !r) return; try { MUS.src = HOST.TKD_MUSIC_LOOP(actx, r, MUS.gain); } catch (e) {} });
-}
-
 /* =====================================================================
    CONTROLS AND BUTTONS
    ===================================================================== */
@@ -10788,7 +11058,7 @@ addEventListener("pointerdown", e => {
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => { INPUT.ptr.delete(e.pointerId); steerFromPointers(); });
 addEventListener("blur", () => { INPUT.ptr.clear(); KEYS.l = KEYS.r = false; steerFromPointers(); });
 addEventListener("keydown", e => {
-  const k = e.key.toLowerCase();
+  const k = e.key.toLowerCase(); if (e.repeat && G.q) return;
   if (k === "arrowleft" || k === "a") { KEYS.l = true; if (G.q) answer(0); } else if (k === "arrowright" || k === "d") { KEYS.r = true; if (G.q) answer(1); }
   else if (k === " " || k === "arrowup" || k === "enter") { if (G.state === "race" && !G.q) useItem(P); e.preventDefault(); }
   steerFromPointers();
@@ -10803,7 +11073,7 @@ $("tracksBtn").onclick = showMenu; $("exitBtn").onclick = showMenu;
 $("backBtn").onclick = leave; $("quitBtn").onclick = leave; $("no3dBtn").onclick = leave;
 $("howBtn").onclick = () => { $("how").hidden = false; }; $("howOk").onclick = () => { $("how").hidden = true; };
 $("sndBtn").onclick = () => { SAVE.snd = !SAVE.snd; store(); renderMenu(); sfx.tick(); };
-$("musBtn").onclick = () => { SAVE.music = !SAVE.music; store(); renderMenu(); };
+$("musBtn").onclick = () => { SAVE.music = !SAVE.music; store(); renderMenu(); if (SAVE.music) dashMake(() => {}); };
 addEventListener("resize", size);
 document.addEventListener("visibilitychange", () => { G.paused = document.hidden; try { if (actx) document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
 
@@ -10822,7 +11092,7 @@ if (init3d()) {
   P = CARS[0];
   buildWorld(TRACKS.find(t => t.id === SAVE.track) || TRACKS[0]);
   showMenu();
-  try { if (HOST && HOST.TKD_MUSIC_WARM) HOST.TKD_MUSIC_WARM("micro"); } catch (e) {}
+  if (SAVE.music) setTimeout(() => dashMake(() => {}), 500);      // get the tune ready behind the start screen
   requestAnimationFrame(frame);
 } else no3d();
 <\/script>
@@ -18902,7 +19172,7 @@ $('#tuSnd').onclick=()=>{TA.on=!TA.on;lsSet('tkd_turbo_snd',TA.on);taPaint();if(
    Grand Prix: Dust Horizon / Copper Canyon. Turbo: Tunnel Frequency / Night Interchange. Balloon Pop: Picnic Parade / Biscuit Beach.
    Each time a game starts it picks one of its two at random (TKD_MUSIC_PICK). */
 const TKD_MUSIC_SRC="const banks=[];\nbanks[3]=[];banks[3][0]=['Picnic Parade',112,48,'47429740',0];banks[3][5]=['Biscuit Beach',126,55,'c9742974',0];\nbanks[4]=[];banks[4][0]=['Dust Horizon',148,40,'7aceca75','0368be',0];banks[4][5]=['Copper Canyon',132,41,'ac7a5370','03689dc',2];\nbanks[5]=[];banks[5][0]=['Tunnel Frequency',146,38,'07c0a753','236abe',0];banks[5][1]=['Night Interchange',132,41,'ca75703a','269be',1];\nconst R=32000,nums=s=>[...s].map(x=>parseInt(x,20)),sin=Math.sin;\nfunction platform(bank,id){\nconst fast=bank===2,[,tempo,key,h,style]=banks[bank][id],minor=fast?style===2:style===4,waltz=!fast&&style===3,water=!fast&&style===2,B=waltz?12:16,u=15/tempo,N=Math.round(16*B*u*R),out=new Float32Array(N),motif=nums(h);\nlet seed=777;\nfunction sound(s,n,l,k,v){\nlet j=Math.round(s*u*R),d=l*u,f=6.2831853*440*2**((n-69)/12);\nfor(let i=0;i<(d+.04)*R;i++){\nlet t=i/R,p=f*t,e=Math.min(1,t*250)*Math.exp(-Math.max(0,t-d)*145),z;\nif(k===0)z=(sin(p+(.4+1.5*Math.exp(-27*t))*sin(p))+.3*sin(p))*Math.exp(-2*t);\nelse if(k===1)z=sin(p+2*Math.exp(-14*t)*sin(3*p))*Math.exp(-6*t);\nelse if(k===2){p+=.19*sin(35*t)*Math.min(1,t*7);z=sin(p+(.55+.8*Math.exp(-14*t))*sin(2*p))+.31*sin(2.006*p)+.14*sin(3*p)}\nelse if(k===3)z=(sin(p)+.36*sin(3*p)+.18*sin(5*p)+.12*sin(7*p))*Math.exp(-3*t);\nelse if(k===4)z=sin(6.283*(55*t+3*(1-Math.exp(-50*t))))*Math.exp(-20*t);\nelse if(k===5){seed=seed*16807%2147483647;z=(seed/1073741824-1)*Math.exp(-36*t)}\nelse z=(sin(p)+.34*sin(2.01*p)+.12*sin(4*p))*Math.exp(-4*t);\nout[(j+i)%N]+=z*e*v}}\nlet rhythms=fast?['03689ce','03679be','02568ac','036a ce'.replace(' ', '')]:waltz?['0468','0248']:water?['069c','048ac']:['0368ce','0269c','047ac','036bce'];\nfor(let b=0;b<16;b++){\nlet j=b*B,q=b%4,mid=b>=8&&b<12,prog=minor?[0,-4,3,-2]:mid?[5,4,2,7]:id%2?[0,5,2,7]:[0,9,5,7],r=key+prog[q],m=minor?q===0:prog[q]===9||[2,4].includes(prog[q]),tri=[0,m?3:4,7,m?10:11],pat=nums(rhythms[(id+(b%2)+Number(mid))%rhythms.length]);\nif(b===15)r=key;\nfor(let x of fast?[0,3,6,8,11,14]:waltz?[0]:[0,8])sound(j+x,r-12+(x===8&&!fast?-5:x%2?12:x===6?7:0),fast?1.7:3,0,.25);\nfor(let x of fast?[2,7,10,14]:waltz?[4,8]:[4,12])for(let n of tri.slice(0,fast?4:3))sound(j+x,r+n,water?3:1.5,fast?1:6,.077);\nfor(let x=0;x<B;x+=2){if(x===0||fast&&(x===6||x===10))sound(j+x,40,2,4,fast?.46:.26);if(!water)sound(j+x,40,1,5,x%8===4?.21:.046);\nif(mid||water||fast&&b>=4)sound(j+x,r+12+tri[(x/2+b)%4],1.6,1,.058)}\npat.forEach((x,i)=>{\nif(q===3&&i>2)return;\nlet a=motif[(i+(b%2?3:0)+(mid?4:0))%8],n=key+12+a+(mid?5:0);\nif(i===0)n=r+12+tri[(b+id)%3];if(q===3&&i===2)n=b===15?key+12:r+12;\nlet l=q===3&&i===2?B-x-1:((pat[i+1]??B)-x)*(water?.95:fast?.81:.57),s=j+x+(!fast&&style===0&&x%4===2?.56:0),k=fast?2:water||waltz?6:3;\nsound(s,n,l,k,.175);if(fast||water)sound(s+3,n,l,k,.042);if(b>=12&&i%2===0)sound(s,n-12,l,1,.08)\n});\nif(q===3&&b!==15)for(let i=0;i<3;i++)sound(j+B-3+i,key+12+motif[i],.8,1,.12)\n}return out.map(x=>Math.tanh(1.48*x))}\n\nfunction stereo(bank,id){\nlet [,bpm,key,h,r,v]=banks[bank][id],club=bank===5,u=15/bpm,N=Math.round(256*u*R),L=new Float32Array(N),D=new Float32Array(N),cache={},seed=71,hook=nums(h),rh=nums(r).sort((a,b)=>a-b);\nfunction hit(s,k,n,l,vol,pan=0){\nlet key=[k,n,l].join(),a=cache[key],d=l*u,j=Math.round(s*u*R);\nif(!a){\na=cache[key]=new Float32Array(Math.ceil((d+.055)*R));\nlet f=6.283185*440*2**((n-69)/12),last=0,lp=0;\nfor(let i=0;i<a.length;i++){\nlet t=i/R,p=f*t,z=0,e=Math.min(1,t*430)*Math.exp(-Math.max(0,t-d)*105);\nseed=seed*16807%2147483647;let x=seed/1073741824-1;\nswitch(k){\ncase 'K':z=sin(6.283*(49*t+3.6*(1-Math.exp(-45*t))))*Math.exp(-(club?11:16)*t)+x*.25*Math.exp(-260*t);break;\ncase 'S':z=(.6*sin(1190*t)+x)*Math.exp(-18*t)+.43*x*Math.exp(-9*t);break;\ncase 'H':z=(x-last)*Math.exp(-5*t/d);break;\ncase 'B':z=sin(p)+.45*sin(2*p+1.5*Math.exp(-25*t)*sin(p))+.17*sin(3*p);break;\ncase 'G':z=Math.tanh(2.6*(sin(p)+.87*sin(1.499*p)+.26*sin(2.01*p)))*Math.exp(-3*t);break;\ncase 'F':p+=.3*sin(34*t)*Math.min(1,5*t)-.9*(1-Math.exp(-50*t));z=Math.tanh(1.65*(sin(p)+.44*sin(2*p)+.23*sin(3.003*p)))+.21*sin(1.005*p);break;\ncase 'P':z=(sin(p)+sin(p*1.006)+.35*sin(2*p))*Math.min(1,t*9)*.6;break;\ncase 'A':z=Math.tanh(1.6*sin(p+(.3+2.4*Math.exp(-13*t))*sin(p)))*Math.exp(-4*t);break;\ndefault:z=(sin(p+1.6*Math.exp(-15*t)*sin(2*p))+sin(.994*p)+.4*sin(2.008*p))*Math.exp(-5*t)*.65\n}\nlast=x;lp+=.34*(z-lp);a[i]=e*(k==='G'||k==='F'?lp:z)\n}}\nfor(let i=0;i<a.length;i++){let q=(j+i)%N;L[q]+=a[i]*vol*(1-pan);D[q]+=a[i]*vol*(1+pan)}\n}\nfor(let b=0;b<16;b++){\nlet s=b*16,q=b%4,breakdown=b>=8&&b<10,root=key+[[0,-4,3,-2],[0,3,5,-2],[0,-2,-4,-2],[0,5,3,7]][v][(q+(b>=8&&b<12?2:0))%4],ch=[0,[0,5,7].includes(root-key)?3:4,7,10];\nif(!breakdown){\nfor(let t of (club&&v!==2?[0,4,8,12]:[[0,6,8,11],[0,3,8,10],[0,6,10,13],[0,7,8,14]][v]))hit(s+t,'K',0,3,.62);\nfor(let t of q===3?[4,12,14,15]:[4,12])hit(s+t,'S',0,2,.34);\nfor(let t=0;t<16;t+=v===2?1:2)hit(s+t,'H',0,t%4===2?1.4:.45,t%4===2?.115:.058,t%4?.32:-.28);\nif(!q)hit(s,'H',0,6,.13,-.4);\n}\nch.forEach((n,i)=>hit(s,'P',root+12+n,15,breakdown?.078:.034,i%2?.53:-.53));\nif(club){\nif(!breakdown)rh.forEach((t,i)=>hit(s+t,'B',root+(hook[i]%12===7?7:0)-(root>=41?12:0),1.5,.27));\nfor(let t of v===1?[2,7,10,14]:[3,10])ch.forEach((n,i)=>hit(s+t,'C',root+12+n,2,.076,i%2?.38:-.38));\nif(b>=4||q%2)for(let i=0;i<8;i++){let t=i*2+(v===3?1:0);hit(s+t,v===1?'C':'A',root+12+hook[(i+q*2)%8],1.65,.155,i%2?.36:-.36)}\n}else{\nfor(let t of [0,2,4,6,8,10,12,14])hit(s+t,'B',root+(t===6?7:t===14?12:0),1.65,.195);\nif(!breakdown)for(let t of rh){hit(s+t,'G',root+12,1.7,.118,-.63);hit(s+t+.12,'G',root+12,1.7,.099,.63)}\nrh.forEach((t,i)=>{if(q===3&&i>2)return;let n=key+24+hook[(i+q*2+(b>=8?3:0))%8],l=q===3&&i===2?7:((rh[i+1]??16)-t)*.91;hit(s+t,breakdown?'C':'F',n,l,.19);hit(s+t+3,'F',n,l,.044,.65)})\n}}\nfor(let i=0;i<N;i++){let j=(i+N-Math.round(u*3*R))%N;let l=L[i],d=D[i];L[i]=Math.tanh(1.19*(l+.11*D[j]));D[i]=Math.tanh(1.19*(d+.11*L[j]))}\nreturn [L,D]}\nconst LIST={'Picnic Parade':[3,0],'Biscuit Beach':[3,5],'Dust Horizon':[4,0],'Copper Canyon':[4,5],'Tunnel Frequency':[5,0],'Night Interchange':[5,1]},cache={};\nfunction REND(name){const w=LIST[name];if(!w)return null;const [b,i]=w,a=b>=4?stereo(b,i):[platform(b,i)];return{sr:R,ch:a}}\n";
-const TKD_MUSIC_SETS={gp:['Dust Horizon','Copper Canyon'],turbo:['Tunnel Frequency','Night Interchange'],bp:['Picnic Parade','Biscuit Beach'],micro:['Picnic Parade','Biscuit Beach']};
+const TKD_MUSIC_SETS={gp:['Dust Horizon','Copper Canyon'],turbo:['Tunnel Frequency','Night Interchange'],bp:['Picnic Parade','Biscuit Beach']};
 const TKD_MUS={w:null,cache:{},wait:{}};
 function tkdMusSync(name){let r=null;try{r=new Function(TKD_MUSIC_SRC+'return REND;')()(name)}catch(e){}return r}
 function tkdMusDone(name,r){TKD_MUS.cache[name]=r||false;const f=TKD_MUS.wait[name]||[];delete TKD_MUS.wait[name];f.forEach(cb=>{try{cb(r||null)}catch(e){}})}
@@ -19938,8 +20208,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.130';
+const APP_VERSION='3.131';
 const VERSION_NOTES=[
+['3.131','Micro Taekwondo (still for testing only): calmer steering, boxes are now a power-up or a question (a wrong answer spins you out), answers moved away from the steering buttons, its own tune “Dojang Dash”, and on Sparring Squiggle a flying short cut, a giant doing side kicks, and people who really should sit down around the area.'],
 ['3.130','New game to try, for testing only: Micro Taekwondo, a race of tiny cars round the dojang floor (developer mode, tick “See beta releases”, then look under Games). Everything else is unchanged.'],
 ['3.128','Training manual theme: the Hangman picture is now one letter short of being solved, and Learn, Games and Game Shows are locked in place, so they no longer slide or bounce when you drag them.'],
 ['3.127','Training manual theme: Learn, Games and Game Shows now always fit one screen on any phone, with no sliding. Your grade is only shown in Settings. Also fixed for everyone: the Chaser had lost his skin colour on his start screen.'],

@@ -66,6 +66,8 @@ function buildWorld(def) {
     c.fillStyle = "#12183a"; c.font = "900 92px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MICRO TAEKWONDO", w / 2, h / 2 + 6, w - 190); })) }));
   ban.position.set(TR.X[0], 5.3, TR.Z[0]); ban.rotation.y = -(a0 + Math.PI / 2); g.add(ban);
 
+  buildFun(g, solid, soft, placed);
+
   // ----- signs before the bends: a folded card with an arrow and the Korean for left (Wen) or right (Orun) -----
   for (const s of LAY.signs) {
     let p = null;

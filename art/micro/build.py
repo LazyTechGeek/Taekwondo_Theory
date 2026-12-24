@@ -1,9 +1,9 @@
-"""Micro Taekwondo: puts the game's parts together (a.js + b.js + c.js inside shell.html) and writes them into the app
+"""Micro Taekwondo: puts the game's parts together (a.js + b.js + d.js + m.js + c.js inside shell.html) and writes them into the app
 (index.html) as <script type="text/plain" id="mtSrc">.  Run from anywhere:  python3 art/micro/build.py
 Edit the parts here, never the block in index.html: the next build would overwrite it."""
 import re,subprocess,sys,os,tempfile
 D=os.path.dirname(os.path.abspath(__file__))+'/';APP=os.path.join(D,'..','..','index.html')
-js=''.join(open(D+f,encoding='utf-8').read() for f in('a.js','b.js','c.js'))
+js=''.join(open(D+f,encoding='utf-8').read() for f in('a.js','b.js','d.js','m.js','c.js'))
 t=os.path.join(tempfile.gettempdir(),'micro-game.js');open(t,'w',encoding='utf-8').write(js)
 r=subprocess.run(['node','--check',t],capture_output=True,text=True)
 if r.returncode:print(r.stderr[:1500]);sys.exit(1)
