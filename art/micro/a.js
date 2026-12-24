@@ -46,12 +46,12 @@ const STEP = 0.5;                        // the track is worked out as a point e
 // REAL-LIFE SCALE (Dave: the sizes must agree, or it does not feel tiny). One unit is about 9 cm: a car is 20 cm long, a
 // grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
 // PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
-const PS = { headguard: 0.6, shield: 1, shieldup: 1, glove: 0.72, footguard: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.78, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
+const PS = { headguard: 0.6, shield: 1, shieldup: 1, glove: 0.72, footguard: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.72, paddle2: 0.72, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
 const PERSON = 0.88;
 // what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
 const THEMES = {
-  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "apple"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "glove", "phone", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
-  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard", "tape"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard", "glove", "tape", "footguard", "bottle", "beltroll"], sky: "#e6d8bd" },
+  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "paddle2"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "glove", "phone", "paddle2", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
+  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard", "tape"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard", "paddle", "tape", "footguard", "bottle", "beltroll"], sky: "#e6d8bd" },
   field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
 };
 const TRACKS = [
@@ -386,9 +386,21 @@ const PROPS = {
     for (const x of [-1, 1]) p.push({ g: t3CylX(1.19, 0.34, 20), c: RED, m: M4(x * 1.15, 1.05, 0, 0, 0, 0, 1, 0.93, 1.05) }, { g: t3CylX(0.95, 4.5, 18), c: "#343846", m: M4(0, 1.05, 0) });
     for (const z of [-1, 1]) p.push({ g: new T.TorusGeometry(1.0, 0.11, 6, 16, Math.PI), c: RED, m: M4(0, 1.75, z * 0.62, z * 0.5) });
     return p; } },
-  paddle: { r: 2.6, build: () => [
-    { g: cyl(1.5, 1.5, 0.5, 20), c: "#2b5fd0", m: M4(0.9, 0.28, 0, 0, 0, 0, 1.35, 1, 1) }, { g: cyl(1.1, 1.1, 0.54, 18), c: WHITE, m: M4(0.9, 0.29, 0, 0, 0, 0, 1.3, 1, 1) },
-    { g: cyl(0.6, 0.6, 0.58, 14), c: "#2b5fd0", m: M4(0.9, 0.3, 0, 0, 0, 0, 1.3, 1, 1) }, { g: t3Box(2.2, 0.4, 0.5), c: DARK, m: M4(-1.9, 0.24, 0) }] },
+  // a double kick paddle (from Dave's photo): two teardrop pads one on the other, a straight white edge laced in black, a wrist strap
+  paddle: { r: 3.1, build: c => {
+    const BLUE = c || "#1a3fe0", p = [], H = -Math.PI / 2;
+    const line = [[-1.62, 0.95], [0.4, 1.0], [1.75, 0.98], [2.5, 0.62], [2.85, -0.05], [2.72, -0.85], [2.1, -1.36], [1.3, -1.34], [0.55, -0.88], [-0.1, -0.32], [-0.72, 0.12], [-1.2, 0.27], [-1.68, 0.26]];
+    const pad = t3Poly(new T.CatmullRomCurve3(line.map(([a, b]) => new T.Vector3(a, b, 0)), true, "centripetal").getPoints(46).slice(0, -1).map(q => [q.x, q.y]));
+    for (const [y, tilt, turn] of [[0.27, 0, 0], [0.7, 0.035, 0.035]]) {
+      const b = M4(0, y, 0, 0, turn, tilt), q = (g, col, ...m) => p.push({ g, c: col, m: b.clone().multiply(M4(...m)) });
+      q(t3Ex(pad, 0.42, 0.13), BLUE, 0, 0, 0, H);
+      q(t3Box(3.5, 0.3, 0.16), WHITE, 0.08, 0, -0.97); q(t3Box(3.45, 0.05, 0.17), WHITE, 0.08, 0.2, -0.93);      // the white edge, wrapped over the top
+      for (let k = 0; k < 12; k++) q(t3Box(0.045, 0.03, 0.15), DARK, -1.5 + k * 0.287, 0.22, -0.93, 0, 0.5);      // the lacing
+    }
+    for (let k = 0; k < 11; k++) p.push({ g: t3Box(0.045, 0.62, 0.03), c: DARK, m: M4(-1.5 + k * 0.315, 0.48, -1.06, 0, 0, 0.35) });
+    p.push({ g: t3Box(0.6, 0.86, 0.72), c: BLUE, m: M4(-1.5, 0.46, -0.6) }, { g: t3Box(0.95, 0.1, 0.42), c: DARK, m: M4(-2.2, 0.3, -0.6, 0, 0, 0.32) }, { g: t3Box(1.05, 0.08, 0.42), c: DARK, m: M4(-3.05, 0.08, -0.52, 0, 0.16) });      // the end of the handle and the strap
+    return p; } },
+  paddle2: { r: 3.1, build: () => PROPS.paddle.build("#22232a") },
   bottle: { r: 1.9, build: () => [
     { g: cyl(0.66, 0.66, 0.7, 14), c: "#2a3040", m: M4(0, 6.0, 0) }, { g: cyl(0.5, 0.5, 0.4, 12), c: "#d9eef7", m: M4(0, 5.5, 0) }, { g: new T.TorusGeometry(0.42, 0.09, 6, 12), c: "#2a3040", m: M4(0, 6.6, 0) }],
     glass: () => [{ g: cyl(1.3, 1.3, 4.4, 20), c: "#e4f3fa", m: M4(0, 2.25, 0) }, { g: cyl(1.3, 0.55, 0.9, 20), c: "#e4f3fa", m: M4(0, 4.9, 0) }, { g: cyl(1.14, 1.14, 2.7, 18), c: "#4fa9e4", m: M4(0, 1.5, 0) }] },
