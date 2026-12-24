@@ -67,6 +67,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 /* ---------- start, how to play, results ---------- */
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:var(--st) var(--sr) var(--sb) var(--sl)}
 #menu{justify-content:space-between;background:linear-gradient(#0b1020ee 0,#0b102099 20%,#0b102000 38%,#0b102000 50%,#0b1020b8 66%,#0b1020f2 100%)}
+#say{position:absolute;left:0;top:0;pointer-events:none;background:#fff;color:#12183a;border:3px solid #12183a;border-radius:14px;padding:7px 12px;font-weight:800;font-size:min(1.05rem,4.4vw);line-height:1.15;white-space:nowrap;opacity:0;transition:opacity .18s}
+#say.on{opacity:1}
+#say::after{content:"";position:absolute;left:var(--tip,50%);bottom:-9px;width:12px;height:12px;margin-left:-7px;background:#fff;border:solid #12183a;border-width:0 3px 3px 0;transform:rotate(45deg)}
 #menuTop{width:100%;display:flex;justify-content:space-between;align-items:center}
 #title{text-align:center;margin-top:6px;line-height:.92}
 #title span{display:block;font-size:min(9vw,2.4rem);color:#fff}
@@ -122,7 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
   <div id="place" class="out"><span id="placeNo">4</span><sup id="placeSuf">TH</sup></div>
   <div id="msg" class="out"></div>
   <div id="pop" class="out"></div>
-  <div id="tannoy"><svg viewBox="0 0 48 48"><path d="M6 19h9L34 8v32L15 29H6z" fill="#12183a"/><path d="M17 30l4 12h-7l-4-13z" fill="#12183a"/><path d="M39 17c3 4 3 10 0 14" fill="none" stroke="#12183a" stroke-width="4" stroke-linecap="round"/></svg><b>Please sit down around the area!</b></div>
+  <div id="tannoy"><svg viewBox="0 0 48 48"><path d="M6 19h9L34 8v32L15 29H6z" fill="#12183a"/><path d="M17 30l4 12h-7l-4-13z" fill="#12183a"/><path d="M39 17c3 4 3 10 0 14" fill="none" stroke="#12183a" stroke-width="4" stroke-linecap="round"/></svg><b>Please sit down around the area</b></div>
   <div id="shield" class="pill" hidden>Head guard on</div>
   <button class="steer" id="btnL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 6.500 12l9 8z" fill="#fff"/></svg></button>
   <button class="steer" id="btnR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.500 4l9 8-9 8z" fill="#fff"/></svg></button>
@@ -135,6 +138,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;margin:0}
 </div>
 
 <div id="menu" class="screen">
+  <div id="say">Please sit down around the area</div>
   <div style="width:100%">
     <div id="menuTop"><button class="pill" id="backBtn">← Menu</button></div>
     <div id="title" class="out"><span>MICRO</span><b>TAEKWONDO</b><i>BETA</i></div>
