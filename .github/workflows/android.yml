@@ -1,0 +1,86 @@
+name: Android app
+
+# Builds the Android app (android/) around the web app. The web app updates itself inside the app, so a new APK is only
+# needed when something in android/ changes.
+on:
+  push:
+    branches: [main, pending-android]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/pending-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - name: Build (test copy holds an older web app, so the update can be tried for real)
+        run: |
+          android/bundle.sh e46ab5f
+          cd android && gradle :app:assembleDebug 2>&1 | tee ../build.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Check that a signed release builds (with a throwaway key)
+        run: |
+          export ANDROID_KEY_FILE=$RUNNER_TEMP/t.p12 ANDROID_KEY_PASS=throwaway
+          keytool -genkeypair -storetype PKCS12 -keystore $ANDROID_KEY_FILE -storepass $ANDROID_KEY_PASS -alias taekwondo -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 36500 -dname "CN=test"
+          cd android && gradle :app:assembleRelease 2>&1 | tee -a ../build.log; test ${PIPESTATUS[0]} -eq 0
+          $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner verify -v app/build/outputs/apk/release/app-release.apk | head -8 | tee -a ../sign.txt; ls -l app/build/outputs/apk/release | tee -a ../sign.txt
+      - name: Allow the emulator to use the machine's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try it on an emulated phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: |
+            pip install -q websocket-client
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            python3 android/ci/test.py
+      - name: Keep the results
+        if: always()
+        run: |
+          mkdir -p out; cp sign.txt out/ || true; tail -60 build.log > out/build.txt || true; grep -E "^e: |error:" build.log >> out/build.txt || true
+          cd out && git init -q && git checkout -q -b android-test-results && git add -A
+          git -c user.name=LazyTechGeek -c user.email=dave@lazytechgeek.co.uk commit -qm "Android test results, run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-test-results
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - name: Build, sign and publish
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEY" ]; then echo "::warning::No ANDROID_KEY secret yet, so nothing was published"; exit 0; fi
+          # the secret is one line: password:key file in base64
+          export ANDROID_KEY_PASS="${ANDROID_KEY%%:*}" ANDROID_KEY_FILE="$RUNNER_TEMP/key.p12"
+          echo "::add-mask::$ANDROID_KEY_PASS"
+          printf '%s' "${ANDROID_KEY#*:}" | base64 -d > "$ANDROID_KEY_FILE"
+          android/bundle.sh
+          (cd android && gradle :app:assembleRelease)
+          cp android/app/build/outputs/apk/release/app-release.apk TaekwondoTheory.apk
+          gh release create "app-v$RUN" TaekwondoTheory.apk --target "$GITHUB_SHA" --title "Taekwondo Theory for Android 1.$RUN" \
+            --notes "Download TaekwondoTheory.apk on an Android phone and open it. After that the app updates itself: Settings, Check for updates." --latest
