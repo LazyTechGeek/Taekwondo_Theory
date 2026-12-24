@@ -213,8 +213,7 @@ function init3d() {
       for (let k = 0; k < 8; k++) { const y = 10 + k * 15.4; c.fillStyle = "rgba(0,0,0,.2)"; c.fillRect(0, y - 1, w, 4); c.fillStyle = "rgba(255,255,255,.75)"; for (let x = 0; x < w; x += 16) c.fillRect(x + (k % 2) * 8, y - 1, 9, 2.4); }
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(0,0,0,.4)"); g.addColorStop(0.09, "rgba(0,0,0,0)"); g.addColorStop(0.91, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.4)"); c.fillStyle = g; c.fillRect(0, 0, w, h);
     }, true);
-    W3.ropeTex = canvasTex(64, 64, (c, w) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, w); c.lineCap = "round"; for (let k = -2; k < 5; k++) { c.strokeStyle = "rgba(70,50,20,.6)"; c.lineWidth = 7; c.beginPath(); c.moveTo(k * 32, w); c.quadraticCurveTo(k * 32 + 20, w / 2, k * 32 + 44, 0); c.stroke(); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 3; c.beginPath(); c.moveTo(k * 32 + 14, w); c.quadraticCurveTo(k * 32 + 34, w / 2, k * 32 + 58, 0); c.stroke(); } }, true);
-    W3.mBelt = new T.MeshLambertMaterial({ vertexColors: true, map: W3.beltTex, side: T.DoubleSide }); W3.mRope = new T.MeshLambertMaterial({ vertexColors: true, map: W3.ropeTex, side: T.DoubleSide });
+    W3.mBelt = new T.MeshLambertMaterial({ vertexColors: true, map: W3.beltTex, side: T.DoubleSide });
     W3.mFlat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     buildRoom(); buildCars(); buildPools();
     W3.ok = true; size(); return true;
