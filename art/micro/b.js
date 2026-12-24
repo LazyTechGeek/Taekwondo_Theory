@@ -104,7 +104,7 @@ function buildWorld(def) {
   let ki = 0;
   for (let i = U(10); i < N - U(8); i += U(5.2)) {
     const first = r() < 0.5 ? -1 : 1, kind = kinds[ki % kinds.length], P = PROPS[kind], sc = PS[kind] * (0.96 + r() * 0.08), far = r() * r() * 9, rot = r() * TAU;
-    for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind === "headguard" ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
+    for (const sd of [first, -first]) { const q = trackAt(i, sd * (HW + 1.9 + P.r * sc + far), T1); if (clear(q.x, q.z, P.r * sc)) { addProp(kind, q.x, q.z, kind.startsWith("headguard") ? -TR.ANG[i] + Math.PI + (rot / TAU - 0.5) * 1.4 : rot, sc); ki++; break; } }
   }
 
   // ----- board ramps: a jump and a burst of speed -----
@@ -169,7 +169,7 @@ function buildWorld(def) {
   // ----- sparring gear to knock about (it comes back a few seconds later) -----
   GEAR.length = 0; BAGS.length = 0; OBST.length = 0;
   for (const c of LAY.gear) {
-    const p = trackAt(c.i, c.d, T1), sc = PS[c.kind], ry = c.kind === "headguard" ? -p.a + Math.PI + (c.ry / TAU - 0.5) : c.ry, m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
+    const p = trackAt(c.i, c.d, T1), sc = PS[c.kind], ry = c.kind.startsWith("headguard") ? -p.a + Math.PI + (c.ry / TAU - 0.5) : c.ry, m = new T.Mesh(W3.geoGear[c.kind], W3.mShiny), s = new T.Mesh(W3.geoBlob, W3.mShadow);
     m.userData.keep = s.userData.keep = true; m.position.set(p.x, 0, p.z); m.rotation.y = ry; m.scale.setScalar(sc); s.position.set(p.x + 0.25, 0.04, p.z + 0.2); s.scale.set(PROPS[c.kind].r * sc * 2, 1, PROPS[c.kind].r * sc * 2); g.add(m, s);
     GEAR.push({ x: p.x, z: p.z, ry, mesh: m, sh: s, gone: false, t: 0, fx: 0, fy: 0, fz: 0, vx: 0, vy: 0, vz: 0 });
   }
@@ -252,7 +252,7 @@ function buildPools() {
     c.strokeStyle = "#b85a00"; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, w - 10);
     c.font = "900 96px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#8a4300"; c.lineWidth = 12; c.strokeText("?", w / 2, w / 2 + 6); c.fillStyle = "#fff"; c.fillText("?", w / 2, w / 2 + 6); }), emissive: "#3a2600" });
 W3.geoGear = {}; for (const k of new Set(Object.values(THEMES).flatMap(t => t.gear))) W3.geoGear[k] = t3Merge(PROPS[k].build()); W3.geoBag = t3Merge(PROPS.holdall.build());
-  W3.geoFoot = t3Merge(PROPS.footguard.build()); W3.geoShield = t3Merge(PROPS.shield.build());
+  W3.geoFoot = t3Merge(PROPS.footguard2.build()); W3.geoShield = t3Merge(PROPS.shield.build());
   for (let k = 0; k < 4; k++) { const m = new T.Mesh(W3.geoFoot, W3.mShiny); m.scale.setScalar(0.42); m.visible = false; W3.scene.add(m); SHOTS.push({ mesh: m, on: false }); }
   for (let k = 0; k < 6; k++) { const m = new T.Mesh(W3.geoShield, W3.mShiny); m.scale.setScalar(0.62); m.visible = false; W3.scene.add(m); DROPS.push({ mesh: m, on: false, gone: true, i: 0, d: 0 }); }
   const pm = W3.parts = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: "#ffffff" }), PARTS.n);

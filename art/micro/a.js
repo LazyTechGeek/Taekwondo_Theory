@@ -46,12 +46,12 @@ const STEP = 0.5;                        // the track is worked out as a point e
 // REAL-LIFE SCALE (Dave: the sizes must agree, or it does not feel tiny). One unit is about 9 cm: a car is 20 cm long, a
 // grown-up 17 units tall, a punch bag 14, a head guard 3, a water bottle 3, a trainer 3, an apple 0.9. PS = how much each model in
 // PROPS is scaled to be its true size; use it everywhere, on the track as well as beside it.
-const PS = { headguard: 0.6, shield: 1, shieldup: 1, glove: 0.72, footguard: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.72, paddle2: 0.72, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
+const PS = { headguard: 0.6, headguard2: 0.6, shield: 1, shieldup: 1, glove: 0.72, gloveup: 0.72, footguard: 0.78, footguard2: 0.78, board: 0.78, beltroll: 0.55, paddle: 0.72, paddle2: 0.72, bottle: 0.46, holdall: 1.15, trainer: 1, slider: 1, phone: 1, medal: 1, apple: 1, tape: 1, football: 1, cup: 1, blanket: 1 };
 const PERSON = 0.88;
 // what each place is like: its floor, what lies about on the track (gear) and what stands beside it (props)
 const THEMES = {
-  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "paddle2"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "glove", "phone", "paddle2", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
-  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard", "tape"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard", "paddle", "tape", "footguard", "bottle", "beltroll"], sky: "#e6d8bd" },
+  wood: { gear: ["headguard", "glove", "footguard", "paddle", "tape", "paddle2", "headguard2", "gloveup"], props: ["shield", "trainer", "paddle", "bottle", "headguard", "trainer", "gloveup", "phone", "paddle2", "footguard", "shield", "bottle", "apple", "slider", "beltroll"], sky: "#e6d8bd" },
+  mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard2", "gloveup", "footguard2"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard2", "gloveup", "paddle", "tape", "footguard2", "bottle", "beltroll"], sky: "#e6d8bd" },
   field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
 };
 const TRACKS = [
@@ -332,23 +332,43 @@ function buildRoom() {
 
 /* ---------- the giant things lying about: sparring gear, a water bottle, boards (r = the room each needs) ---------- */
 const RED = "#d8262c", DARK = "#1b1b20", WHITE = "#f3f1ea", WOOD = "#dcae72";
+// a smooth skin over a row of rings (each ring a closed loop of the same number of points): loop = the row joins up with its own start
+function skin(rings, loop) {
+  const m = rings[0].length, n = rings.length, pos = [], ix = []; for (const r of rings) for (const q of r) pos.push(...q);
+  for (let a = 0; a < (loop ? n : n - 1); a++) for (let b = 0; b < m; b++) { const c = (b + 1) % m, d = (a + 1) % n; ix.push(a * m + b, d * m + b, d * m + c, a * m + b, d * m + c, a * m + c); }
+  if (!loop) for (const [a, f] of [[0, 1], [n - 1, 0]]) { const k = pos.length / 3, o = [0, 0, 0]; for (const q of rings[a]) for (let e = 0; e < 3; e++) o[e] += q[e] / m; pos.push(...o); for (let b = 0; b < m; b++) { const c = (b + 1) % m; f ? ix.push(k, a * m + b, a * m + c) : ix.push(k, a * m + c, a * m + b); } }
+  let vol = 0; for (let q = 0; q < ix.length; q += 3) { const [A, B, C] = [0, 1, 2].map(e => ix[q + e] * 3); vol += pos[A] * (pos[B + 1] * pos[C + 2] - pos[B + 2] * pos[C + 1]) - pos[A + 1] * (pos[B] * pos[C + 2] - pos[B + 2] * pos[C]) + pos[A + 2] * (pos[B] * pos[C + 1] - pos[B + 1] * pos[C]); }
+  if (vol < 0) for (let q = 0; q < ix.length; q += 3) { const t = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = t; }      // always the right way out
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+const spow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+// a value read smoothly off a short table [[x, v], ...]
+const prof = tb => { const c = new T.SplineCurve(tb.map(q => new T.Vector2(q[0], q[1]))).getPoints(60); return x => { if (x <= c[0].x) return c[0].y; for (let k = 1; k < c.length; k++) if (x <= c[k].x) return lerp(c[k - 1].y, c[k].y, (x - c[k - 1].x) / Math.max(1e-6, c[k].x - c[k - 1].x)); return c[c.length - 1].y; }; };
+// an elastic strap lying on a body S(x, angle): x(u) is where its middle runs, hw half its width
+const strap = (S, xm, hw, a0, a1, n, out) => { const R = []; for (let k = 0; k <= n; k++) { const u = k / n, a = lerp(a0, a1, u), x = xm(u); R.push([[-hw, 0.94], [-hw, out], [0, out], [hw, out], [hw, 0.94], [0, 0.92]].map(([d, f]) => S(x + d, a, f))); } return skin(R); };
 const PROPS = {
   // a dipped-foam head guard: an open face with a thick padded edge, ear holes, long vents over the crown, a chin strap. Faces +x
-  headguard: { r: 3.0, build: () => {
-    const C = 2.55, sx = 1.04, sy = 1.02, sz = 0.92, R = 2.45, gap = 0.98, t0 = 0.33 * Math.PI, t1 = 0.8 * Math.PI, p = [], IN = "#3a0d10", LIP = "#a5151c";
-    const at = (th, ph, k) => [Math.sin(th) * Math.cos(ph) * R * sx * (k || 1), C + Math.cos(th) * R * sy * (k || 1), Math.sin(th) * Math.sin(ph) * R * sz * (k || 1)];
-    // (three.js starts its spheres at -x and goes round towards +z, so the gap in the band is put at +x)
-    const shell = (k, c, inside) => { for (const g of [new T.SphereGeometry(R * k, inside ? 14 : 20, 5, 0, TAU, 0, t0), new T.SphereGeometry(R * k, inside ? 12 : 18, inside ? 4 : 7, Math.PI + gap, TAU - gap * 2, t0, t1 - t0)]) { if (inside) { const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const a = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = a; } } p.push({ g, c, m: M4(0, C, 0, 0, 0, 0, sx, sy, sz) }); } };
-    shell(1, RED); shell(0.86, IN, true);
-    const tube = (pts, r, c) => { for (let q = 0; q + 1 < pts.length; q++) { const a = new T.Vector3(...pts[q]), d = new T.Vector3(...pts[q + 1]).sub(a), l = d.length(); p.push({ g: new T.CylinderGeometry(r, r, l * 1.12, 7, 1, true).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize())), c, m: M4(a.x + d.x / 2, a.y + d.y / 2, a.z + d.z / 2) }); } }, seq = (n, f) => Array.from({ length: n + 1 }, (_, q) => f(q / n));
-    tube(seq(5, u => at(t0 + 0.02, -gap + u * gap * 2, 0.97)), 0.3, RED);                                                  // the brow
-    for (const e of [-1, 1]) { tube(seq(3, u => at(lerp(t0, t1, u), e * (gap - 0.1 * Math.sin(u * Math.PI)), 0.96)), 0.3, RED); p.push({ g: ball(0.7, 12, 10), c: RED, m: M4(...at(0.66 * Math.PI, e * (gap + 0.06), 0.97), 0, 0, 0, 0.75, 1.15, 0.8) }); }      // cheeks
-    tube(seq(9, u => at(t1, gap + u * (TAU - gap * 2), 0.95)), 0.22, DARK);                                                  // the bottom edge
-    tube(seq(3, u => { const a = at(t1, gap, 0.93), z = lerp(a[2], -a[2], u); return [a[0] + 0.25 * Math.sin(u * Math.PI), a[1] - 0.45 * Math.sin(u * Math.PI), z]; }), 0.17, DARK);      // chin strap
-    const vent = (th, ph, w, l, tw) => { const c = at(th, ph, 1), n = new T.Vector3(c[0] / (sx * sx), (c[1] - C) / (sy * sy), c[2] / (sz * sz)).normalize(), m = new T.Matrix4().compose(new T.Vector3(...c), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tw || 0)), new T.Vector3(w, l, 1)); p.push({ g: ball(1, 10, 5), c: IN, m: m.clone().multiply(M4(0, 0, 0, 0, 0, 0, 1, 1, 0.09)) }, { g: new T.TorusGeometry(1.06, 0.13, 4, 12), c: LIP, m: m.clone().multiply(M4(0, 0, 0.02, 0, 0, 0, 1, 1, 0.5)) }); };
-    for (const e of [-1, 1]) { vent(0.52 * Math.PI, e * 1.62, 0.5, 0.62); for (const [a, b] of [[0.38, 1.35], [0.4, 1.95]]) vent(a * Math.PI, e * b, 0.2, 0.36); vent(0.17 * Math.PI, e * 0.95, 0.24, 0.62, e * 0.5); vent(0.19 * Math.PI, e * 2.2, 0.24, 0.62, -e * 0.5); }
-    vent(0.45 * Math.PI, Math.PI, 0.3, 0.55);
+  headguard: { r: 3.0, build: c => {
+    // a deep crown ring, cheek pieces that come forward round the jaw, one arch over the open top, round vents, a ring-shaped ear pad, velcro and a loose strap
+    const COL = c || "#1c3fc4", HOLE = c ? "#3a0a0c" : "#0a1442", C = 2.38, p = [], PI = Math.PI;
+    const at = (th, ph, k) => [Math.sin(th) * Math.cos(ph) * 2.5 * k, C + Math.cos(th) * 2.45 * k, Math.sin(th) * Math.sin(ph) * 2.2 * k];
+    const sec = (n, t0, t1, ph) => Array.from({ length: n }, (_, q) => { const a = q / n * TAU; return [lerp(t0, t1, 0.5 - 0.5 * spow(Math.cos(a), 0.75)), 0.9 + 0.12 * spow(Math.sin(a), 0.55), ph]; });
+    p.push({ g: skin(Array.from({ length: 24 }, (_, k) => sec(10, 0.25 * PI, 0.45 * PI, 0).map(([t, r]) => at(t, k / 24 * TAU, r + 0.015))), true), c: COL });
+    const open = prof([[0, 0.75], [0.3, 1.0], [0.55, 0.9], [0.8, 0.56], [1, 0.6]]), rows = [];
+    for (let k = 0; k <= 22; k++) { const u = k / 22, e = Math.abs(u * 2 - 1), end = k === 0 || k === 22 ? 0.35 : 1; rows.push(sec(16, 0.38 * PI, lerp(0.76, 0.84, Math.pow(e, 1.6)) * PI, 0).map(([t, r]) => { const v = clamp((t / PI - 0.38) / 0.46, 0, 1), g = open(v); return at(t, lerp(g, TAU - g, u), 0.9 + (r - 0.9) * end); })); }
+    p.push({ g: skin(rows), c: COL });
+    p.push({ g: skin(Array.from({ length: 11 }, (_, k) => { const a = lerp(-0.3, 0.3, k / 10) * PI, w = 0.5 + 0.35 * Math.pow(Math.abs(k / 5 - 1), 2); return Array.from({ length: 10 }, (_, q) => { const b = q / 10 * TAU, r = 1.0 - 0.07 * Math.pow(Math.abs(k / 5 - 1), 3) + 0.1 * spow(Math.sin(b), 0.6); return [Math.sin(a) * 2.5 * r, C + Math.cos(a) * 2.45 * r, w * spow(Math.cos(b), 0.6)]; }); })), c: COL });
+    const face = (th, ph, k, tw) => { const q = at(th, ph, k), n = new T.Vector3(q[0] / 6.25, (q[1] - C) / 6, q[2] / 4.84).normalize(); return new T.Matrix4().compose(new T.Vector3(...q), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tw || 0)), new T.Vector3(1, 1, 1)); };
+    const hole = (th, ph, r) => p.push({ g: new T.CircleGeometry(r, 12), c: HOLE, m: face(th * PI, ph, 1.045) });
+    for (const e of [-1, 1]) {
+      for (const [t, h, r] of [[0.35, 1.25, 0.2], [0.35, 1.85, 0.22], [0.35, 2.5, 0.22], [0.44, 1.52, 0.2], [0.48, 1.92, 0.26], [0.5, 2.34, 0.26], [0.49, 2.78, 0.24], [0.61, 2.16, 0.25], [0.63, 2.55, 0.25]]) hole(t, e * h, r);
+      const m = face(0.6 * PI, e * 1.52, 1.0); p.push({ g: new T.TorusGeometry(0.5, 0.27, 8, 16), c: COL, m: m.clone().multiply(M4(0, 0, 0.02, 0, 0, 0, 1, 1.15, 0.85)) }, { g: new T.CircleGeometry(0.5, 14), c: COL, m: m.clone().multiply(M4(0, 0, 0.1)) }, { g: new T.CircleGeometry(1, 12), c: HOLE, m: m.clone().multiply(M4(0, 0, 0.13, 0, 0, 0.35, 0.13, 0.36, 1)) });
+      p.push({ g: t3Box(0.62, 0.5, 0.06), c: "#17181d", m: face(0.71 * PI, e * 0.98, 1.01) });
+    }
+    const J = at(0.77 * PI, -0.75, 0.97), path = new T.CatmullRomCurve3([J, [J[0] + 0.35, 0.3, J[2] - 0.1], [J[0] + 0.85, 0.07, J[2] - 0.05], [J[0] + 1.7, 0.07, J[2] + 0.25], [J[0] + 2.4, 0.09, J[2] + 0.2]].map(q => new T.Vector3(...q))).getPoints(12);
+    p.push({ g: skin(path.map((q, k) => { const d = path[Math.min(12, k + 1)].clone().sub(path[Math.max(0, k - 1)]).normalize(), sd = new T.Vector3(-d.z, 0, d.x).normalize(), up = sd.clone().cross(d); return [[-0.26, -0.04], [-0.26, 0.04], [0.26, 0.04], [0.26, -0.04]].map(([a, b]) => [q.x + sd.x * a + up.x * b, Math.max(0.01, q.y + up.y * b), q.z + sd.z * a + up.z * b]); })), c: "#17181d" });      // the loose strap
     return p; } },
+  headguard2: { r: 3.0, build: () => PROPS.headguard.build(RED) },
   shieldup: { r: 2.2, build: () => PROPS.shield.build().map(q => ({ g: q.g, c: q.c, m: M4(0, 3.15, 0, 0, 0, Math.PI / 2).multiply(M4(0, -1.85, 0)).multiply(q.m) })) },
   // everyday things whose size everybody knows
   trainer: { r: 2.0, build: () => { const c = "#f2f2ee", p = []; for (const [x, z, a] of [[0, -0.75, 0.08], [0.35, 0.8, -0.16]]) { const b = M4(x, 0, z, 0, a), q = (g, c, ...m) => p.push({ g, c, m: b.clone().multiply(M4(...m)) }); q(t3Ex(t3RR(3.1, 0.34, 0.16), 1.12, 0.08), "#ffffff", 0, 0.18, 0); q(t3Ex(t3Poly([[-1.5, 0.3], [-1.55, 1.35], [-0.75, 1.3], [0.1, 0.95], [1.1, 0.75], [1.55, 0.3]], true), 0.95, 0.2), "#2a4fa8", 0, 0, 0); q(t3Ex(t3RR(0.75, 0.2, 0.09), 0.5, 0.06), "#16171d", -0.95, 1.2, 0); for (let k = 0; k < 4; k++) q(t3Box(0.09, 0.05, 0.62), c, -0.25 + k * 0.27, 1.14 - k * 0.09, 0, 0, 0, -0.32); for (const e of [-1, 1]) q(t3Box(0.85, 0.12, 0.04), c, -0.35, 0.72, e * 0.49, 0, 0, 0.6); } return p; } },
@@ -364,16 +384,35 @@ const PROPS = {
     { g: t3Ex(t3RR(6.2, 3.5, 0.8), 1.6, 0.4), c: RED, m: M4(0, 1.85, 0, -0.16) },
     { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(-2.45, 1.85, 0, -0.16) }, { g: t3Ex(t3RR(1.2, 3.3, 0.5), 1.68, 0.36), c: DARK, m: M4(2.45, 1.85, 0, -0.16) },
     { g: t3Box(2.4, 0.5, 0.3), c: DARK, m: M4(0, 2.3, -0.95, -0.16) }, { g: t3Box(2.4, 0.5, 0.3), c: DARK, m: M4(0, 1.2, -0.77, -0.16) }] },
-  glove: { r: 2.7, build: () => [
-    { g: t3Blob(1.35, 2), c: WHITE, m: M4(0.95, 1.15, 0, 0, 0, 0, 1.25, 0.86, 1.08) },
-    { g: t3Limb([0.5, 0.75, 1.2], [1.7, 0.85, 1.25], 0.42), c: WHITE },
-    { g: t3Box(0.06, 0.5, 1.9), c: "#bdb8ac", m: M4(1.75, 1.6, 0, 0, 0, 0.5) }, { g: t3Box(0.06, 0.5, 1.9), c: "#bdb8ac", m: M4(1.25, 1.86, 0, 0, 0, 0.2) },
-    { g: t3CylX(1.02, 2.1, 16), c: DARK, m: M4(-1.3, 1.08, 0) }, { g: t3CylX(1.05, 0.24, 16), c: WHITE, m: M4(-0.9, 1.08, 0) }, { g: t3CylX(1.05, 0.24, 16), c: WHITE, m: M4(-1.6, 1.08, 0) }] },
-  footguard: { r: 2.6, build: () => {
-    const p = [{ g: t3Blob(1, 2), c: RED, m: M4(0.35, 0.66, 0, 0, 0, 0, 1.9, 0.64, 0.9) }, { g: t3Ex(t3RR(1.3, 1.7, 0.45), 1.5, 0.32), c: RED, m: M4(-1.15, 1.3, 0) },
-      { g: t3Box(0.55, 1.36, 1.86), c: DARK, m: M4(-0.15, 0.68, 0) }, { g: t3Box(1.34, 0.4, 1.56), c: DARK, m: M4(-1.15, 2.0, 0) }];
-    for (let k = 0; k < 5; k++) p.push({ g: t3Blob(0.27, 1), c: "#e8474c", m: M4(2.02 - Math.abs(k - 2) * 0.14, 0.72, (k - 2) * 0.36) });
+  // a semi-contact glove: a long padded back curling over at the fist, the thumb along one side, an open palm of black mesh, a wide elastic strap
+  glove: { r: 2.7, build: c => {
+    const COL = c || RED, p = [], w = prof([[-2.15, 0.88], [-1.2, 0.98], [-0.2, 1.12], [0.9, 1.3], [2.2, 1.18]]), h = prof([[-2.15, 0.6], [-1.2, 0.66], [-0.2, 0.78], [0.9, 1.02], [2.2, 0.9]]);
+    const S = (x, a, f) => { const t = x > 1.2 ? Math.sqrt(Math.max(0, 1 - Math.pow((x - 1.2) / 1.0, 2))) : x < -1.95 ? Math.sqrt(Math.max(0.3, 1 - Math.pow((x + 1.95) / 0.25, 2))) : 1; return [x, 1.0 + h(x) * t * f * spow(Math.sin(a), 0.85), w(x) * t * f * spow(Math.cos(a), 0.85)]; };
+    const xs = [-2.15, -2.05, -1.9, -1.4, -0.8, -0.2, 0.4, 0.9, 1.25, 1.55, 1.8, 2.0, 2.12, 2.18], ring = (x, f) => Array.from({ length: 18 }, (_, k) => S(x, k / 18 * TAU, f || 1));
+    p.push({ g: skin(xs.map(x => ring(x))), c: COL });
+    p.push({ g: skin(Array.from({ length: 9 }, (_, k) => { const x = lerp(-2.1, 0.62, k / 8), ww = lerp(0.42, 1.05, k / 8); return [-1, -0.5, 0, 0.5, 1].map(e => S(x, -Math.PI / 2 + e * ww * 0.85, 1.07)).concat([1, 0.5, 0, -0.5, -1].map(e => S(x, -Math.PI / 2 + e * ww * 0.85, 0.95))); })), c: "#1a1b20" });      // the mesh palm
+    p.push({ g: ball(1, 16, 10), c: COL, m: M4(1.12, 0.42, 0, 0, 0, 0, 0.8, 0.5, 1.1) });                                      // the fingers curl under
+    p.push({ g: t3Limb([-0.5, 0.8, 0.8], [0.9, 0.84, 1.24], 0.45), c: COL });      // the thumb
+    p.push({ g: strap(S, () => -1.2, 0.46, 0, TAU, 20, 1.11), c: "#17181d" });
+    p.push({ g: t3Box(0.86, 0.07, 0.6), c: "#f2f0ea", m: M4(-1.2, 1.755, 0.12) }, { g: t3Box(0.76, 0.09, 0.5), c: "#17181d", m: M4(-1.2, 1.76, 0.12) });      // the tab
     return p; } },
+  gloveup: { r: 2.7, build: () => PROPS.glove.build().map(q => ({ g: q.g, c: q.c, m: M4(0, 1.92, 0, Math.PI).multiply(q.m || M4(0, 0, 0)) })) },      // the same, palm up
+  // a foot guard: a smooth toe cap, a padded collar open down the front, elastic crossing over the instep, a bound edge round the sole
+  footguard: { r: 2.6, build: c => {
+    const COL = c || "#2b2c33", ST = c ? "#17181d" : "#0c0d10", p = [], w = prof([[-1.75, 0.74], [-0.8, 0.84], [0.4, 0.98], [1.3, 1.02], [2.2, 0.86]]), h = prof([[-1.75, 1.25], [-0.6, 1.5], [0.2, 1.42], [1.0, 1.05], [2.2, 0.62]]);
+    const S = (x, a, f) => { const t = x > 1.15 ? Math.sqrt(Math.max(0, 1 - Math.pow((x - 1.15) / 1.1, 2))) : x < -1.35 ? Math.sqrt(Math.max(0, 1 - Math.pow((x + 1.35) / 0.55, 2))) : 1, q = Math.sin(a); return [x, 0.32 + (q > 0 ? h(x) * Math.pow(t, 0.7) * Math.pow(q, 0.9) : 0.24 * spow(q, 0.5)) * f, w(x) * t * f * spow(Math.cos(a), 0.8)]; };
+    p.push({ g: skin([-1.89, -1.84, -1.7, -1.4, -0.9, -0.3, 0.3, 0.8, 1.2, 1.55, 1.85, 2.05, 2.18, 2.24].map(x => Array.from({ length: 18 }, (_, k) => S(x, k / 18 * TAU, 1)))), c: COL });
+    const sole = (y, k, col) => p.push({ g: skin([y, y + 0.12].map(yy => Array.from({ length: 28 }, (_, q) => { const a = q / 28 * TAU, x = 0.175 + 2.13 * Math.cos(a) * k; return [x, yy, w(clamp(x, -1.75, 2.2)) * 1.06 * k * spow(Math.sin(a), 0.75)]; }))), c: col });
+    sole(0.02, 1, ST);
+    // the collar: rolled over at the top, split at the front
+    const col = []; for (let k = 0; k <= 16; k++) { const a = lerp(0.42, TAU - 0.42, k / 16), end = k === 0 || k === 16 ? 0.5 : 1; col.push(Array.from({ length: 12 }, (_, q) => { const b = q / 12 * TAU, y = 1.75 + 0.95 * spow(Math.sin(b), 0.8) * (end < 1 ? 0.86 : 1), r = 0.77 + 0.2 * spow(Math.cos(b), 0.7) * end - 0.05 * (y - 1.7); return [-0.86 + Math.cos(a) * r * 1.1 - 0.1 * (y - 1.2), y, Math.sin(a) * r * 0.92]; })); }
+    p.push({ g: skin(col), c: COL }, { g: cyl(0.6, 0.62, 0.1, 16), c: "#08090b", m: M4(-0.9, 1.62, 0) });
+    // the elastic: two straps crossing over the instep, one of them round the ankle
+    for (const e of [-1, 1]) p.push({ g: strap(S, u => 0.42 + e * lerp(-0.62, 0.62, u), 0.23, -0.1, Math.PI + 0.1, 12, 1.06 + e * 0.02), c: e > 0 ? "#24252c" : ST });
+    const an = []; for (let k = 0; k <= 18; k++) { const a = lerp(0.35, TAU - 0.35, k / 18), y = 1.72 + 0.12 * -Math.cos(a), r = 1.02; an.push([[-0.27, 0.93], [-0.27, 1], [0.27, 1], [0.27, 0.93]].map(([d, f]) => [-0.9 + Math.cos(a) * r * f * 1.09, y + d, Math.sin(a) * r * f * 0.93])); }
+    p.push({ g: skin(an), c: ST });
+    return p; } },
+  footguard2: { r: 2.6, build: () => PROPS.footguard.build(RED) },
   board: { r: 3.6, build: () => {
     const p = [{ g: t3Box(4.3, 0.34, 3.5), c: WOOD, m: M4(-1.2, 0.17, 0, 0, 0.12) }, { g: t3Box(3.6, 0.34, 3.5), c: "#d2a063", m: M4(2.9, 0.17, 0.5, 0, -0.3) }];
     for (let k = 0; k < 5; k++) p.push({ g: t3Box(0.7, 0.33, 0.6), c: "#c9945a", m: M4(1.05 + (k % 2) * 0.3, 0.17, (k - 2) * 0.72, 0, 0.7) }, { g: t3Box(0.04, 0.35, 3.2), c: "#b98a52", m: M4(-2.6 + k * 0.7, 0.18, 0, 0, 0.12) });
