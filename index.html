@@ -1133,8 +1133,60 @@ body.mt #home .mode .nmPic{flex:1 1 0;height:0!important;min-height:44px}
 body.mt .wrap:has(>#chSetup:not(.hide)){padding-bottom:12px}
 @media (max-height:760px){body.mt #chSetup .rules{font-size:.82rem;line-height:1.35;padding:10px 12px}body.mt #chSetup h2{margin-top:8px;margin-bottom:6px}body.mt #chSetup .chHero .portrait{width:92px;height:92px}}
 body.mt #home .mode :is(.hTx,.hShowTx),body.mt #home .mode>b{flex:none}
+/* ===== CARTOON 2 THEME (3.146; body.nm.c2 = the tabbed menu above, dressed on its own: nothing here is shared with body.mt) =====
+   Pictures fill the whole card (img/menu-cartoon2/, made by art/menu-manual/export_cartoon2.py), the title sits over a navy fade. Menu screen only.
+   .c2f = this card has no Cartoon 2 picture yet, so it shows the Training manual one on a plain coloured card. */
+body.c2{--navy:7,16,36;background:#0b1830}
+body.c2:has(#home:not(.hide))::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#07102499,#07102426 24%,#07102433 70%,#071024b3),var(--c2bg,linear-gradient(180deg,#1c4a86,#123058 48%,#0b1830)) center/cover no-repeat}
+body.c2 #home{--hd:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;position:relative;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+body.c2 #home .hH,body.c2 #home h1{font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 3px rgb(var(--navy)),0 2px 12px rgb(var(--navy))}
+body.c2 .hHero{background:none;border:0;box-shadow:none;border-radius:0;padding:2px 2px 4px;margin-bottom:8px;overflow:visible}
+body.c2 .hHero::before,body.c2 .hHero::after{display:none}
+body.c2 .hTaeguk{width:36px;height:36px;filter:none}
+body.c2 #home h1{display:block;font-size:clamp(1.25rem,6.2vw,1.7rem);line-height:1.1}
+body.c2 .nmItf{all:unset}
+body.c2 #nmChip{display:none!important}
+body.c2 #home .hSec{margin:8px 2px 8px;padding:0;border:0}body.c2 #home .hSec::after,body.c2 #home .hSec small{display:none}
+body.c2 #home .hSec .hH{font-size:1.35rem}
+body.c2 .hPractice,body.c2 .hMini,body.c2 #home.simple .hPractice,body.c2 #home.simple .hMini{gap:10px}
+body.c2 .hShows{grid-template-columns:minmax(0,1fr);gap:10px}
+/* the card */
+body.c2 #home .mode.pr,body.c2 #home .mode.mg,body.c2 #home .mode.show{position:relative;display:block;min-height:0;padding:0;overflow:hidden;isolation:isolate;border:0;border-radius:16px;background:#12264a;box-shadow:0 3px 12px rgb(var(--navy),.5);transition:transform .12s ease}
+body.c2 #home .mode:active{transform:scale(.975)!important;box-shadow:0 2px 6px rgb(var(--navy),.5)!important}
+body.c2 #home .mode:is(.pr,.mg,.show)::before{display:none}
+body.c2 #home .mode:is(.pr,.mg,.show)::after{content:"";display:block;position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:none;box-shadow:inset 0 0 0 1px #ffffff2b;pointer-events:none;transform:none;animation:none;opacity:1}
+body.nm.c2 #home .mode[data-mode][data-mode] .nmPic{display:block;position:absolute;inset:0;z-index:0;box-sizing:border-box;width:100%;height:100%;max-width:none;aspect-ratio:auto;padding:0;object-fit:cover;object-position:center 40%;filter:none}
+body.c2 #home .mode.c2f{background:radial-gradient(90% 80% at 50% 34%,#fff6,transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--ac,#4f86d9) 62%,#dbe8fb),color-mix(in srgb,var(--ac,#4f86d9) 58%,#12264a))}
+body.nm.c2 #home .mode[data-mode][data-mode].c2f .nmPic{padding:6px 8px 36px;object-fit:contain;object-position:center}
+body.c2 #home .mode :is(.hIc,.hLights,.portrait,.hTrophy,.hTlLogo,.hPlay,.hTx>span,.hShowTx>span),body.c2 #home .mode.mg>span{display:none!important}
+body.c2 #home .mode :is(.hTx,.hShowTx){display:block;position:static}
+body.c2 #home .mode:is(.pr,.mg,.show) b{display:block;text-wrap:balance;position:absolute;left:0;right:0;bottom:0;z-index:2;box-sizing:border-box;margin:0;padding:30px 8px 8px;font-family:var(--hd);font-size:1rem;font-weight:800;letter-spacing:-.005em;line-height:1.1;text-align:center;color:#fff;text-shadow:0 1px 2px rgb(var(--navy)),0 0 8px rgb(var(--navy));
+  background:linear-gradient(180deg,rgb(var(--navy),0),rgb(var(--navy),.62) 38%,rgb(var(--navy),.93) 72%,rgb(var(--navy),.97))}
+body.c2 #home .mode.show b{font-size:1.1rem;padding-bottom:10px}
+/* tabs: plain words, red for the one you are on */
+body.c2 #nmTabs{grid-template-columns:1fr 1fr 1.3fr 1fr;gap:4px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:rgb(var(--navy),.9);border:0;border-radius:0;box-shadow:none}
+body.c2 #nmTabs svg{display:none}
+body.c2 #nmTabs button{min-height:44px;padding:4px 2px;border:0;border-radius:12px;color:#dbe4f5;font-size:.86rem;font-weight:600;white-space:nowrap;background:none}
+body.c2 #nmTabs button.on{background:#c8323b;color:#fff;box-shadow:none;font-weight:700}
+/* settings */
+body.c2 .hPanel{background:rgb(var(--navy),.86);border:1px solid #ffffff24;border-radius:16px;box-shadow:none}
+body.c2 .hSimple[aria-checked="true"]{box-shadow:none}
+body.c2 .gSelBtn{gap:10px;min-height:76px}body.c2 .gSelBtn b{font-size:1.15rem;white-space:nowrap}
+body.c2 .gSelBtn .beltPic{display:block;flex:none;width:clamp(96px,30vw,118px);height:60px;object-fit:contain}
+body.c2 .gOpt .beltPic{display:block;flex:none;width:72px;height:38px;object-fit:contain}
+body.c2 :is(.gSelBtn,.gOpt) .belt{display:none}
+/* Learn / Games / Game Shows fill exactly one screen, whatever the phone (same rule as Training manual; .nmStill comes from nmStill()) */
+html.nmStill:has(body.c2 #home:not(.hide)){overscroll-behavior:none}
+html.nmStill:has(body.c2 #home:not(.hide)),html.nmStill:has(body.c2 #home:not(.hide)) body{height:100dvh;min-height:0;overflow:hidden}
+html.nmStill body.c2 :is(#home,#nmTabs),html.nmStill body.c2 :is(#home,#nmTabs) *{touch-action:pinch-zoom}
+body.c2 #home:not(.hide):is([data-tab=learn],[data-tab=games],[data-tab=shows]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100vh - 14px);min-height:calc(100dvh - 14px);margin-bottom:-40px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.c2 #home:is([data-tab=learn],[data-tab=games],[data-tab=shows])>*{flex:none}
+body.c2 #home[data-tab=learn] .hPractice,body.c2 #home[data-tab=games] .hMini,body.c2 #home[data-tab=shows] .hShows{flex:1 1 0;min-height:max-content;margin:0;grid-auto-rows:minmax(84px,1fr)}
+@media (max-height:600px){body.c2 #home:is([data-tab=learn],[data-tab=games],[data-tab=shows]) .hSec{display:none}body.c2 #home .mode:is(.pr,.mg) b{font-size:.88rem}body.c2 .hMini{gap:8px!important}}
+@media (max-height:800px){body.c2 #home[data-tab=games]:has(:is(#gsMode,#mtMode):not(.hide)) .hSec{display:none}body.c2 #home:has(:is(#gsMode,#mtMode):not(.hide)) .hMini{gap:8px!important}}
+@media (min-width:560px){body.c2 .hShows{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .thSw{margin:12px 0 0;padding:10px 12px 12px;border-radius:12px;background:#2a2410;border:1.5px solid #f0c24b;color:#fff;font-weight:700}
-.thSw div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.thSw div{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
 .thSw button{min-height:44px;padding:4px;border-radius:10px;border:1.5px solid #7a6930;background:#171307;color:#fff;font-size:.84rem;font-weight:700;line-height:1.15}
 .thSw button.on{background:#f0c24b;border-color:#f0c24b;color:#1a1400}
 </style>
@@ -18752,21 +18804,24 @@ window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
 const PIC_V='73fbf339';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
-const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual']],THEME={v:'classic'};
+const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual'],['cartoon2','Cartoon 2']],THEME={v:'classic'};
+const C2={v:'d41d8cd9',bg:false,pics:[]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
 const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
 const BELT_PICS=['white','white-yellow','yellow','yellow-green','green','green-blue','blue','blue-red','red','red-black'];   // by grade; every Dan grade = black
-function beltPic(g){return themeNow()==='manual'?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp?v=${PIC_V}" alt="">`:''}
+function beltPic(g){return ['manual','cartoon2'].includes(themeNow())?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp?v=${PIC_V}" alt="">`:''}
 /* NEW MENU (3.116): tabs, picture cards, grade chip; used by the Cartoon and Training manual themes. */
 const NM={tab:'learn',PICS:{quiz:'quick-quiz',patterns:'pattern-quiz',pat:'patterns',flash:'flashcards',study:'study-guide',body:'body-map',turbo:'turbo',sl:'snakes-ladders',match:'memory-match',clock:'beat-the-clock',ws:'word-search',hm:'hangman',gp:'grand-prix',bp:'balloon-pop',mt:'micro-taekwondo',gs:'grading-simulator',chaser:'chaser',hof:'theory-master',tl:'taerigi-it-lucky'}};   // the last three only have a Training manual picture
 try{NM.tab=localStorage.getItem('tkdMenuTab')||'learn'}catch(e){}
 document.querySelectorAll('#home .mode[data-mode]').forEach(b=>{const f=NM.PICS[b.dataset.mode];if(f)b.insertAdjacentHTML('afterbegin',`<img class="nmPic" data-f="${f}" alt="">`)});
-function nmApply(){const th=themeNow(),on=NM_ON(),mt=th==='manual';document.body.classList.toggle('nm',on);document.body.classList.toggle('mt',mt);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
-  if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&i.closest('.show'))return;const u=`img/${mt?'menu-manual':'menu'}/${i.dataset.f}.webp?v=${PIC_V}`;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them
+function nmApply(){const th=themeNow(),on=NM_ON(),mt=th==='manual',c2=th==='cartoon2';document.body.classList.toggle('nm',on);document.body.classList.toggle('mt',mt);document.body.classList.toggle('c2',c2);const h=document.querySelector('#home');h.dataset.tab=NM.tab;
+  if(c2&&C2.bg)document.body.style.setProperty('--c2bg',`url(img/menu-cartoon2/background.webp?v=${C2.v})`);else document.body.style.removeProperty('--c2bg');
+  if(on)document.querySelectorAll('#home .nmPic').forEach(i=>{if(!mt&&!c2&&i.closest('.show'))return;const own=c2&&C2.pics.includes(i.dataset.f)&&!i.dataset.c2no,u=own?`img/menu-cartoon2/${i.dataset.f}.webp?v=${C2.v}`:`img/${mt||c2?'menu-manual':'menu'}/${i.dataset.f}.webp?v=${PIC_V}`;
+    i.closest('.mode').classList.toggle('c2f',c2&&!own);i.onerror=own?()=>{i.dataset.c2no=1;nmApply()}:null;if(i.getAttribute('src')!==u)i.src=u});   // classic never downloads them; a Cartoon 2 picture that will not load falls back too
   document.querySelectorAll('#nmTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===NM.tab);b.setAttribute('aria-current',b.dataset.tab===NM.tab?'page':'false')});
   const c=document.querySelector('#nmChip');if(c&&on){const sc=(SCOPES.find(x=>x[0]===S.scope)||['',''])[1],nm=GRADES[S.grade].name;c.innerHTML=mt?`${beltPic(S.grade)}<span class="nmG"><b>${nm}</b>${sc}</span><i></i>`:`${beltHTML(S.grade)}<b>${nm}</b><span>${sc}</span><i>Change ›</i>`;c.setAttribute('aria-label',`${nm}, ${sc}. Change`)}}
-function nmStill(){const r=document.documentElement;r.classList.toggle('nmStill',themeNow()==='manual'&&NM.tab!=='settings'&&!document.querySelector('#home').classList.contains('hide')&&document.querySelector('#home').offsetHeight<=innerHeight-13)}
+function nmStill(){const r=document.documentElement;r.classList.toggle('nmStill',['manual','cartoon2'].includes(themeNow())&&NM.tab!=='settings'&&!document.querySelector('#home').classList.contains('hide')&&document.querySelector('#home').offsetHeight<=innerHeight-13)}
 addEventListener('resize',nmStill);addEventListener('load',nmStill);new MutationObserver(nmStill).observe(document.querySelector('#home'),{attributes:true,attributeFilter:['class','data-tab']});
 function nmTab(t){NM.tab=t;document.querySelector('#nmTabs').classList.remove('away');try{localStorage.setItem('tkdMenuTab',t)}catch(e){}nmApply();window.scrollTo(0,0)}
 document.querySelector('#nmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nmTab(b.dataset.tab)});
@@ -20788,8 +20843,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.145';
+const APP_VERSION='3.146';
 const VERSION_NOTES=[
+['3.146','New menu theme, Cartoon 2 (developer mode, for testing): pictures that fill the whole card, titles over a navy fade and its own background. The other themes are unchanged.'],
 ['3.145','Micro Taekwondo (still for testing only): the sit-down joke plays once when you pick Sparring Squiggle, and the official just uses his hands.'],
 ['3.144','Micro Taekwondo (still for testing only): some of the crowd get told to sit down on the Sparring Squiggle menu.'],
 ['3.143','Micro Taekwondo (still for testing only): the karts are now as tiny as a computer mouse next to the people, and each race opens on the whole hall and zooms in.'],

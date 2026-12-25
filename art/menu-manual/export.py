@@ -12,7 +12,7 @@ def clean(im,keep=60):
 def fit(im,w,h):
     s=min(w/im.width,h/im.height); return im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
 for f in sorted(glob.glob(SRC+'*.png')):
-    if 'original' in f: continue   # source pictures the app does not use
+    if 'original' in f or os.path.basename(f).startswith('cartoon2-'): continue   # source pictures the app does not use; the Cartoon 2 theme has its own export_cartoon2.py
     n=os.path.basename(f)[:-4]
     if n=='belt': continue
     if n=='parchment': Image.open(f).convert('RGB').resize((720,480),Image.LANCZOS).save(OUT+n+'.webp',quality=70,method=6); continue
