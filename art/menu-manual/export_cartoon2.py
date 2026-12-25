@@ -5,7 +5,7 @@
 from PIL import Image
 import glob, hashlib, json, os, re, sys
 SRC='art/menu-manual/cartoon2-'; OUT='img/menu-cartoon2/'
-HOLD={'hangman'}   # in the project but not shown in the app (hangman: noose and hanging figure; Dave to decide). Take a name out and run this again to use it
+HOLD=set()   # names of pictures that are in the project but must not be shown in the app yet
 t=open('index.html',encoding='utf-8',newline='').read()
 names=re.findall(r":'([\w-]+)'",re.search(r"const NM=\{tab:'learn',PICS:\{(.*?)\}",t).group(1))
 os.makedirs(OUT,exist_ok=True)

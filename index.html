@@ -1157,6 +1157,9 @@ body.c2 #home .mode:is(.pr,.mg,.show)::before{display:none}
 body.c2 #home .mode:is(.pr,.mg,.show)::after{content:"";display:block;position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:none;box-shadow:inset 0 0 0 1px #ffffff2b;pointer-events:none;transform:none;animation:none;opacity:1}
 body.nm.c2 #home .mode[data-mode][data-mode] .nmPic{display:block;position:absolute;inset:0;z-index:0;box-sizing:border-box;width:100%;height:100%;max-width:none;aspect-ratio:auto;padding:0;object-fit:cover;object-position:center 40%;filter:none}
 body.c2 #home .mode.c2f{background:radial-gradient(90% 80% at 50% 34%,#fff6,transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--ac,#4f86d9) 62%,#dbe8fb),color-mix(in srgb,var(--ac,#4f86d9) 58%,#12264a))}
+body.nm.c2 #home .mode.mg[data-mode][data-mode]:not(.c2f) .nmPic{bottom:auto;height:auto;aspect-ratio:1.42;max-height:100%;-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}   /* tall cards: never crop in tighter than this; the picture melts into the navy under the title instead */
+body.c2 #home .mode.mg:not(.c2f){background:rgb(var(--navy))}
+body.nm.c2 #home .mode.mg[data-mode][data-mode=hm]:not(.c2f) .nmPic{object-position:62% 40%}   /* keep the blank last tile in view */
 body.nm.c2 #home .mode[data-mode][data-mode].c2f .nmPic{padding:6px 8px 36px;object-fit:contain;object-position:center}
 body.c2 #home .mode :is(.hIc,.hLights,.portrait,.hTrophy,.hTlLogo,.hPlay,.hTx>span,.hShowTx>span),body.c2 #home .mode.mg>span{display:none!important}
 body.c2 #home .mode :is(.hTx,.hShowTx){display:block;position:static}
@@ -18805,7 +18808,7 @@ window.GP_BETA=window.BETA_ON;
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
 const PIC_V='73fbf339';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual'],['cartoon2','Cartoon 2']],THEME={v:'classic'};
-const C2={v:'ba00e221',bg:false,pics:["beat-the-clock","memory-match","snakes-ladders","turbo","word-search"]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
+const C2={v:'5a97b364',bg:false,pics:["beat-the-clock","hangman","memory-match","snakes-ladders","turbo","word-search"]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
 const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
@@ -20843,8 +20846,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.146';
+const APP_VERSION='3.147';
 const VERSION_NOTES=[
+['3.147','Cartoon 2 theme (developer mode, for testing): new Hangman picture (artwork by ChatGPT), and the game pictures are no longer cropped so tightly on tall phones.'],
 ['3.146','New menu theme, Cartoon 2 (developer mode, for testing): pictures that fill the whole card and titles over a navy fade. New artwork by ChatGPT for Taekwondo Turbo, Beat the Clock, Snakes & Ladders, Memory Match and Word Search; the other cards use the existing pictures until theirs are ready. The other themes are unchanged.'],
 ['3.145','Micro Taekwondo (still for testing only): the sit-down joke plays once when you pick Sparring Squiggle, and the official just uses his hands.'],
 ['3.144','Micro Taekwondo (still for testing only): some of the crowd get told to sit down on the Sparring Squiggle menu.'],
