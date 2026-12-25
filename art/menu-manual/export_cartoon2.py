@@ -5,6 +5,7 @@
 from PIL import Image
 import glob, hashlib, json, os, re, sys
 SRC='art/menu-manual/cartoon2-'; OUT='img/menu-cartoon2/'
+HOLD={'hangman'}   # in the project but not shown in the app (hangman: noose and hanging figure; Dave to decide). Take a name out and run this again to use it
 t=open('index.html',encoding='utf-8',newline='').read()
 names=re.findall(r":'([\w-]+)'",re.search(r"const NM=\{tab:'learn',PICS:\{(.*?)\}",t).group(1))
 os.makedirs(OUT,exist_ok=True)
@@ -13,6 +14,7 @@ have=[]; bg=False
 for f in sorted(glob.glob(SRC+'*.png')):
     n=os.path.basename(f)[len('cartoon2-'):-4]
     if n!='background' and n not in names: print('NOT USED, no card has this name:',f); continue
+    if n in HOLD: print('HELD BACK:',f); continue
     im=Image.open(f); w=1080 if n=='background' else 720          # sharp on a phone, small enough to load quickly
     if im.mode in('RGBA','LA','P'):                                # clear edges would leave gaps in a full card
         im=im.convert('RGBA'); base=Image.new('RGBA',im.size,(11,24,48,255)); im=Image.alpha_composite(base,im)

@@ -18805,7 +18805,7 @@ window.GP_BETA=window.BETA_ON;
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
 const PIC_V='73fbf339';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
 const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual'],['cartoon2','Cartoon 2']],THEME={v:'classic'};
-const C2={v:'d41d8cd9',bg:false,pics:[]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
+const C2={v:'ba00e221',bg:false,pics:["beat-the-clock","memory-match","snakes-ladders","turbo","word-search"]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
 try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
 if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
 const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
@@ -20845,7 +20845,7 @@ function hmEnd(won){
 /* ---------- Version ---------- */
 const APP_VERSION='3.146';
 const VERSION_NOTES=[
-['3.146','New menu theme, Cartoon 2 (developer mode, for testing): pictures that fill the whole card, titles over a navy fade and its own background. The other themes are unchanged.'],
+['3.146','New menu theme, Cartoon 2 (developer mode, for testing): pictures that fill the whole card and titles over a navy fade. New artwork by ChatGPT for Taekwondo Turbo, Beat the Clock, Snakes & Ladders, Memory Match and Word Search; the other cards use the existing pictures until theirs are ready. The other themes are unchanged.'],
 ['3.145','Micro Taekwondo (still for testing only): the sit-down joke plays once when you pick Sparring Squiggle, and the official just uses his hands.'],
 ['3.144','Micro Taekwondo (still for testing only): some of the crowd get told to sit down on the Sparring Squiggle menu.'],
 ['3.143','Micro Taekwondo (still for testing only): the karts are now as tiny as a computer mouse next to the people, and each race opens on the whole hall and zooms in.'],
