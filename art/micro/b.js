@@ -19,7 +19,7 @@ function buildWorld(def) {
   r(); r();                                                    // (keeps everything placed further down where it was)
   const q2 = rng(def.seed * 31 + 7), rr = (a, b) => a + (b - a) * q2();
   // a flat band along a line of points {x, y, z}; hw = half its width. Rounded edges, and it bends and lifts with the line
-  function band(G2, pts, hw, thick, col, u0, uk, side) {
+  function band(G2, pts, hw, thick, col, u0, uk, side, thin) {
     const n = pts.length, F = [], dk = shade(col, 0.6), mid = shade(col, 0.93); let u = u0 || 0;
     for (let k = 0; k < n; k++) {
       const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], tx = b.x - a.x, ty = b.y - a.y, tz = b.z - a.z, l = Math.hypot(tx, ty, tz) || 1, h = Math.hypot(tx, tz) || 1;
@@ -29,6 +29,7 @@ function buildWorld(def) {
       F.push({ u, N: N.map(v => v * f), S, p: [at2(-1, 0), at2(-0.94, thick * 0.72), at2(-0.6, thick), at2(0.6, thick), at2(0.94, thick * 0.72), at2(1, 0)] });
     }
     const V = [0, 0.04, 0.2, 0.8, 0.96, 1], tilt = [-1, -0.5, 0, 0.5, 1], cols = [dk, mid, col, mid, dk];
+    if (thin) { for (let k = 0; k + 1 < n; k++) { const A = F[k], B = F[k + 1]; G2.quad(A.p[0], A.p[5], B.p[5], B.p[0], A.N, col, [A.u, 0, A.u, 1, B.u, 1, B.u, 0]); } return; }      // (a strip of tape: flat, no rounded edges)
     for (let k = 0; k + 1 < n; k++) { const A = F[k], B = F[k + 1]; for (let e = 0; e < 5; e++) { const m = tilt[e], up = 1 - Math.abs(m) * 0.55; G2.quad(A.p[e], A.p[e + 1], B.p[e + 1], B.p[e], [A.N[0] * up + A.S[0] * m, A.N[1] * up + A.S[1] * m, A.N[2] * up + A.S[2] * m], cols[e], [A.u, V[e], A.u, V[e + 1], B.u, V[e + 1], B.u, V[e]]); } }
     for (const [K, d] of [[F[0], -1], [F[n - 1], 1]]) G2.quad(K.p[0], K.p[1], K.p[4], K.p[5], [K.S[2] * d, 0.3, -K.S[0] * d], dk, [0, 0, 0, 0.1, 0.5, 0.1, 0.5, 0]);
   }
@@ -38,8 +39,8 @@ function buildWorld(def) {
     // a strip of tape across a belt, never quite straight
     const tape = (sd, belt) => {
       const sk = rr(-0.45, 0.45), o0 = belt - rr(0.6, 0.85), o1 = belt + rr(0.6, 0.95), P2 = [];
-      for (let k = 0; k <= 9; k++) { const o = lerp(o0, o1, k / 9); P2.push(pt(sd + (o - o0) * sk, o, (Math.abs(o - belt) < 0.47 ? 0.25 : 0.035) + rr(0, 0.025))); }
-      band(flat, P2, rr(0.26, 0.42), 0.015, ["#eee5cd", "#e4dac0", "#f3ecd9"][Math.floor(q2() * 3)]);
+      for (let k = 0; k <= 9; k++) { const o = lerp(o0, o1, k / 9), y = (Math.abs(o - belt) < 0.47 ? 0.25 : 0.035) + rr(0, 0.025); if (k % 2 === 0 || k === 9) P2.push(pt(sd + (o - o0) * sk, o, y)); }      // (3.149: six points and one flat strip, a sixth of the work)
+      band(flat, P2, rr(0.26, 0.42), 0.015, ["#eee5cd", "#e4dac0", "#f3ecd9"][Math.floor(q2() * 3)], 0, 0, null, true);
     };
     let sd = rr(0.5, 2), last = -1;
     while (sd < UL - 6) {
@@ -152,17 +153,18 @@ function buildWorld(def) {
       pts.forEach(([px, py], n) => { const fx = k ? 256 - px : px; n ? c.lineTo(x + fx, py) : c.moveTo(x + fx, py); }); c.closePath(); c.fill();
       c.font = "900 62px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k ? "Orun" : "Wen", x + 128, 206);
     } }) }))));
-  inPieces(g, solid, W3.mShiny, 46);
+  inPieces(g, solid, W3.mShiny, 62);
   if (glass.length) g.add(new T.Mesh(t3Merge(glass), W3.mGlass));
 
   // ----- mystery boxes: rows of three right across the track -----
-  BOXROWS.length = 0;
+  // (all the boxes are drawn in one go: W3.boxes; a box that has been taken, b.t > 0, shrinks to nothing until it comes back)
+  BOXROWS.length = 0; W3.boxes = new T.InstancedMesh(W3.geoBox, W3.mBox, LAY.boxes.length * 3); W3.boxes.userData.keep = true; W3.boxes.frustumCulled = false; g.add(W3.boxes);
   for (const row of LAY.boxes) {
     const R = { i: row.i, boxes: [] };
     for (const d of [-2.65, 0, 2.65]) {
-      const p = trackAt(row.i, d, T1), m = new T.Mesh(W3.geoBox, W3.mBox), s = new T.Mesh(W3.geoBlob, W3.mShadow);
-      m.userData.keep = s.userData.keep = true; m.position.set(p.x, 1.25, p.z); s.position.set(p.x + 0.3, 0.04, p.z + 0.25); s.scale.set(2.3, 1, 2.3); g.add(m, s);
-      R.boxes.push({ d, x: p.x, z: p.z, mesh: m, sh: s, t: 0, ph: r() * 6 });
+      const p = trackAt(row.i, d, T1), s = new T.Mesh(W3.geoBlob, W3.mShadow);
+      s.userData.keep = true; s.position.set(p.x + 0.3, 0.04, p.z + 0.25); s.scale.set(2.3, 1, 2.3); g.add(s);
+      R.boxes.push({ d, x: p.x, z: p.z, sh: s, t: 0, ph: r() * 6 });
     }
     BOXROWS.push(R);
   }
@@ -228,7 +230,7 @@ function carParts(paint, hair, k) {
 function buildCars() {
   W3.geoBlob = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   for (let k = 0; k < 4; k++) {
-    const g = new T.Group(), body = new T.Mesh(t3Merge(carParts(PAINT[k], HAIR[k], k)), W3.mCar);
+    const g = new T.Group(), body = new T.Mesh(t3Merge(carParts(PAINT[k], HAIR[k], k)), k ? W3.mCar.clone() : W3.mCar);      // (each rival has its own, so that it can fade)
     // the belt, tied at the front with its ends hanging; and the black collar that only a black belt has
     const bm = new T.MeshLambertMaterial({ color: "#f4f4f0" }), one = q => { const g = t3Merge(q.map(x => Object.assign({ c: "#ffffff" }, x))); g.deleteAttribute("color"); return g; };
     const belt = new T.Mesh(one([{ g: exL(t3RR(0.62, 0.2, 0.07), 0.8, 0.05), m: M4(-0.2, 0.93, 0) }, { g: t3Box(0.12, 0.18, 0.2), m: M4(0.14, 0.93, 0) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.18, 0.79, 0.12, 0.45) }, { g: t3Box(0.05, 0.3, 0.1), m: M4(0.18, 0.79, -0.12, -0.45) }, { g: t3Box(0.05, 0.24, 0.72), m: M4(-0.5, 0.95, 0) }]), bm);

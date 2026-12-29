@@ -19,7 +19,7 @@ function grid(attract) {
   if (attract) CARS.forEach((c, k) => { c.skill = 0.86 + k * 0.03; });
   SHOTS.forEach(s => { s.on = false; s.mesh.visible = false; }); DROPS.forEach(d => { d.on = false; d.gone = true; d.mesh.visible = false; });
   OBST.length = 0; GEAR.forEach(c => { c.gone = false; c.t = 0; c.sh.visible = true; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.ry, 0); }); BAGS.forEach(b => OBST.push(b)); DROPS.forEach(d => OBST.push(d));
-  BOXROWS.forEach(R => R.boxes.forEach(b => { b.t = 0; b.mesh.visible = b.sh.visible = true; }));
+  BOXROWS.forEach(R => R.boxes.forEach(b => { b.t = 0; }));
   G.camH = P.h; resetFun();
 }
 // where the car is along the track (nearest point), how far across it, and how far it has come
@@ -141,7 +141,7 @@ function useItem(c) {
 }
 // a car has driven into a mystery box
 function openBox(c, b) {
-  b.t = c.me ? 2.4 : 0.7; b.mesh.visible = b.sh.visible = false;
+  b.t = c.me ? 2.4 : 0.7;
   puff(b.x, 1.2, b.z, 14, ["#ffd94a", "#ff9a1a", "#ffffff"], 7, 7, 0.3, 0.6, 18);
   if (G.state !== "race" || G.q) return;                                   // behind the start screen, after the finish, or while you are answering: just a pop
   if (!c.me) { if (Math.random() < 0.7 && !c.item) giveItem(c); return; }
@@ -258,10 +258,12 @@ function update(raw) {
     const roll = Math.hypot(o.vx, o.vz) > 0.6 || o.vy > 1; if (roll) { o.mesh.rotation.x += dt * 9; o.mesh.rotation.z += dt * 6; } o.mesh.position.set(o.fx, o.fy, o.fz);
     if (o.t <= 0 && CARS.every(c => Math.hypot(c.x - o.x, c.z - o.z) > 45)) { o.gone = false; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.set(0, o.ry, 0); o.sh.visible = true; }
   }
-  for (const R of BOXROWS) for (const b of R.boxes) {
-    if (b.t > 0) { b.t -= dt; if (b.t <= 0) { b.mesh.visible = b.sh.visible = true; } }
-    b.mesh.position.y = 1.3 + Math.sin(G.clock * 3 + b.ph) * 0.16; b.mesh.rotation.y = G.clock * 1.3 + b.ph; b.mesh.rotation.x = 0.25;
-  }
+  { const D = W3.dummy; let n = 0;
+    for (const R of BOXROWS) for (const b of R.boxes) {
+      if (b.t > 0) b.t -= dt;
+      D.position.set(b.x, 1.3 + Math.sin(G.clock * 3 + b.ph) * 0.16, b.z); D.rotation.set(0.25, G.clock * 1.3 + b.ph, 0); D.scale.setScalar(b.t > 0 ? 0 : 1); D.updateMatrix(); W3.boxes.setMatrixAt(n++, D.matrix);
+    }
+    W3.boxes.instanceMatrix.needsUpdate = true; }
   // places
   const order = CARS.slice().sort((a, b) => (b.done ? 1e9 - b.doneT : total(b)) - (a.done ? 1e9 - a.doneT : total(a)));
   order.forEach((c, k) => c.place = k + 1);
@@ -311,15 +313,16 @@ function finish() {
   P.place = place; G.place = place;
   music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
-  const id = TR.def.id + "-c", old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
+  const id = bestId(TR.def), old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
+const bestId = t => t.id + "-" + (t.v || "c");      // (best times are kept for the route as it is now)
 const clock = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1);
 const ORD = ["", "ST", "ND", "RD", "TH"];
 function showEnd() {
   $("hud").hidden = true; $("end").hidden = false;
   $("endHead").textContent = G.place === 1 ? "You won!" : G.place <= 3 ? "Well driven!" : "Race over";
   $("endPlace").innerHTML = G.place + "<sup>" + ORD[G.place] + "</sup>";
-  const best = SAVE.best[TR.def.id + "-c"];
+  const best = SAVE.best[bestId(TR.def)];
   $("endLines").innerHTML = "Time <b>" + clock(G.raceT) + "</b>" + (G.newBest ? " · new best!" : best ? " · best " + clock(best) : "") + "<br>" +
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
 }
@@ -341,11 +344,11 @@ function introCam(cam, c, wide) {
   const p = cam.position, to = W3.la || (W3.la = new T.Vector3()), fov = wide ? W3.fov0 : lerp(INTRO.FOV, W3.fov0, e), tv = Math.tan((wide ? W3.fov0 : INTRO.FOV) * Math.PI / 360), th = tv * cam.aspect, long = 112 * BIG, short = 80 * BIG;
   cam.fov = fov; cam.updateProjectionMatrix();
   // where the driving camera is, seen from what it looks at; and the map: the long side of the hall up the screen (or across it, on a phone held sideways)
-  const fx = Math.cos(G.camH), fz = Math.sin(G.camH), fwd = wide ? 2.7 : CFG.CAM_AHEAD, tx = c.x + fx * fwd, tz = c.z + fz * fwd, dx = p.x - tx, dy = p.y - 0.6, dz = p.z - tz, d1 = Math.hypot(dx, dy, dz), el1 = Math.asin(dy / d1), az1 = Math.atan2(dz, dx);
+  const fx = Math.cos(G.camH), fz = Math.sin(G.camH), K = wide ? CFG.CAM.wide : CFG.CAM.tall, fwd = K.ahead, tx = c.x + fx * fwd, tz = c.z + fz * fwd, dx = p.x - tx, dy = p.y - K.up, dz = p.z - tz, d1 = Math.hypot(dx, dy, dz), el1 = Math.asin(dy / d1), az1 = Math.atan2(dz, dx);
   const d0 = Math.max((wide ? short : long) / tv, (wide ? long : short) / th) * 1.04, el0 = 1.13; let az0 = wide ? Math.PI / 2 : 0; if (Math.cos(az1 - az0) < 0) az0 += Math.PI;
   const d = d0 * Math.pow(d1 / d0, e); fg.near = 260 + d * 1.2; fg.far = 760 + d * 2;      // (no haze over the map)
   const f = clamp((d - d1) / (d0 - d1), 0, 1), el = lerp(el1, el0, Math.pow(f, 0.45)), az = az0 + angDiff(az1, az0) * (1 - Math.pow(f, 0.6)) + Math.sin(Math.PI * q) * 0.12;
-  to.set(lerp(tx, 0, f), 0.6, lerp(tz, 0, f)); p.set(to.x + Math.cos(az) * Math.cos(el) * d, 0.6 + Math.sin(el) * d, to.z + Math.sin(az) * Math.cos(el) * d); cam.lookAt(to);
+  to.set(lerp(tx, 0, f), K.up, lerp(tz, 0, f)); p.set(to.x + Math.cos(az) * Math.cos(el) * d, K.up + Math.sin(el) * d, to.z + Math.sin(az) * Math.cos(el) * d); cam.lookAt(to);
 }
 function draw(raw) {
   for (const c of CARS) {
@@ -364,24 +367,26 @@ function draw(raw) {
       cam.position.x += 40 * k; cam.position.z += 6 * k; cam.lookAt(V.at[0], V.at[1] - 12 + 15 * k, V.at[2] - 30 * k); W3.banner.visible = true; } else {
     cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
-    const c = P, e = 0;
+    // low and from behind (3.149, Dave: as in the old arcade racers round a house): you look across the floor at the hall and the people in it
+    const c = P;
     G.camH += angDiff(c.h, G.camH) * Math.min(1, raw * 3.4);
-    const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH);                       // a phone on its side: a lower, flatter view
-    const back = (wide ? 13 : CFG.CAM_BACK) + e * 5, hgt = (wide ? 12 : CFG.CAM_H) * (1 - e * 0.58), fwd = (wide ? 2.7 : CFG.CAM_AHEAD) + e * 9;
-    const hop = c.fly ? c.y : 0;
-    cam.position.set(c.x - fx * back, hgt + hop * 0.75, c.z - fz * back); 
-    // a glance towards the people in the middle as you go by
-    let pan = 0; const V = FOLK.view; if (V && !wide && !G.q) { const dx = V.at[0] - c.x, dz = V.at[2] - c.z, al = dx * fx + dz * fz, ac = -dx * fz + dz * fx; if (al > -25 && Math.abs(ac) < 90) pan = Math.sign(ac) * clamp((al + 15) / 40, 0, 1) * clamp((90 - Math.abs(ac)) / 30, 0, 1) * 1.8; } G.pan = lerp(G.pan || 0, pan, Math.min(1, raw * 1.5));
-    cam.lookAt(c.x + fx * fwd - fz * G.pan, 0.6 + e * 1.2 + hop * 0.45, c.z + fz * fwd + fx * G.pan);
+    const wide = cam.aspect > 1, fx = Math.cos(G.camH), fz = Math.sin(G.camH), K = wide ? CFG.CAM.wide : CFG.CAM.tall, hop = c.fly ? c.y : 0;
+    cam.position.set(c.x - fx * K.back, K.h + hop * 0.32, c.z - fz * K.back);      // (in the air the camera stays low, so that the kart sails up the screen and its shadow stays on the floor)
+    cam.lookAt(c.x + fx * K.ahead, K.up + hop * 0.5, c.z + fz * K.ahead);
     if (G.state === "count") introCam(cam, c, wide);
     // the banner would hide the track as you drive up to it, so it steps aside
     const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? G.cd < 2.5 : toLine > 30 || toLine < -17;
   }
+  // a rival so close to the camera that it would fill the screen fades out (it is still there, and you can still be bumped)
+  for (const o of CARS) if (!o.me) { const a = G.state === "menu" ? 1 : clamp((Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z) - 7) / 4, 0, 1); if (a !== o.alpha) { o.alpha = a; for (const m of [o.body, o.belt, o.collar]) { m.material.transparent = a < 1; m.material.opacity = a; } o.body.visible = a > 0.02; o.sh.visible = a > 0.4; } }
+  // the soft shadow under a box or a piece of gear cannot be seen from far off at this low angle, so it is not drawn there
+  { const cx = cam.position.x, cz = cam.position.z, R2 = 120 * 120, nearBy = (x, z) => (x - cx) * (x - cx) + (z - cz) * (z - cz) < R2;
+    for (const R of BOXROWS) for (const b of R.boxes) b.sh.visible = b.t <= 0 && nearBy(b.x, b.z); for (const o of GEAR) o.sh.visible = !o.gone && nearBy(o.x, o.z); }
   // a giant the camera would pass through steps out of the picture
   if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5 * BIG;
   for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11 * BIG;
   const mk = clamp(Math.hypot(cam.position.x - P.x, cam.position.y - P.y, cam.position.z - P.z) / 27, 1, 9); W3.ms = W3.ms || W3.me.scale.clone(); W3.me.scale.copy(W3.ms).multiplyScalar(mk);      // (big enough to find yourself on the map)
-  W3.me.visible = G.state === "race" || G.state === "count"; W3.me.position.set(P.x, P.y + 1.9 + 1.45 * mk + Math.sin(G.clock * 6) * 0.13, P.z);
+  const meA = G.state === "count" ? 1 : G.state === "race" ? clamp(4.5 - G.raceT, 0, 1) : 0; W3.me.visible = meA > 0; W3.me.material.opacity = meA; W3.me.position.set(P.x, P.y + 1.9 + 1.45 * mk + Math.sin(G.clock * 6) * 0.13, P.z);
   if (FUN.swing) FUN.swing.piv.visible = Math.hypot(FUN.swing.p.x - cam.position.x, FUN.swing.p.z - cam.position.z) > 9 * BIG;
   if (FUN.chop) FUN.chop.at.visible = Math.hypot(FUN.chop.p.x - cam.position.x, FUN.chop.p.z - cam.position.z) > 9 * BIG;
   drawFolk(cam, G.q ? raw * CFG.Q_SLOW : raw);
@@ -424,7 +429,7 @@ function renderMenu() {
   for (const t of TRACKS) {
     const b = document.createElement("button"); b.className = "trk" + (t.id === TR.def.id ? " on" : "");
     const cv = document.createElement("canvas"); cv.width = 128; cv.height = 96; const keep = TR; TR = t === keep.def ? keep : Object.assign(makeTrack(t), {}); if (!TR.box) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TR.N; i += 4) { x0 = Math.min(x0, TR.X[i]); x1 = Math.max(x1, TR.X[i]); z0 = Math.min(z0, TR.Z[i]); z1 = Math.max(z1, TR.Z[i]); } TR.box = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, span: Math.max(x1 - x0, (z1 - z0) * 4 / 3) }; } drawMap(cv, false); TR = keep;
-    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[t.id + "-c"] ? "Best " + clock(SAVE.best[t.id + "-c"]) : "";
+    const n = document.createElement("b"); n.textContent = t.name; const s = document.createElement("small"); s.textContent = SAVE.best[bestId(t)] ? "Best " + clock(SAVE.best[bestId(t)]) : "";
     b.append(cv, n, s); b.onclick = () => { if (t.id === TR.def.id) return; SAVE.track = t.id; store(); buildWorld(t); grid(true); renderMenu(); sfx.tick(); };
     row.append(b);
   }

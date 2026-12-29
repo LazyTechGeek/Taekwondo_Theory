@@ -38,7 +38,10 @@ const CFG = {
   PITY: 5,                               // never more than this many boxes in a row without a question (about 3 questions a race)
   Q_TIME: 10, Q_GUARD: 0.7, Q_SLOW: 0.1,               // seconds to answer; taps ignored at first (you may still be steering); how slow the race runs meanwhile
   ITEMS: { boost: 35, foot: 30, shield: 20, guard: 15 },     // how often each power-up comes up
-  CAM_H: 14.2, CAM_BACK: 13, CAM_AHEAD: 10, FOV: 54,
+  // THE CAMERA (3.149, Dave): low and from behind, so that you look ACROSS the hall at the people and the kit, not down at the floor.
+  // h = how high, back = how far behind your kart, ahead and up = the point it looks at (in front of the kart, above the floor), fov = how wide a view.
+  // tall = a phone held upright, wide = on its side. Lower or further ahead shows more hall and less floor, but bends and boxes get harder to read
+  CAM: { tall: { h: 6.4, back: 14.5, ahead: 28, up: 2.2, fov: 60 }, wide: { h: 5.2, back: 12.5, ahead: 28, up: 2.4, fov: 46 } },
   ROOM_X: 122 * BIG, ROOM_Z: 92 * BIG,               // half the size of the hall floor
 };
 const STEP = 0.5;                        // the track is worked out as a point every half unit (a car is about 2 long)
@@ -58,9 +61,11 @@ const THEMES = {
   field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
 };
 const TRACKS = [
-  { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11,
-    pts: [[32, 62], [-6, 63], [-46, 62], [-84, 54], [-101, 24], [-88, -8], [-60, -21], [-38, -26], [-24, -42], [-14, -60], [4, -68], [22, -60], [30, -42], [42, -26], [64, -20], [90, -8], [101, 24], [84, 54]],
-    fun: { jump: { from: [-46, -24], to: [49, -24], d: 2.7 }, swing: { at: 0.13 } } },
+  // (3.149: the start straight runs right through the class, between two of its rows; from the top of the hump you come down looking at them again.
+  //  calm = a stretch with nothing lying on the track; v = a new letter whenever the route changes, so that old best times are not kept)
+  { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11, v: "d", calm: { from: [60, 40], to: [-56, 40] },
+    pts: [[70, 40], [48, 40], [22, 40], [-4, 40], [-30, 40], [-56, 40], [-78, 39.5], [-93, 34], [-103, 21], [-105, 5], [-98, -9], [-82, -18], [-60, -21], [-40, -24], [-22, -32], [-6, -46], [8, -60], [26, -68], [40, -59], [40, -42], [32, -26], [25, -11], [30, 2], [46, 6], [68, 4], [90, 4], [104, 10], [109, 22], [104, 34], [92, 39.5], [82, 40]],
+    fun: { jump: { from: [-46, -24], to: [33, -28], d: 2.7 }, swing: { at: 0.83 } } },
   { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23,
     pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
     fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
@@ -107,6 +112,8 @@ function trackAt(i, d, out) {
   out.x = TR.X[a] + (TR.X[b] - TR.X[a]) * f - tz * d; out.z = TR.Z[a] + (TR.Z[b] - TR.Z[a]) * f + tx * d; out.tx = tx; out.tz = tz; out.a = Math.atan2(tz, tx);
   return out;
 }
+// The track point nearest to a place given in the hall's own first scale
+function nearPoint(p0) { const x = p0[0] * BIG, z = p0[1] * BIG; let b = 0, q = 1e9; for (let i = 0; i < TR.N; i++) { const dx = x - TR.X[i], dz = z - TR.Z[i], s = dx * dx + dz * dz; if (s < q) { q = s; b = i; } } return b; }
 // How far a point on the floor is from the middle of the track (the nearest part of it)
 function trackDist(x, z) { let best = 1e9; for (let i = 0; i < TR.N; i += 3) { const dx = x - TR.X[i], dz = z - TR.Z[i], q = dx * dx + dz * dz; if (q < best) best = q; } return Math.sqrt(best); }
 
@@ -128,6 +135,8 @@ function layout() {
     out.ramps.push({ i, d: out.ramps.length % 2 ? 1.7 : -1.7 }); taken.push([i, U(12)]);
   }
   for (let k = 0; k < 6; k++) { const i = straightest(Math.round((k + 0.42) / 6 * N), U(16)); out.boxes.push({ i }); taken.push([i, U(13)]); }
+  // a calm stretch (where the track runs between people): boxes only, nothing to hit or to send flying
+  if (TR.def.calm) { const a = nearPoint(TR.def.calm.from), half = Math.floor(((nearPoint(TR.def.calm.to) - a + N) % N) / 2); taken.push([TR.w(a + half), half]); }
   // hold-all bags at the side of the track, a quarter of its width: these you have to drive round
   for (let k = 0; k < 3; k++) {
     let at = -1; const c = Math.round((k + 0.72) / 3 * N) % N;
@@ -202,7 +211,7 @@ function init3d() {
     r.outputEncoding = T.sRGBEncoding; r.setClearColor("#e6d8bd");
     cv.addEventListener("webglcontextlost", e => { e.preventDefault(); W3.ok = false; no3d(); });
     const s = W3.scene = new T.Scene(); s.fog = new T.Fog("#e6d8bd", 260, 760);
-    W3.cam = new T.PerspectiveCamera(CFG.FOV, 1, 1, 1100);
+    W3.cam = new T.PerspectiveCamera(CFG.CAM.tall.fov, 1, 1, 1100);
     s.add(new T.HemisphereLight("#fffaf0", "#9a8f88", 0.82));
     const sun = new T.DirectionalLight("#fff3df", 0.72); sun.position.set(50, 90, 35); s.add(sun);
     W3.mLit = new T.MeshLambertMaterial({ vertexColors: true });
@@ -229,7 +238,7 @@ function size() {
   if (!W3.r) return;
   const w = innerWidth, h = innerHeight;
   W3.r.setPixelRatio(W3.pr); W3.r.setSize(w, h, false);
-  W3.cam.aspect = w / h; W3.fov0 = W3.cam.fov = w < h ? CFG.FOV : 42; W3.cam.updateProjectionMatrix();
+  W3.cam.aspect = w / h; W3.fov0 = W3.cam.fov = (w < h ? CFG.CAM.tall : CFG.CAM.wide).fov; W3.cam.updateProjectionMatrix();
 }
 
 /* ---------- the hall: jigsaw mats, walls, and a few things round the edge ---------- */
@@ -310,8 +319,8 @@ function buildRoom() {
     c.fillStyle = OAK2; c.fillRect(0, y(9), w, h); c.fillStyle = "rgba(50,25,5,.28)"; for (let x = 0; x < w; x += 42) c.fillRect(x, y(9), 4, h); c.fillStyle = "#6f4526"; c.fillRect(0, y(9.6), w, 20); c.fillRect(0, h - 40, w, 40);
     const q = rng(9); for (let k = 0; k < 260; k++) { c.fillStyle = "rgba(60,30,8," + q() * 0.1 + ")"; c.fillRect(q() * w, y(9) + q() * h * 0.2, 30 + q() * 60, 2); }
   }, true);
-  const wall = (len, x, z, ry) => { const m = wt.clone(); m.needsUpdate = true; m.repeat.set(Math.round(len / 24), 1); const q = new T.Mesh(new T.PlaneGeometry(len, WH), new T.MeshLambertMaterial({ map: m })); q.position.set(x, WH / 2, z); q.rotation.y = ry; s.add(q); };
-  wall(RX * 2, 0, -RZ, 0); wall(RX * 2, 0, RZ, Math.PI); wall(RZ * 2, -RX, 0, Math.PI / 2); wall(RZ * 2, RX, 0, -Math.PI / 2);
+  const walls = new Geo(), wall = (len, x, z, ry) => { const c = Math.cos(ry), sn = Math.sin(ry), n = Math.round(len / 24), at = (u, y) => [x + u * c, y, z - u * sn]; walls.quad(at(-len / 2, 0), at(len / 2, 0), at(len / 2, WH), at(-len / 2, WH), [sn, 0, c], "#fff", [0, 0, n, 0, n, 1, 0, 1]); };
+  wall(RX * 2, 0, -RZ, 0); wall(RX * 2, 0, RZ, Math.PI); wall(RZ * 2, -RX, 0, Math.PI / 2); wall(RZ * 2, RX, 0, -Math.PI / 2); s.add(new T.Mesh(walls.build(), new T.MeshLambertMaterial({ map: wt })));      // (all four in one piece)
   const parts = [], add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) });
   // posts and beams standing proud of the walls
   const along = (len, f) => { const n = Math.round(len / 24); for (let k = 0; k <= n; k++) f(-len / 2 + k * len / n); };
@@ -327,18 +336,43 @@ function buildRoom() {
   bench(-14, -RZ + 7, 0); bench(52, -RZ + 7, 0); bench(-30, RZ - 7, 0); bench(-RX + 7, 4, Math.PI / 2); bench(RX - 7, -8, Math.PI / 2);
   // punch bags on chains
   for (const [x, z] of [[66, RZ - 12], [82, RZ - 12], [22, -RZ + 11], [-RX + 12, -36]]) { add(cyl(2.05, 2.05, 15, 20), "#1d1d24", x, 13.5, z); for (const y of [8.6, 18.4]) add(cyl(2.12, 2.12, 0.9, 20), "#3c3e4a", x, y, z); add(cyl(2.05, 0.6, 1.6, 20), "#2b2c36", x, 21.8, z); add(cyl(0.22, 0.22, 21, 6), "#8a8f9c", x, 33, z); }
-  s.add(new T.Mesh(t3Merge(parts), W3.mLit));
-  // framed posters of kicks
-  const poster = (pose, x, z, ry) => {
-    const t = canvasTex(256, 256, (c, w) => {
+  // ----- 3.149 (Dave: from low down you look across the hall, so there must be something on every wall and at the end of every straight) -----
+  bench(-RX + 7, 42, Math.PI / 2);
+  // double doors with a green exit sign over them, and a fire extinguisher (everybody knows how big one of those is)
+  { const x = RX - 0.3, z = 28;
+    add(t3Box(0.8, 24.6, 20.4), OAK, x, 12.3, z);
+    for (const e of [-1, 1]) { add(t3Box(0.9, 22.6, 9), "#4a6f93", x - 0.1, 11.3, z + e * 4.65); add(t3Box(1, 6.4, 3.6), "#cfe6f4", x - 0.15, 15.8, z + e * 4.65); add(t3Box(1.6, 0.5, 6.6), "#c9ccd6", x - 0.6, 9.4, z + e * 4.65); }
+    add(t3Box(0.7, 3.6, 8.4), "#1f9d55", x - 0.2, 27.6, z); add(t3Box(0.75, 2, 1.5), "#ffffff", x - 0.22, 27.6, z - 2.3); add(t3Box(0.75, 0.6, 3.2), "#ffffff", x - 0.22, 27.6, z + 1.4);
+    add(cyl(1.05, 1.05, 4.8, 12), "#d8262c", x - 1.25, 7.4, z + 14.5); add(cyl(0.5, 0.32, 1.1, 8), "#1b1b20", x - 1.25, 10.3, z + 14.5); add(t3Box(0.25, 2.2, 1.6), "#f3f1ea", x - 0.25, 7.7, z + 14.5); add(t3Box(0.5, 3.2, 3.2), "#d8262c", x - 0.1, 14.6, z + 14.5); }
+  // a basketball hoop high on each end wall (it is a sports hall the rest of the week)
+  for (const e of [-1, 1]) { const x = e * (RX - 0.5);
+    add(t3Box(0.6, 11, 17), "#f4f2ea", x, 32.5, 0); for (const [h, w, y, z] of [[0.4, 6.6, 31.8, 0], [0.4, 6.6, 27.6, 0], [4.6, 0.4, 29.7, -3.1], [4.6, 0.4, 29.7, 3.1]]) add(t3Box(0.7, h, w), "#e0762a", x, y, z);
+    add(new T.TorusGeometry(2.3, 0.2, 5, 14), "#e0762a", x - e * 3.2, 28.2, 0, Math.PI / 2); add(t3Box(1.4, 0.5, 1), "#e0762a", x - e * 0.8, 28.2, 0); add(cyl(1.5, 2.25, 3.4, 10), "#f6f4ee", x - e * 3.2, 26.4, 0); }
+  // wall bars, a rack of belts in the order you earn them, a clock, and coats and bags on pegs (all on the long wall the hump goes up to)
+  { const z = -RZ + 0.6;
+    for (const u of [-12, 0, 12]) add(t3Box(1.3, 30, 1.7), OAK2, -78 + u, 16, z + 0.7); for (let k = 0; k < 12; k++) add(t3Box(25, 0.7, 0.7), "#dcb780", -78, 4 + k * 2.3, z + 1);
+    add(t3Box(22, 1.4, 0.8), OAK, 13, 24.2, z); ["#f4f4f0", "#ffd21f", "#18a04a", "#1f5fe0", "#e02626", "#1a1a20"].forEach((c, k) => { const x = 13 - 8.75 + k * 3.5; add(t3Box(1.5, 9.6, 0.4), c, x - 0.5, 19, z + 0.3, 0, 0, 0.03); add(t3Box(1.5, 8.2, 0.4), c, x + 0.5, 19.7, z + 0.55, 0, 0, -0.04); add(t3Box(2.6, 1.3, 0.9), c, x, 23.6, z + 0.6); });
+    add(cyl(3.3, 3.3, 0.5, 20), "#22232b", 84, 33, z + 0.2, Math.PI / 2); add(cyl(2.9, 2.9, 0.56, 20), "#f8f6f0", 84, 33, z + 0.22, Math.PI / 2); add(t3Box(0.3, 2.2, 0.1), "#22232b", 84, 34, z + 0.55); add(t3Box(0.26, 1.6, 0.1), "#22232b", 84.6, 32.6, z + 0.55, 0, 0, -2.2);
+    add(t3Box(31, 1, 0.6), OAK, -14, 19.4, z); for (let k = 0; k < 7; k++) add(t3Box(0.5, 0.5, 1.6), "#c9ccd6", -27 + k * 4.4, 19.4, z + 0.8);
+    for (const [k, c, w, h] of [[0, "#2d5fa8", 4.4, 8], [1, "#c0392b", 4, 7], [3, "#3d7a4a", 4.6, 8.4], [4, "#22232b", 3.6, 5], [6, "#e0a13a", 4.2, 7.4]]) { add(t3Box(w, h, 1.5), c, -27 + k * 4.4, 19 - h / 2, z + 1.1); add(t3Box(w * 0.5, 1, 1.55), shade(c, 0.75), -27 + k * 4.4, 19 - h * 0.3, z + 1.12); } }
+  // kit bags and shoes left by the benches
+  const left = (kind, x, z, rot) => { const b = M4(x, 0, z, 0, rot, 0, PS[kind] / BIG); for (const p of PROPS[kind].build()) parts.push({ g: p.g, c: p.c, c2: p.c2, m: p.m ? b.clone().multiply(p.m) : b }); };
+  left("holdall", -113, 66, 1.3); left("holdall", 76, -85.5, 0.2); left("holdall", 116.5, 14.5, 1.5);
+  for (let k = 0; k < 2; k++) left(k ? "slider" : "trainer", 82 + k * 4.4, -88.5, Math.PI / 2 + (k - 0.5) * 0.2); for (let k = 0; k < 3; k++) left(k === 1 ? "slider" : "trainer", -118.3, 73 + k * 4.3, (k - 1) * 0.1);
+  // framed posters of kicks (one mesh for each picture, however many copies hang on the walls)
+  const pic = [new Geo(), new Geo()], poster = (pose, x, z, ry) => {
+    const c = Math.cos(ry), sn = Math.sin(ry), at = (u, v) => [x + u * c + 0.3 * sn, 17.3 + v, z - u * sn + 0.3 * c];
+    parts.push({ g: t3Box(16.4, 16.4, 0.5), c: "#4a2e1a", m: M4(x, 17.3, z, 0, ry) }); pic[pose].quad(at(-7.5, -7.5), at(7.5, -7.5), at(7.5, 7.5), at(-7.5, 7.5), [sn, 0, c], "#fff");
+  };
+  const posterTex = pose => canvasTex(256, 256, (c, w) => {
       c.fillStyle = "#e9e4d8"; c.fillRect(0, 0, w, w); c.fillStyle = "#d9d2c2"; c.beginPath(); c.arc(128, 122, 88, 0, TAU); c.fill(); c.strokeStyle = c.fillStyle = "#3a3c46"; c.lineCap = c.lineJoin = "round";
       const L = (wd, ...p) => { c.lineWidth = wd; c.beginPath(); p.forEach(([a, b], n) => n ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); };
       if (pose) { L(22, [118, 226], [122, 178], [126, 142]); L(24, [128, 140], [172, 104], [216, 66]); L(12, [212, 72], [226, 52]); L(30, [124, 136], [98, 92]); L(13, [98, 88], [76, 112], [92, 128]); L(13, [106, 84], [132, 84], [142, 66]); c.beginPath(); c.arc(82, 62, 16, 0, TAU); c.fill(); }      // a high side kick
       else { L(20, [112, 178], [92, 200], [108, 222]); L(22, [122, 150], [164, 146], [220, 140]); L(12, [218, 146], [224, 126]); L(30, [118, 144], [104, 98]); L(13, [106, 96], [136, 112], [128, 88]); L(13, [100, 94], [74, 114], [58, 98]); c.beginPath(); c.arc(98, 66, 16, 0, TAU); c.fill(); }      // a flying kick
-    }), m = new T.Mesh(new T.PlaneGeometry(15, 15), new T.MeshLambertMaterial({ map: t })), fr = new T.Mesh(t3Merge([{ g: t3Box(16.4, 16.4, 0.5), c: "#4a2e1a" }]), W3.mLit);
-    m.position.set(0, 0, 0.3); fr.add(m); fr.position.set(x, 17.3, z); fr.rotation.y = ry; s.add(fr);
-  };
+    });
   poster(1, -36, -RZ + 0.5, 0); poster(0, 38, -RZ + 0.5, 0); poster(0, -12, RZ - 0.5, Math.PI); poster(1, -RX + 0.5, 11, Math.PI / 2); poster(0, RX - 0.5, -11, -Math.PI / 2);
+  inPieces(s, parts, W3.mLit, 124);
+  pic.forEach((g2, pose) => { if (g2.p.length) s.add(new T.Mesh(g2.build(), new T.MeshLambertMaterial({ map: posterTex(pose) }))); });
 }
 
 /* ---------- the giant things lying about: sparring gear, a water bottle, boards (r = the room each needs) ---------- */
