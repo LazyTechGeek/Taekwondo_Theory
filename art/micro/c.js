@@ -13,7 +13,14 @@ function resetCar(c, slot) {
   locate(c, true); c.prog = -back; c.pp = c.prog + c.f;
 }
 // line the cars up behind the start line; you start at the back
+// your driver wears the belt (and tag) of the grade picked in Settings (3.157, Dave); the rivals have other colours
+function belts() {
+  let g = 0; try { g = HOST.MT_INFO().grade | 0; } catch (e) {}
+  const mine = clamp(g, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
+  CARS.forEach((c, k) => { const b = k ? others[k - 1] : mine; c.belt.material.color.set(BELT_MAIN[b]); c.tag.visible = !!BELT_TAG[b]; if (BELT_TAG[b]) c.tag.material.color.set(BELT_TAG[b]); c.collar.visible = b === 10; });
+}
 function grid(attract) {
+  if (!CUP) belts();                                         // (in a championship the rivals keep theirs)
   const order = attract ? [0, 1, 2, 3] : [3, 0, 1, 2];        // slot for car k (you are car 0)
   CARS.forEach((c, k) => { resetCar(c, order[k]); c.hatT = 0; c.skill = k ? CFG.AI_SKILL[k - 1] : 1; c.go = k ? 0.1 + Math.random() * 0.35 : 0; });
   if (attract) CARS.forEach((c, k) => { c.skill = 0.86 + k * 0.03; });
@@ -311,18 +318,36 @@ function stepCount(raw) {
     if (k === 3) { G.state = "race"; G.t = 0; G.raceT = 0; music(true); }
   }
 }
+/* CHAMPIONSHIP (3.157, Dave): all the levels one after the other against the same three rivals, points for each finish, a trophy at the end.
+   QUICK RACE is one level on its own. Leaving part way ends the championship; nothing about it is saved except how many you have won */
+let CUP = null; const CUP_PTS = [10, 6, 3, 1];
+function startCup() { CUP = { n: 0, pts: [0, 0, 0, 0], got: [0, 0, 0, 0] }; if (TR.def !== TRACKS[0]) buildWorld(TRACKS[0]); belts(); startRace(); }
+function cupScore() {                    // the finishing order: those already home, then the rest as they stand on the track
+  const T0 = c => c.done ? c.doneT + (c.me ? 1e-3 : 0) : 1e6 - total(c), o = CARS.slice().sort((a, b) => T0(a) - T0(b));
+  o.forEach((c, k) => { CUP.got[c.k] = CUP_PTS[k]; CUP.pts[c.k] += CUP_PTS[k]; });
+  CUP.table = CARS.slice().sort((a, b) => CUP.pts[b.k] - CUP.pts[a.k] || CUP.got[b.k] - CUP.got[a.k]);      // level on points: the better last race
+  CUP.over = CUP.n === TRACKS.length - 1; CUP.place = CUP.table.indexOf(P) + 1;
+  if (CUP.over && CUP.place === 1) { SAVE.cups = (SAVE.cups | 0) + 1; store(); }
+}
+function nextRace() {
+  if (CUP && !CUP.over) { CUP.n++; buildWorld(TRACKS[CUP.n]); startRace(); } else if (CUP) startCup(); else startRace();
+}
+const TROPHY = c => '<svg viewBox="0 0 64 64"><g stroke="#12183a" stroke-width="3" stroke-linejoin="round" fill="' + c + '"><path d="M17 13H6c0 12 5 18 14 19M47 13h11c0 12-5 18-14 19" fill="none" stroke="#12183a" stroke-width="8"/><path d="M17 13H6c0 12 5 18 14 19M47 13h11c0 12-5 18-14 19" fill="none" stroke="' + c + '" stroke-width="3"/><path d="M16 6h32v14c0 12-6 19-16 19S16 32 16 20z"/><path d="M28 38h8v9h-8z"/><path d="M19 47h26v10H19z" fill="#6b4423"/></g><path d="M22 11v9c0 6 2 9 4 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>';
+function showCup() {
+  const pl = CUP.place;
+  $("endHead").textContent = !CUP.over ? "Race " + (CUP.n + 1) + " of " + TRACKS.length : pl === 1 ? "You are the champion!" : "Championship over";
+  if (CUP.over) $("endPlace").innerHTML = pl <= 3 ? TROPHY(["#ffd23d", "#d5dbe8", "#d9924e"][pl - 1]) : "4<sup>TH</sup>";
+  $("endLines").innerHTML = '<div id="cupTab">' + CUP.table.map((c, k) => '<div' + (c.me ? ' class="me"' : "") + '><i>' + (k + 1) + '</i><u style="background:' + PAINT[c.k] + '"></u><span>' + CAR_NAME[c.k] + '</span><em>+' + CUP.got[c.k] + '</em><b>' + CUP.pts[c.k] + '</b></div>').join("") + '</div>' + (CUP.over ? "" : "Next: <b>" + TRACKS[CUP.n + 1].name + "</b>");
+}
 function startRace() {
-  let info = {}; try { info = HOST && HOST.MT_INFO ? HOST.MT_INFO() : {}; } catch (e) {}
   try { G.all = HOST && HOST.MT_MAKE ? HOST.MT_MAKE() : []; } catch (e) { G.all = []; }
   G.pool = shuffle(G.all); G.q = null; G.sinceQ = 1; G.boxes = 0; G.right = 0; G.asked = 0; G.ts = 1;
-  G.state = "count"; G.cd = INTRO.FROM; FOLK.t = 1.4 + G.cd; msg(TR.def.name, "Can you spot the karts?", 1150); G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
+  G.state = "count"; G.cd = INTRO.FROM; FOLK.t = 1.4 + G.cd; msg(TR.def.name, CUP ? "Race " + (CUP.n + 1) + " of " + TRACKS.length : "Can you spot the karts?", 1150); G.cdStep = -1; G.t = 0; G.raceT = 0; G.doneClock = 0;
   grid(false); P.auto = false;
-  const mine = clamp(info.grade | 0, 0, 10), others = shuffle([0, 2, 4, 6, 8, 10].filter(b => b !== (mine & ~1)));
-  CARS.forEach((c, k) => { const b = BELT_MAIN[k ? others[k - 1] : mine]; c.belt.material.color.set(b); c.collar.visible = b === "#15151a"; });
   INPUT.ptr.clear(); INPUT.l = INPUT.r = false;
   for (const id of ["menu", "end", "how", "qa"]) $(id).hidden = true;
   $("hud").hidden = false; $("hud").classList.remove("asking"); showItem(); hud(true);
-  audio();
+  $("pop").classList.remove("on"); audio();
 }
 function finish() {
   G.state = "done"; G.doneClock = 0; P.auto = true; P.laneT = 0; closeQuestion();
@@ -330,6 +355,7 @@ function finish() {
   P.place = place; G.place = place;
   music(false); msg("Goman!", "Stop", 2200); voice("goman"); sfx.finish();
   if (place === 1) for (let k = 0; k < 5; k++) setTimeout(() => puff(P.x + (Math.random() - 0.5) * 8, 3 + Math.random() * 3, P.z + (Math.random() - 0.5) * 8, 16, ["#ffd23d", "#3de0ff", "#ff5d7a", "#8dff5a", "#ffffff"], 6, 7, 0.3, 1.4, 9), k * 260);
+  if (CUP) cupScore();
   const id = bestId(TR.def), old = SAVE.best[id]; G.newBest = !old || G.raceT < old; if (G.newBest) { SAVE.best[id] = Math.round(G.raceT * 10) / 10; store(); }
 }
 const bestId = t => t.id + "-" + (t.v || "c");      // (best times are kept for the route as it is now)
@@ -342,8 +368,12 @@ function showEnd() {
   const best = SAVE.best[bestId(TR.def)];
   $("endLines").innerHTML = "Time <b>" + clock(G.raceT) + "</b>" + (G.newBest ? " · new best!" : best ? " · best " + clock(best) : "") + "<br>" +
     (G.asked ? "Question boxes: <b>" + G.right + " of " + G.asked + "</b> right" : "No question boxes this time");
+  if (CUP) showCup();
+  $("end").classList.toggle("cup", !!CUP); $("end").classList.toggle("over", !!CUP && CUP.over);
+  $("againBtn").textContent = !CUP ? "PLAY AGAIN" : CUP.over ? "NEW CHAMPIONSHIP" : "NEXT RACE"; $("tracksBtn").textContent = CUP ? CUP.over ? "Quick race" : "Leave championship" : "Change circuit"; $("quitBtn").hidden = !!CUP && !CUP.over;
 }
 function showMenu() {
+  CUP = null; const pick = TRACKS.find(t => t.id === SAVE.track) || TRACKS[0]; if (TR.def !== pick) buildWorld(pick);
   G.state = "menu"; G.t = 0; W3.scene.fog.near = 260; W3.scene.fog.far = 760; W3.cam.fov = W3.fov0; W3.cam.updateProjectionMatrix(); closeQuestion(); music(false);
   for (const id of ["hud", "end", "how", "qa"]) $(id).hidden = true;
   $("menu").hidden = false; grid(true); renderMenu();
@@ -395,7 +425,7 @@ function draw(raw) {
     const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? G.cd < 2.5 : toLine > 30 || toLine < -17;
   }
   // a rival so close to the camera that it would fill the screen fades out (it is still there, and you can still be bumped)
-  for (const o of CARS) if (!o.me) { const a = G.state === "menu" ? 1 : clamp((Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z) - 7) / 4, 0, 1); if (a !== o.alpha) { o.alpha = a; for (const m of [o.body, o.belt, o.collar, o.gm]) { m.material.transparent = a < 1; m.material.opacity = a; } o.body.visible = a > 0.02; o.sh.visible = a > 0.4; } }
+  for (const o of CARS) if (!o.me) { const a = G.state === "menu" ? 1 : clamp((Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z) - 7) / 4, 0, 1); if (a !== o.alpha) { o.alpha = a; for (const m of [o.body, o.belt, o.tag, o.collar, o.gm]) { m.material.transparent = a < 1; m.material.opacity = a; } o.body.visible = a > 0.02; o.sh.visible = a > 0.4; } }
   // the soft shadow under a box or a piece of gear cannot be seen from far off at this low angle, so it is not drawn there
   { const cx = cam.position.x, cz = cam.position.z, R2 = 120 * 120, nearBy = (x, z) => (x - cx) * (x - cx) + (z - cz) * (z - cz) < R2;
     for (const R of BOXROWS) for (const b of R.boxes) b.sh.visible = b.t <= 0 && nearBy(b.x, b.z); for (const o of GEAR) o.sh.visible = !o.gone && nearBy(o.x, o.z); }
@@ -450,6 +480,7 @@ function renderMenu() {
     b.append(cv, n, s); b.onclick = () => { if (t.id === TR.def.id) return; SAVE.track = t.id; store(); buildWorld(t); grid(true); renderMenu(); sfx.tick(); };
     row.append(b);
   }
+  $("cupNote").textContent = SAVE.cups ? "Won " + (SAVE.cups === 1 ? "once" : SAVE.cups === 2 ? "twice" : SAVE.cups + " times") : "All " + TRACKS.length + " circuits";
   $("sndBtn").textContent = SAVE.snd ? "Sound on" : "Sound off"; $("sndBtn").classList.toggle("off", !SAVE.snd);
   $("musBtn").textContent = SAVE.music ? "Music on" : "Music off"; $("musBtn").classList.toggle("off", !SAVE.music);
 }
@@ -503,8 +534,9 @@ addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (k === "arrow
 addEventListener("contextmenu", e => e.preventDefault());
 $("itemBtn").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (G.state === "race" && !G.q) useItem(P); });
 $("ans0").onclick = () => answer(0); $("ans1").onclick = () => answer(1);
-$("startBtn").onclick = () => { audio(); startRace(); };
-$("againBtn").onclick = () => { audio(); startRace(); };
+$("startBtn").onclick = () => { audio(); CUP = null; startRace(); };
+$("cupBtn").onclick = () => { audio(); startCup(); };
+$("againBtn").onclick = () => { audio(); nextRace(); };
 $("tracksBtn").onclick = showMenu; $("exitBtn").onclick = showMenu;
 $("backBtn").onclick = leave; $("quitBtn").onclick = leave; $("no3dBtn").onclick = leave;
 $("howBtn").onclick = () => { $("how").hidden = false; }; $("howOk").onclick = () => { $("how").hidden = true; };
