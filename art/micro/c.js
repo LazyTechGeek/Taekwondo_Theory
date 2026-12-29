@@ -364,7 +364,7 @@ function draw(raw) {
     // behind the start screen: a slow look round the hall while the cars drive themselves
     const c = CARS[0], a = G.clock * 0.12 + 0.8, V = FOLK.view;
     if (V) { cam.position.set(V.from[0] + Math.sin(G.clock * 0.13) * 7, V.from[1] - 5, V.from[2] + Math.sin(G.clock * 0.17) * 16); const jt = FOLK.joke ? FOLK.jt : 0, j = clamp((jt - 3.1) / 1.4, 0, 1) * clamp((12.6 - jt) / 1.8, 0, 1), k = j * j * (3 - 2 * j);      // (a look across at the people who have stood up)
-      cam.position.x += 40 * k; cam.position.z += 6 * k; cam.lookAt(V.at[0], V.at[1] - 12 + 15 * k, V.at[2] - 30 * k); W3.banner.visible = true; } else {
+      const J = V.jokeFrom || [40, 0, 6], A = V.jokeAt || [0, 15, -30]; cam.position.x += J[0] * k; cam.position.y += J[1] * k; cam.position.z += J[2] * k; cam.lookAt(V.at[0] + A[0] * k, V.at[1] - 12 + A[1] * k, V.at[2] + A[2] * k); W3.banner.visible = true; } else {
     cam.position.set(c.x + Math.cos(a) * 40, 30, c.z + Math.sin(a) * 40); cam.lookAt(c.x, -5, c.z); W3.banner.visible = true; }
   } else {
     // low and from behind (3.149, Dave: as in the old arcade racers round a house): you look across the floor at the hall and the people in it
@@ -383,7 +383,7 @@ function draw(raw) {
   { const cx = cam.position.x, cz = cam.position.z, R2 = 120 * 120, nearBy = (x, z) => (x - cx) * (x - cx) + (z - cz) * (z - cz) < R2;
     for (const R of BOXROWS) for (const b of R.boxes) b.sh.visible = b.t <= 0 && nearBy(b.x, b.z); for (const o of GEAR) o.sh.visible = !o.gone && nearBy(o.x, o.z); }
   // a giant the camera would pass through steps out of the picture
-  if (FUN.crowd) for (const m of [...FUN.crowd.list, FUN.crowd.w]) m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5 * BIG;
+  if (FUN.crowd) { const m = FUN.crowd.w; m.g.visible = Math.hypot(m.g.position.x - cam.position.x, m.g.position.z - cam.position.z) > 6.5 * BIG; }
   for (const B of FUN.breakers) B.pair.visible = Math.hypot(B.x - cam.position.x, B.z - cam.position.z) > 11 * BIG;
   const mk = clamp(Math.hypot(cam.position.x - P.x, cam.position.y - P.y, cam.position.z - P.z) / 27, 1, 9); W3.ms = W3.ms || W3.me.scale.clone(); W3.me.scale.copy(W3.ms).multiplyScalar(mk);      // (big enough to find yourself on the map)
   const meA = G.state === "count" ? 1 : G.state === "race" ? clamp(4.5 - G.raceT, 0, 1) : 0; W3.me.visible = meA > 0; W3.me.material.opacity = meA; W3.me.position.set(P.x, P.y + 1.9 + 1.45 * mk + Math.sin(G.clock * 6) * 0.13, P.z);

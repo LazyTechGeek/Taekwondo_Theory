@@ -60,18 +60,25 @@ const THEMES = {
   mats: { gear: ["headguard", "glove", "footguard", "medal", "headguard2", "gloveup", "footguard2"], props: ["headguard", "glove", "medal", "footguard", "shield", "bottle", "slider", "phone", "headguard2", "gloveup", "paddle", "tape", "footguard2", "bottle", "beltroll"], sky: "#e6d8bd" },
   field: { gear: ["apple", "cup", "football", "paddle", "headguard", "cup"], props: ["football", "board", "cup", "trainer", "bottle", "board", "blanket", "apple", "trainer", "board", "medal", "cup", "shield", "bottle"], sky: "#b9dcf5" },
 };
+// THE FAIR (the third level): where everything stands, in the field's own first scale. p.js puts the people there
+const FAIR = { stage: [-30, -24, 34, 8], bales: { x: [-26, -12, 2, 16, 30], z: [22, 29, 36] }, castle: [84, 69], van: [-70, 76], wheel: [-152, -56], cakes: [103, -74], tombola: [30, -77], shy: [-48, -80], club: [0, 64] };
 const TRACKS = [
   // (3.149: the start straight runs right through the class, between two of its rows; from the top of the hump you come down looking at them again.
   //  calm = a stretch with nothing lying on the track; v = a new letter whenever the route changes, so that old best times are not kept)
   { id: "loop", name: "Training Hall", theme: "wood", folk: "class", tidy: 1, seed: 11, v: "d", calm: { from: [60, 40], to: [-56, 40] },
     pts: [[70, 40], [48, 40], [22, 40], [-4, 40], [-30, 40], [-56, 40], [-78, 39.5], [-93, 34], [-103, 21], [-105, 5], [-98, -9], [-82, -18], [-60, -21], [-40, -24], [-22, -32], [-6, -46], [8, -60], [26, -68], [40, -59], [40, -42], [32, -26], [25, -11], [30, 2], [46, 6], [68, 4], [90, 4], [104, 10], [109, 22], [104, 34], [92, 39.5], [82, 40]],
     fun: { jump: { from: [-46, -24], to: [33, -28], d: 2.7 }, swing: { at: 0.83 } } },
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23,
-    pts: [[-44, -66], [0, -67], [44, -66], [82, -64], [99, -46], [94, -24], [72, -14], [52, -2], [54, 18], [76, 25], [96, 34], [98, 54], [80, 67], [46, 66], [20, 54], [8, 32], [-10, 20], [-28, 32], [-38, 54], [-62, 66], [-88, 58], [-98, 34], [-82, 12], [-62, 0], [-62, -15], [-80, -25], [-94, -42], [-84, -59], [-66, -66]],
-    fun: { jump: { from: [99, -43], to: [98, 41], d: -2.7 }, kick: { at: 0.13, side: 1 }, crowd: { at: 0.47 } } },
-  { id: "board", name: "Board Breaker", theme: "field", seed: 37,
-    pts: [[-100, -34], [-101, 6], [-94, 42], [-68, 62], [-32, 64], [10, 58], [54, 46], [90, 28], [101, 2], [88, -24], [62, -34], [40, -26], [28, -8], [10, 4], [-8, -4], [-18, -24], [-32, -46], [-56, -62], [-84, -60]],
-    fun: { jump: { from: [66, -34], to: [-46, -57], d: 2.7 }, chop: { at: 0.27 }, breakers: 1 } },
+  // (3.150, the competition: up the middle to area 1 between the people sitting watching, right round it past all four judges and the trophy table,
+  //  out to the far corner, down on area 2 from the corner and round two sides of it, and along to the podium)
+  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23, v: "d", calm: { from: [50, 42], to: [62, -8] },
+    pts: [[50, 42], [50, 29.1], [50, 16.1], [50, 3.2], [53.2, -4.6], [61, -7.8], [71.7, -7.8], [79.5, -11], [82.7, -18.8], [82.7, -30], [82.7, -41.2], [79.5, -49], [71.7, -52.2], [57.2, -52.2], [42.8, -52.2], [28.3, -52.2], [20.5, -49], [17.3, -41.2], [17.3, -30], [17.3, -18.8], [14.1, -11], [6.3, -7.8], [-5.2, -7.8], [-16.7, -7.8], [-28.2, -7.8], [-39.7, -7.8], [-48.2, -11.3], [-51.7, -19.8], [-51.7, -29.8], [-56.4, -41.1], [-67.7, -45.8], [-79, -41.1], [-83.7, -29.8], [-83.7, -21.8], [-80.9, -9.1], [-73, 1.2], [-61.8, 10.6], [-50.5, 20], [-44.7, 27.6], [-42.7, 36.9], [-42.7, 47], [-42.7, 57.2], [-39.5, 64.9], [-31.7, 68.2], [-17.5, 68.2], [-3.4, 68.2], [10.7, 68.2], [24.9, 68.2], [39, 68.2], [46.8, 64.9], [50, 57.2]],
+    fun: { jump: { from: [-37, -7.8], to: [-83.5, -17], d: -2.7 }, kick: { at: 0.875, side: 1 }, crowd: { at: 0.035, along: 1 } } },
+  // (3.150, Dave: not a board-breaking level but a DEMONSTRATION at a summer fair, with people watching. You set off straight at the mats, swing along the front
+  //  of them between the display and the people on the hay bales, then go right round the fair: bouncy castle, cake stall, tombola, coconut shy, big wheel, ice cream van.
+  //  The id stays "board" so that a phone that had this level picked still finds it)
+  { id: "board", name: "Demo Day", theme: "field", folk: "demo", tidy: 1, seed: 37, v: "d", calm: { from: [-64.9, 33.2], to: [42, 14] },
+    pts: [[-64.9, 33.2], [-55, 26.3], [-45.2, 19.4], [-37, 15.4], [-28, 14], [-14.4, 14], [-0.8, 14], [12.8, 14], [26.4, 14], [40, 14], [48.4, 15.7], [55.6, 20.4], [64, 28.9], [79.6, 35.4], [95.2, 28.9], [101.6, 13.4], [101.6, -1.3], [101.6, -16], [101.6, -30.6], [94, -49], [75.6, -56.6], [62.6, -56.6], [49.6, -56.6], [38.8, -55.4], [28.5, -51.9], [17.6, -46.9], [-3.5, -42.2], [-24.7, -46.9], [-35.5, -51.9], [-45.9, -55.4], [-56.7, -56.6], [-68.6, -56.6], [-80.5, -56.6], [-98.9, -49], [-106.5, -30.6], [-106.5, -17.8], [-106.5, -5], [-106.5, 7.9], [-106.5, 20.7], [-106.5, 33.5], [-102.7, 43.5], [-93.2, 48.4], [-82.9, 45.8], [-73.9, 39.5]],
+    fun: { jump: { from: [42, 14], to: [101.7, 11], d: -2.7 }, chop: { at: 0.115, side: -1 } } },
 ];
 
 const SAVE = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("tkd_micro") || "{}") || {}; } catch (e) {} return Object.assign({ track: "loop", snd: true, music: true, best: {} }, o); })();
@@ -285,21 +292,72 @@ function setPlace(name) {
   W3.floor.material = M; W3.hall.visible = name !== "field"; if (name === "field" && !W3.field) buildField(); if (W3.field) W3.field.visible = name === "field";
   W3.r.setClearColor(th.sky); W3.scene.fog.color.set(th.sky);
 }
-// the summer display: a field with a hedge, bunting, trees and gazebos round it
+// the summer fair: a field with a hedge, bunting and trees round it, and in it the mats for the display, hay bales to sit on, a bouncy castle,
+// stalls, an ice cream van and (over the hedge) a big wheel. Everything is its true size beside the people: a van is three people long
 function buildField() {
-  const s = W3.field = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"]; W3.scene.add(s);
+  const s = W3.field = new T.Group(), RX = CFG.ROOM_X / BIG, RZ = CFG.ROOM_Z / BIG, parts = [], q = rng(77), add = (g, c, x, y, z, ...m) => parts.push({ g, c, m: M4(x, y, z, ...m) }), GR = ["#3f7a2c", "#4a8a33", "#37702a", "#55963a"], FL = ["#e02b2b", "#ffd23d", "#2a62d8", "#ffffff", "#2fa84a"], F = FAIR; W3.scene.add(s);
   s.scale.setScalar(BIG); const out = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#5a9238" })); out.position.y = -0.3; s.add(out);
   const side = (len, f) => { for (let u = -len; u <= len; u += 7) f(u + (q() - 0.5) * 2); };
   const hedge = (x, z) => add(t3Blob(6.4 + q() * 1.6, 1), GR[Math.floor(q() * 4)], x, 4.6, z, q(), q(), 0, 1, 1.1 + q() * 0.25, 1);
   for (const e of [-1, 1]) { side(RX, x => hedge(x, e * (RZ + 3))); side(RZ, z => hedge(e * (RX + 3), z)); }
-  const tree = (x, z, h) => { add(cyl(2.2, 1.5, h, 8), "#6b4a2c", x, h / 2, z); for (let k = 0; k < 5; k++) add(t3Blob(9 + q() * 5, 1), GR[Math.floor(q() * 4)], x + (q() - 0.5) * 14, h + 2 + q() * 11, z + (q() - 0.5) * 14); };
+  const tree = (x, z, h) => { if (Math.hypot(x - F.wheel[0], z - F.wheel[1]) < 62) { for (let k = 0; k < 15; k++) q(); return; } add(cyl(2.2, 1.5, h, 8), "#6b4a2c", x, h / 2, z); for (let k = 0; k < 5; k++) add(t3Blob(9 + q() * 5, 1), GR[Math.floor(q() * 4)], x + (q() - 0.5) * 14, h + 2 + q() * 11, z + (q() - 0.5) * 14); };
   for (let k = 0; k < 11; k++) for (const e of [-1, 1]) tree(-RX - 10 + k * 27 + q() * 9, e * (RZ + 34 + q() * 16), 24 + q() * 12); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) tree(e * (RX + 32 + q() * 14), -RZ + 20 + k * 36 + q() * 9, 22 + q() * 12);
   // bunting on poles all round
   const flags = (ax, az, bx, bz) => { const n = 10; for (const [x, z] of [[ax, az], [bx, bz]]) add(cyl(0.35, 0.3, 21, 6), "#d9d2c2", x, 10.5, z); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, y = 20.4 - Math.sin(f * Math.PI) * 4; add(t3Ex(t3Poly([[-0.95, 0], [0.95, 0], [0, -2.2]]), 0.06), FL[k % 5], lerp(ax, bx, f), y, lerp(az, bz, f), 0, -Math.atan2(bz - az, bx - ax)); } };
   for (let k = 0; k < 8; k++) for (const e of [-1, 1]) flags(-RX + 4 + k * 29, e * (RZ - 5), -RX + 33 + k * 29, e * (RZ - 5)); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) flags(e * (RX - 5), -RZ + 5 + k * 29, e * (RX - 5), -RZ + 34 + k * 29);
-  // gazebos well clear of the track, with a table under each
-  for (const [x, z, c] of [[16, -RZ + 21, "#d8322f"], [RX - 22, RZ - 20, "#2a62d8"], [-56, 6, "#f2f0e8"], [RX - 22, -RZ + 20, "#f2f0e8"]]) { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); }
+  // the writing on everything: one picture with a line for each sign
+  const SIGNS = ["TAEKWONDO DEMONSTRATION", "CAKES", "TOMBOLA", "COCONUT SHY", "ICE CREAM"], sg = new Geo();
+  // a sign facing +z (south) or -z: x0..x1 along it, y0..y1 up it
+  const sign = (n, x0, x1, y0, y1, z, south) => { const v0 = 1 - (n + 1) / SIGNS.length, v1 = 1 - n / SIGNS.length, a = south ? x0 : x1, b = south ? x1 : x0; sg.quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], [0, 0, south ? 1 : -1], "#fff", [0, v0, 1, v0, 1, v1, 0, v1]); };
+  // a gazebo with a table under it
+  const gazebo = (x, z, c) => { for (const a of [-1, 1]) for (const b of [-1, 1]) add(cyl(0.4, 0.4, 22, 8), "#e8e8ea", x + a * 13, 11, z + b * 13); add(new T.ConeGeometry(20.5, 8, 4, 1).rotateY(Math.PI / 4), c, x, 26, z); for (const b of [-1, 1]) { add(t3Box(28.4, 2.6, 0.2), c, x, 21, z + b * 14.1); add(t3Box(0.2, 2.6, 28.4), c, x + b * 14.1, 21, z); } add(t3Box(18, 0.5, 7), "#f4f1ea", x, 8, z); for (const a of [-8, 8]) add(t3Box(0.5, 8, 6), "#8a8f9c", x + a, 4, z); };
+  { // the cake stall
+    const [x, z] = F.cakes; gazebo(x, z, "#f2f0e8"); sign(1, x - 9.3, x + 9.3, 19.8, 22.2, z + 14.3, true);
+    [[-6, "#f29fb5", "#e0356b"], [-1.4, "#fbf6ea", "#d8322f"], [3.4, "#6b3f24", "#f4d9a0"]].forEach(([dx, c, top], k) => { add(cyl(1.3, 1.5, 0.3, 14), "#f4f1ea", x + dx, 8.4, z + 0.4); add(cyl(1.7, 1.7, 1.5, 16), c, x + dx, 9.3, z + 0.4); add(cyl(1.75, 1.75, 0.25, 16), top, x + dx, 10.1, z + 0.4); add(ball(0.32, 8, 6), "#d8262c", x + dx, 10.45, z + 0.4); });
+    for (let k = 0; k < 6; k++) { add(cyl(0.42, 0.55, 0.7, 8), ["#e9c98a", "#d9b06a"][k % 2], x + 6.4 + (k % 2) * 1.4, 8.6, z - 2 + (k >> 1) * 1.6); add(ball(0.5, 8, 6), ["#f29fb5", "#fbf6ea", "#8ecbe8"][k % 3], x + 6.4 + (k % 2) * 1.4, 9.1, z - 2 + (k >> 1) * 1.6); } }
+  { // the tombola: a drum to turn, and prizes
+    const [x, z] = F.tombola; gazebo(x, z, "#d8322f"); sign(2, x - 9.3, x + 9.3, 19.8, 22.2, z + 14.3, true);
+    add(cyl(2.3, 2.3, 4.6, 8), "#e0b23a", x - 5, 11.2, z, 0, 0, Math.PI / 2); for (const e of [-1, 1]) { add(t3Box(0.4, 3.4, 0.5), "#6b4a2c", x - 5 + e * 2.6, 9.9, z); add(cyl(2.35, 2.35, 0.3, 8), "#b8862a", x - 5 + e * 2.2, 11.2, z, 0, 0, Math.PI / 2); }
+    [[0.5, "#2a62d8", 1.6, 2.2], [2.6, "#2fa84a", 1.3, 1.5], [4.4, "#f29fb5", 1.8, 1.2], [6.6, "#ffd23d", 1.4, 2.6]].forEach(([dx, c, w, h]) => add(t3Box(w, h, w), c, x + dx, 8.25 + h / 2, z + 0.6, 0, dx));
+    for (const dx of [1.6, 5.6]) { add(ball(1.0, 10, 8), "#b9824a", x + dx, 9.2, z - 1.9); add(ball(0.72, 10, 8), "#b9824a", x + dx, 10.6, z - 1.9); for (const e of [-1, 1]) add(ball(0.3, 6, 5), "#9a6a3a", x + dx + e * 0.55, 11.25, z - 1.9); } }
+  { // the club's own gazebo behind the audience, with the kit bags under it
+    const [x, z] = F.club; gazebo(x, z, "#2a62d8");
+    for (const [dx, dz, rot] of [[-7, 6, 0.4], [6, 7.5, -0.3]]) { const b = M4(x + dx, 0, z + dz, 0, rot, 0, PS.holdall / BIG); for (const p of PROPS.holdall.build()) parts.push({ g: p.g, c: p.c, c2: p.c2, m: p.m ? b.clone().multiply(p.m) : b }); } }
+  { // the coconut shy: a striped sheet at the back, coconuts on posts, a plank to throw from
+    const [x, z] = F.shy; for (let k = 0; k < 17; k++) add(t3Box(2, 22, 0.4), k % 2 ? "#f4f1ea" : "#d8322f", x - 16 + k * 2, 11, z - 4); for (const e of [-1, 1]) add(cyl(0.5, 0.45, 24, 6), "#8a5a34", x + e * 17.4, 12, z - 4);
+    add(t3Box(30, 4, 0.5), "#22305f", x, 24, z - 3.7); sign(3, x - 14, x + 14, 22.2, 25.8, z - 3.4, true);
+    for (let k = 0; k < 5; k++) { const px = x - 12 + k * 6; add(cyl(0.4, 0.35, 11.6, 6), "#8a5a34", px, 5.8, z + 2); add(cyl(0.75, 1.0, 0.9, 10), "#d8322f", px, 11.9, z + 2); if (k !== 3) add(ball(1.2, 12, 9), "#6b4a2c", px, 13.2, z + 2, 0, 0, 0, 1, 1.12, 1); }
+    add(ball(1.2, 12, 9), "#6b4a2c", x + 7.6, 1.1, z + 4.4, 0.4, 0, 1.2, 1, 1.12, 1);      // one that has been knocked off
+    add(t3Box(30, 0.5, 2.2), "#bd8650", x, 7, z + 14); for (const e of [-12, 12]) for (const d of [-1, 1]) add(t3Box(0.5, 7.4, 0.5), "#8a5a34", x + e, 3.5, z + 14 + d * 1.6, d * -0.22); add(cyl(1.3, 1.6, 1.8, 10), "#c9ccd6", x + 9, 8.2, z + 14); for (let k = 0; k < 3; k++) add(ball(0.55, 8, 6), ["#e02b2b", "#ffd23d", "#2a62d8"][k], x + 8.6 + (k % 2) * 0.8, 9.2 + (k >> 1) * 0.5, z + 13.7 + (k % 2) * 0.5); }
+  { // the bouncy castle: a fat blue base, a turret at each corner, striped walls, and a way in at the front (the side the track is on)
+    const [x, z] = F.castle, R = "#e02b2b", Y = "#ffd23d", B = "#2a62d8";
+    add(t3Ex(t3RR(46, 36, 5), 6, 1.6), B, x, 3, z, -Math.PI / 2); add(t3Box(39, 1, 29), Y, x, 6.4, z);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { add(cyl(3.7, 3.7, 26, 12), a * b > 0 ? R : Y, x + a * 20, 19, z + b * 15); add(new T.ConeGeometry(4.9, 8, 12), a * b > 0 ? Y : R, x + a * 20, 36, z + b * 15); add(ball(0.9, 8, 6), B, x + a * 20, 40.4, z + b * 15); }
+    for (let k = 0; k < 6; k++) add(t3Ex(t3RR(5.6, 17, 2), 3.4, 1), k % 2 ? R : Y, x - 14 + k * 5.6, 14.5, z + 15); for (const a of [-1, 1]) for (let k = 0; k < 4; k++) add(t3Ex(t3RR(5.6, 12, 2), 3.4, 1), k % 2 ? B : R, x + a * 20, 12, z - 8.4 + k * 5.6, 0, Math.PI / 2);
+    add(t3Ex(t3RR(33, 4, 1.8), 3.4, 1), Y, x, 28, z - 15); add(t3Ex(t3RR(18, 7, 2.4), 3.4, 1.2), B, x, 1.7, z - 21.5, -Math.PI / 2); }
+  { // the ice cream van: cab to the west, the hatch and its awning on the side the queue is, a giant cornet on the roof
+    const [x, z] = F.van, W = "#fbf6ea", P = "#f29fb5", K = "#1b1b20";
+    add(t3Ex(t3RR(36, 17, 2.2), 20, 1), W, x + 6, 13.5, z); add(t3Box(36.3, 5, 20.3), P, x + 6, 7.6, z); add(t3Ex(t3RR(16, 11.5, 2.4), 19, 1), W, x - 19.6, 10.75, z); add(t3Box(16.2, 3.2, 19.3), P, x - 19.6, 6.7, z);
+    add(t3Box(0.5, 5.4, 15.6), "#4a6f93", x - 27.5, 12.4, z); for (const e of [-1, 1]) { add(t3Box(7, 4.6, 0.5), "#4a6f93", x - 21, 12.6, z + e * 9.4); add(ball(0.95, 8, 6), "#ffe9a0", x - 27.6, 8.4, z + e * 6.6); } add(t3Box(0.6, 1.6, 17), "#c9ccd6", x - 27.7, 5.6, z);
+    for (const wx of [-19, 16]) for (const e of [-1, 1]) { add(cyl(4.2, 4.2, 3, 14), K, x + wx, 4.2, z + e * 9, Math.PI / 2); add(cyl(2, 2, 3.2, 10), "#c9ccd6", x + wx, 4.2, z + e * 9, Math.PI / 2); }
+    add(t3Box(17, 8.4, 0.5), "#3a2a2a", x + 8, 15, z - 10); add(t3Box(19, 0.6, 3.2), "#c9ccd6", x + 8, 10.7, z - 11.4); for (let k = 0; k < 6; k++) add(t3Box(3.2, 0.4, 7.4), k % 2 ? W : P, x + 0 + k * 3.2, 20.4, z - 13.2, -0.35);
+    sign(4, x - 3, x + 19, 22.4, 25.2, z - 9.97, false); add(t3Box(22.6, 3.3, 0.3), "#e0356b", x + 8, 23.8, z - 9.8);
+    add(new T.ConeGeometry(3.3, 9.5, 12), "#d9a35a", x + 8, 26.6, z, Math.PI); add(ball(3.7, 14, 10), "#fff7e6", x + 8, 33.2, z); add(ball(2.5, 12, 8), "#fff7e6", x + 8, 36.8, z); add(t3Box(0.8, 5.4, 0.8), "#5a3a22", x + 9.6, 36.6, z + 0.6, 0.3, 0, -0.5); }
+  { // the mats laid out on the grass for the display, and the banner behind them
+    const [x0, z0, x1, z1] = F.stage; for (let x = x0; x < x1; x += 8) for (let z = z0; z < z1; z += 8) add(t3Box(7.86, 0.5, 7.86), ((x - x0) / 8 + (z - z0) / 8) % 2 ? MAT_BLUE : MAT_RED, x + 4, 0.25, z + 4);
+    for (const px of [x0 + 4, x1 - 4]) { add(cyl(0.5, 0.45, 28, 8), "#e8e8ea", px, 14, z0 - 3); add(t3Box(3.4, 0.6, 3.4), "#8a8f9c", px, 0.3, z0 - 3); } add(t3Box(x1 - x0 - 7, 7.6, 0.3), "#22305f", (x0 + x1) / 2, 23, z0 - 3.2); sign(0, x0 + 4.6, x1 - 4.6, 19.7, 26.3, z0 - 2.95, true); }
+  // hay bales in rows for the audience, and a couple of spare ones
+  for (const z of F.bales.z) for (const x of F.bales.x) { const a = (q() - 0.5) * 0.12; add(t3Ex(t3RR(10, 4.4, 0.7), 5, 0.3), "#d9b85a", x, 2.2, z, 0, a); for (const e of [-2.6, 2.6]) add(t3Box(0.3, 4.5, 5.1), "#b8923a", x + e, 2.2, z, 0, a); }
+  // the big wheel, over the hedge: the stand here, the wheel itself turns (drawFolk in p.js)
+  { const [x, z] = F.wheel, H = 52, R = 42, w = [];
+    for (const e of [-1, 1]) for (const d of [-1, 1]) add(t3Limb([x + e * 5.5, H, z], [x + e * 7, 0, z + d * 26], 1.3), "#e8e8ea"); add(cyl(1.8, 1.8, 13, 10), "#8a8f9c", x, H, z, 0, 0, Math.PI / 2);
+    for (const e of [-1, 1]) { w.push({ g: new T.TorusGeometry(R, 0.75, 6, 44), c: "#e02b2b", m: M4(e * 3.4, 0, 0, 0, Math.PI / 2) }, { g: new T.TorusGeometry(R * 0.5, 0.5, 5, 28), c: "#ffd23d", m: M4(e * 3.4, 0, 0, 0, Math.PI / 2) }); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; w.push({ g: t3Limb([e * 3.4, 0, 0], [e * 3.4, Math.cos(a) * R, Math.sin(a) * R], 0.42), c: "#f4f1ea" }); } }
+    for (let k = 0; k < 12; k++) { const a = (k + 0.5) / 12 * TAU, c = ["#e02b2b", "#ffd23d", "#2a62d8", "#2fa84a"][k % 4]; w.push({ g: ball(4.3, 12, 9), c, m: M4(0, Math.cos(a) * 42, Math.sin(a) * 42, 0, 0, 0, 0.8, 1, 1) }); }
+    w.push({ g: cyl(4, 4, 8, 12), c: "#ffd23d", m: M4(0, 0, 0, 0, 0, Math.PI / 2) });
+    const m = W3.wheel = new T.Mesh(t3Merge(w), W3.mLit); m.position.set(x, H, z); s.add(m); }
   inPieces(s, parts, W3.mLit, 62);
+  W3.signTex = canvasTex(1024, 640, (c, w, h) => { const n = SIGNS.length, rh = h / n, BG = ["#22305f", "#f2f0e8", "#d8322f", "#22305f", "#e0356b"], FG = ["#ffffff", "#c2384a", "#ffffff", "#ffd23d", "#ffffff"]; c.textAlign = "center"; c.textBaseline = "middle"; SIGNS.forEach((t, k) => { c.fillStyle = BG[k]; c.fillRect(0, k * rh, w, rh); c.fillStyle = FG[k]; c.font = "900 " + (k ? 96 : 74) + "px 'Trebuchet MS', Arial, sans-serif"; c.fillText(t, w / 2, k * rh + rh / 2 + 4, w - 40); }); });
+  s.add(new T.Mesh(sg.build(), new T.MeshLambertMaterial({ map: W3.signTex })));
 }
 // one mesh for each patch of ground, so that only what is in view gets drawn
 function inPieces(group, parts, mat, size) {

@@ -37,11 +37,12 @@ function folkMeshes() {
     hairAL: [{ g: ball(1.34, 9, 6), c: W, c2: "#b9b9b9", m: M4(-0.17, 2.18, 0, 0, 0, 0.18, 1, 0.98, 0.99) }, ...[[0.7, 3.15, 0.2, -1.0], [-0.2, 3.45, 0, -0.2]].map(([x, y, z, r]) => ({ g: new T.ConeGeometry(0.5, 0.9, 5), c: "#e6e6e6", m: M4(x, y, z, 0, 0, r) }))],
     hairBL: [{ g: ball(1.36, 9, 6), c: W, c2: "#b9b9b9", m: M4(-0.15, 2.13, 0, 0, 0, 0.2, 1, 1, 1) }, { g: t3Box(0.6, 2.0, 0.6), c: "#dedede", m: M4(-1.75, 1.75, 0, 0, 0, -0.28) }],
     beltL: [{ g: body([[-0.02, 1.03, 1.4], [0.5, 1.03, 1.42]], 8), c: W }],
-    limbL: [{ g: lathe([[-0.12, 0.45], [0.02, 1], [0.85, 0.95], [1.06, 0.6]], 5), c: W }],      // one plain piece for every arm and leg, stretched to fit
+    limbL: [{ g: lathe([[-0.12, 0.45], [0.02, 1], [0.85, 0.95], [1.06, 0.6]], 5), c: W }],
+    footL: [{ g: t3Box(1.95, 0.8, 0.9), c: W, m: M4(0.45, -0.32, 0) }],      // one plain piece for every arm and leg, stretched to fit
     foot: [{ g: cyl(0.36, 0.33, 1.0, 7), c: W, m: M4(0, 0.25, 0) }, { g: body([[-0.72, 1.2, 0.5, 0.65], [-0.5, 1.28, 0.56, 0.65], [-0.22, 1.05, 0.5, 0.5], [0.1, 0.55, 0.4, 0.05]], 10), c: W }],
     flag: [{ g: cyl(0.09, 0.09, 3.6, 5), c: "#e9e2cf", m: M4(0, 1.6, 0) }], cloth: [{ g: t3Box(0.08, 1.7, 2.3), c: W, m: M4(0, 2.5, 1.2) }],
   };
-  const CAP = { ua: 72, fa: 72, hand: 72, th: 72, sh: 72, foot: 72, flag: 12, cloth: 12, limbL: 288 }, MOST = 36;
+  const CAP = { ua: 96, fa: 96, hand: 96, th: 96, sh: 96, foot: 96, footL: 128, flag: 20, cloth: 20, limbL: 512 }, MOST = 64;      // (3.150: the competition and the fair have far more people than the class)
   FOLK.white = new T.Color("#fff"); FOLK.m = {}; for (const k in G) { const m = FOLK.m[k] = new T.InstancedMesh(t3Merge(G[k]), W3.mLit, CAP[k] || MOST); m.frustumCulled = false; m.userData.keep = true; m.setColorAt(0, new T.Color("#fff")); m.count = 0; W3.scene.add(m); }
   const s = FOLK.m.shad = new T.InstancedMesh(W3.geoBlob, W3.mShadow, MOST); s.frustumCulled = false; s.count = 0; W3.scene.add(s);
   return FOLK.m;
@@ -86,6 +87,22 @@ const POSE = {
   // both hands out in front, patting the air: down you go
   tell: { y: 9.1, ln: 0.06, L: [4.3, 12.4, -1.5], R: [4.3, 12.4, 1.5], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
   tell2: { y: 9.05, ln: 0.12, L: [4.2, 9.3, -1.6], R: [4.2, 9.3, 1.6], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
+  // holding a board out for somebody to break (chest height, and lower down for a side kick), and what is left in your hands afterwards
+  hold: { y: 8.6, ln: 0.1, L: [3.5, 11.6, -1.25], R: [3.5, 11.6, 1.25], l: [1.6, 0.75, -1.5], r: [-1.9, 0.75, 1.5] },
+  held: { y: 8.7, ln: 0.02, L: [2.9, 11.2, -2.6], R: [2.9, 11.2, 2.6], l: [1.6, 0.75, -1.5], r: [-1.9, 0.75, 1.5] },
+  holdLow: { y: 8.3, ln: 0.12, L: [3.5, 9.7, -1.25], R: [3.5, 9.7, 1.25], l: [1.7, 0.75, -1.6], r: [-2.0, 0.75, 1.6] },
+  heldLow: { y: 8.4, ln: 0.03, L: [2.9, 9.4, -2.6], R: [2.9, 9.4, 2.6], l: [1.7, 0.75, -1.6], r: [-2.0, 0.75, 1.6] },
+  // sitting on a hay bale (lower than a bench), standing about, queuing, throwing at the coconuts, jumping on the bouncy castle
+  bale: { y: 5.9, ln: -0.04, L: [2.6, 7.4, -1.0], R: [2.6, 7.4, 1.0], l: [4.4, 0.75, -1.15], r: [4.4, 0.75, 1.15] },
+  baleClap: { y: 5.9, ln: 0.07, L: [3.3, 9.7, -0.3], R: [3.3, 9.7, 0.3], l: [4.4, 0.75, -1.15], r: [4.4, 0.75, 1.15] },
+  baleArms: { y: 5.9, ln: -0.1, L: [1.9, 9.4, 0.7], R: [1.9, 9.0, -0.7], l: [3.9, 0.75, -0.5], r: [4.9, 0.75, 0.6] },
+  balePoint: { y: 5.9, ln: 0.05, L: [2.6, 7.4, -1.0], R: [4.6, 12.2, 0.9], l: [4.4, 0.75, -1.15], r: [4.4, 0.75, 1.15] },
+  stand: { y: 9.1, L: [0.3, 8.5, -1.75], R: [0.3, 8.5, 1.75], l: [0, 0.75, -1.1], r: [0, 0.75, 1.1] },
+  film: { y: 9.1, L: [3.3, 14.3, -0.5], R: [3.3, 14.3, 0.5], l: [0, 0.75, -1.2], r: [0, 0.75, 1.2] },
+  wind: { y: 8.6, tw: 0.75, ln: -0.08, L: [2.4, 10.6, -1.4], R: [-2.6, 13.4, 1.9], l: [2.4, 0.75, -1.1], r: [-2.4, 0.75, 1.3] },
+  throw: { y: 8.3, tw: -0.5, ln: 0.26, L: [0.4, 8.6, -1.9], R: [5.6, 12.4, 0.3], l: [2.9, 0.75, -1.1], r: [-2.6, 0.75, 1.3] },
+  hop: { y: 8.2, L: [1.0, 12.6, -3.2], R: [1.0, 12.6, 3.2], l: [0.2, 0.75, -1.5], r: [0.2, 0.75, 1.5] },
+  hopUp: { y: 9.2, L: [0.8, 16.4, -2.4], R: [0.8, 16.4, 2.4], l: [0.5, 1.9, -1.0], r: [-0.3, 2.3, 1.0] },
   pointL: { y: 9.1, L: [1.2, 14.6, -6.2], R: [-0.2, 8.3, 1.9], l: [0, 0.75, -1.3], r: [0, 0.75, 1.3] },
 };
 const swap = p => { const f = q => [q[0], q[1], -q[2]]; return { ...p, tw: -(p.tw || 0), L: f(p.R), R: f(p.L), l: f(p.r), r: f(p.l), lead: 1 }; };
@@ -107,7 +124,21 @@ const BLUE = line([[0, 0.5, "bow", -1.5], [0.9, 0.4, "guard", -1.5], [2.0, 0.35,
 const REDF = line([[0, 0.5, "bow", -1.5], [0.9, 0.4, "guard", -1.5], [2.3, 0.35, "guard", 0], [2.9, 0.18, "block", -1.2], [3.5, 0.3, "guard", -0.4], [4.0, 0.2, "cham", 0.8], [4.22, 0.16, "side", 1.4], [4.6, 0.3, "guard", 0.4], [6.3, 0.16, "block", -0.6], [6.9, 0.3, "guard", -0.8], [8.05, 0.18, "block", -1.4], [8.6, 0.35, "guard", -0.4], [9.9, 0.2, "cham", 0.8], [10.22, 0.16, "turn", 1.4], [10.7, 0.3, "guard", 0], [12.2, 0.6, "ready", -1.5], [15.6, 0.4, "ready", -1.5]], BOUT);
 const POINT = 12.6;      // when the flags go up (red's turning kick landed)
 const REFR = line([[0, 0.4, "ready", 0], [0.8, 0.4, "ease", 0], [POINT - 0.3, 0.35, "pointL2", 0], [15.2, 0.5, "ready", 0]], BOUT), JUDGE = line([[0, 0.1, "chair", 0], [POINT, 0.25, "chairR", 0], [14.8, 0.4, "chair", 0]], BOUT), JUDGE2 = line([[0, 0.1, "chair", 0], [POINT + 0.25, 0.25, "chairR", 0], [14.6, 0.4, "chair", 0]], BOUT);
+const REFR2 = line([[0, 0.4, "ready", 0], [0.8, 0.4, "ease", 0], [POINT - 0.3, 0.35, "pointL", 0], [15.2, 0.5, "ready", 0]], BOUT);      // (the referee on the far side of the area points the other way to the same fighter)
+const BENCHED = line([[0, 0.3, "sit"], [POINT + 0.4, 0.3, "sitClap"], [POINT + 2.7, 0.4, "sit"]], BOUT), BENCHARMS = line([[0, 0.3, "sitArms"]], BOUT);
+const WINNER = line([[0, 0.4, "ready"], [1.4, 0.4, "cheer"], [4.2, 0.5, "ready"]], 7.5), SECOND = line([[0, 0.4, "ready"], [3.0, 0.4, "count"], [3.5, 0.25, "count2"], [4.0, 0.25, "count"], [4.6, 0.5, "ready"]], 9), THIRD = line([[0, 0.4, "ease"]], 9);
 const SEATED = line([[0, 0.3, "floor", 0], [POINT + 0.3, 0.3, "clap", 0], [15.4, 0.4, "floor", 0]], BOUT), CHAIRED = line([[0, 0.1, "chair", 0]], BOUT);
+
+// THE DISPLAY AT THE FAIR (3.150): one pair breaks a board with a punch, the other with a side kick, and the people on the hay bales clap each time
+const DEMO = 14, SNAP = [3.08, 9.52];      // seconds for the whole turn; when each board goes
+const PUNCHER = line([[0, 0.5, "bow", -1], [1.0, 0.4, "guard", -1], [2.5, 0.3, "block", -1.2], [3.0, 0.14, "rev", 0], [3.9, 0.35, "guard", -0.6], [5.2, 0.5, "ready", -1], [12.6, 0.5, "ready", -1]], DEMO);
+const KICKER = line([[0, 0.5, "bow", -1.2], [1.0, 0.4, "guard", -1.2], [8.9, 0.3, "guard", -0.6], [9.25, 0.2, "cham", 0], [9.45, 0.12, "side", 0], [9.85, 0.3, "guard", -0.8], [11, 0.5, "ready", -1.2]], DEMO);
+const HOLDER1 = line([[0, 0.4, "hold"], [SNAP[0] + 0.02, 0.12, "held"], [4.6, 0.5, "ready"], [12.0, 0.5, "hold"]], DEMO), HOLDER2 = line([[0, 0.4, "holdLow"], [SNAP[1] + 0.02, 0.12, "heldLow"], [10.8, 0.5, "ready"], [12.4, 0.5, "holdLow"]], DEMO);
+const COMPERE = line([[0, 0.4, "ease"], [2.0, 0.4, "count"], [4.2, 0.4, "ease"], [8.4, 0.4, "count2"], [10.6, 0.4, "ease"]], DEMO);
+const AUD = [line([[0, 0.3, "bale"], [3.4, 0.3, "baleClap"], [5.6, 0.4, "bale"], [9.8, 0.3, "baleClap"], [12.0, 0.4, "bale"]], DEMO), line([[0, 0.3, "baleArms"], [9.9, 0.3, "baleClap"], [11.6, 0.4, "baleArms"]], DEMO),
+  line([[0, 0.3, "bale"], [3.5, 0.3, "baleClap"], [5.2, 0.4, "bale"], [8.2, 0.4, "balePoint"], [9.8, 0.3, "baleClap"], [12.2, 0.4, "bale"]], DEMO)];
+const ONGRASS = line([[0, 0.3, "floor"], [3.4, 0.3, "clap"], [5.6, 0.4, "floor"], [9.8, 0.3, "clap"], [12.0, 0.4, "floor"]], DEMO), FILMING = line([[0, 0.4, "film"]], DEMO), BACKROW = line([[0, 0.4, "stand"], [9.8, 0.3, "cheer"], [11.6, 0.4, "stand"]], DEMO);
+const IDLE = [line([[0, 0.4, "stand"]], 9), line([[0, 0.4, "stand"], [4.6, 0.4, "peer"], [7.8, 0.4, "stand"]], 11), line([[0, 0.4, "ease"]], 9)], THROWER = line([[0, 0.4, "stand"], [2.0, 0.5, "wind"], [2.6, 0.14, "throw"], [3.5, 0.5, "stand"]], 6.5), BOUNCE = line([[0, 0.3, "hop"], [0.6, 0.3, "hopUp"]], 1.2);
 
 // THE JOKE ON THE MENU (3.144, Dave's idea; anyone who has been to a competition has heard it): three people sitting round the match get up,
 // an official gets out of his chair to tell them, and they sit down again, the last one a bit late
@@ -115,7 +146,7 @@ const SEATED = line([[0, 0.3, "floor", 0], [POINT + 0.3, 0.3, "clap", 0], [15.4,
 const JOKE = 13, SAY = [5.5, 9.4];
 const upDown = (a, b, how) => line([[0, 0.1, "floor", 0], [a, 0.4, "squat", 0], [a + 0.4, 0.45, how, 0], [b, 0.4, "squat", 0], [b + 0.4, 0.4, "floor", 0]], JOKE);
 const UPS = [upDown(1.2, 7.1, "peer"), upDown(1.7, 7.5, "cheer"), upDown(2.2, 8.9, "peer")];
-const TELLER = line([[0, 0.1, "chair", 0, 0], [4.6, 0.6, "tell", 2.6, 0.24], [5.9, 0.28, "tell2", 2.6, 0.24], [6.35, 0.28, "tell", 2.6, 0.24], [6.9, 0.28, "tell2", 2.6, 0.24], [7.35, 0.28, "tell", 2.6, 0.24], [8.2, 0.28, "tell2", 2.6, 0.24], [8.65, 0.28, "tell", 2.6, 0.24], [9.2, 0.28, "tell2", 2.6, 0.24], [9.8, 0.4, "ease", 2.6, 0.24], [10.8, 0.6, "chair", 0, 0]], JOKE);
+const teller = w => line([[0, 0.1, "chair", 0, 0], [4.6, 0.6, "tell", 2.6, w], ...[5.9, 6.9, 8.2, 9.2].flatMap(t => [[t, 0.28, "tell2", 2.6, w], [t + 0.45, 0.28, "tell", 2.6, w]]).slice(0, -1), [9.8, 0.4, "ease", 2.6, w], [10.8, 0.6, "chair", 0, 0]], JOKE);      // w = how far he turns to face them (half turns)
 
 /* ---------- working out one person ---------- */
 const FV = {}; for (const k of ["a", "b", "c", "d", "e", "x", "y", "z", "p"]) FV[k] = null;
@@ -127,7 +158,7 @@ function folkPose(o, T0) {
   const foot = n => { const a = at(A, wa, A.p[n]), b = at(B, B.w, B.p[n]), f = mix3(a, b, e), far = Math.hypot(a[0] - b[0], a[2] - b[2]); if (far > 0.5 && a[1] < 1 && b[1] < 1) f[1] += Math.sin(q * Math.PI) * Math.min(0.9, far * 0.16); return f; };
   const P0 = { x, w, y: lerp(A.p.y, B.p.y, e), tw: lerp(A.p.tw || 0, B.p.tw || 0, e), ln: lerp(A.p.ln || 0, B.p.ln || 0, e), L: mix3(A.p.L, B.p.L, e), R: mix3(A.p.R, B.p.R, e), l: foot("l"), r: foot("r"), toe: lerp(A.p.toe || 0, B.p.toe || 0, e), out: lerp(A.p.out || 0, B.p.out || 0, e) };
   if (o.bounce && (B.p === POSE.guard)) { const u = Math.abs(Math.sin(T0 * 5.4 + o.seed)) * 0.45 * e; P0.y += u; P0.L[1] += u; P0.R[1] += u; P0.l[1] += u * 0.7; P0.r[1] += u * 0.7; }
-  if (B.p === POSE.clap || B.p === POSE.sitClap) { const u = Math.abs(Math.sin(T0 * 9 + o.seed)) * 0.9; P0.L[2] -= u; P0.R[2] += u; }
+  if (B.p === POSE.clap || B.p === POSE.sitClap || B.p === POSE.baleClap) { const u = Math.abs(Math.sin(T0 * 9 + o.seed)) * 0.9; P0.L[2] -= u; P0.R[2] += u; }
   P0.y += Math.sin(T0 * 1.7 + o.seed) * 0.05; return P0;      // breathing
 }
 let FM = null;
@@ -139,7 +170,7 @@ function folkLimb(a, b, l1, l2, pole, base, n1, n2, col, s1, s2) {
   for (const [p, q, n, sc] of [[a, mid, n1, s1], [mid, b, n2, s2]]) { V.y.copy(q).sub(p).normalize(); V.z.crossVectors(pp, V.y).normalize(); V.x.crossVectors(V.y, V.z); FM.b.makeBasis(V.x, V.y, V.z).setPosition(p); if (sc) FM.b.scale(V.x.set(sc[0], sc[1], sc[0])); folkPut(n, FM.c.multiplyMatrices(base, FM.b), col); }
 }
 function folkDraw(o, time, lod) {
-  const L = lod ? "L" : "", V = FV, p = folkPose(o, time), base = FM.base.makeRotationY(-o.a).scale(V.p.setScalar(o.s)).setPosition(o.x, 0, o.z), cw = Math.cos(p.w), sw = Math.sin(p.w), C = o.col;
+  const L = lod ? "L" : "", V = FV, p = folkPose(o, time), base = FM.base.makeRotationY(-o.a).scale(V.p.setScalar(o.s)).setPosition(o.x, (o.up || 0) + (o.hop ? Math.abs(Math.sin(time * o.hop[0])) * o.hop[1] : 0), o.z), cw = Math.cos(p.w), sw = Math.sin(p.w), C = o.col;
   const turn = (q, v) => v.set(p.x + q[0] * cw - q[2] * sw, q[1], q[0] * sw + q[2] * cw), tors = FM.t.makeRotationY(-(p.w + p.tw)).multiply(FM.b.makeRotationZ(-p.ln)).setPosition(p.x, p.y, 0);
   const put = (n, m, c) => folkPut(n, FM.c.multiplyMatrices(base, m), c);
   put("torso" + L, tors, C.top); if (o.belt) put("belt" + L, tors, C.belt); if (o.black && !lod) put("collar", tors, C.belt); if (o.suit) put("shirt", tors, null);
@@ -149,7 +180,7 @@ function folkDraw(o, time, lod) {
     // the arm
     const h = s < 0 ? p.L : p.R, S = V.a.set(0, 4.45, s * 1.62).applyMatrix4(tors), H = turn(h, V.b), el = V.p.set(-0.55 * cw - s * 0.5 * -sw * -1, -1, -0.55 * sw + s * 0.5 * cw);
     if (lod) folkLimb(S, H, LIMB.UA, LIMB.FA, el, base, "limbL", "limbL", C.top, FAR.ua, FAR.fa); else folkLimb(S, H, LIMB.UA, LIMB.FA, el, base, "ua", "fa", C.top); FM.b.setPosition(H);
-    if (o.gloves) { const g = o.gloves[s < 0 ? 0 : 1]; V.x.set(0, 1, 0).transformDirection(FM.b); V.z.set(-V.x.z, 0, V.x.x).normalize(); V.y.crossVectors(V.z, V.x); g.matrix.copy(base).multiply(FM.g.makeBasis(V.x, V.y, V.z).setPosition(H.x + V.x.x * 0.1, H.y - 0.5, H.z + V.x.z * 0.1).scale(V.p.set(0.5, 0.5, 0.5 * (s < 0 ? 1 : -1) * 1))); }
+    if (o.gloves) { const g = o.gloves[s < 0 ? 0 : 1]; V.x.set(0, 1, 0).transformDirection(FM.b); V.z.set(-V.x.z, 0, V.x.x).normalize(); V.y.crossVectors(V.z, V.x); g.geometry = o.far ? g.userData.lo : g.userData.hi; g.matrix.copy(base).multiply(FM.g.makeBasis(V.x, V.y, V.z).setPosition(H.x + V.x.x * 0.1, H.y - 0.5, H.z + V.x.z * 0.1).scale(V.p.set(0.5, 0.5, 0.5 * (s < 0 ? 1 : -1) * 1))); }
     else if (!lod) put("hand", FM.b, C.skin);
     if (o.flags && !(FOLK.joke && o.joke)) { FM.g.makeRotationZ(h[1] > 9 ? 0 : -1.25).setPosition(H); FM.f.multiplyMatrices(FM.f.makeRotationY(-p.w), FM.g); FM.f.setPosition(H); put("flag", FM.f, null); put("cloth", FM.f, s < 0 ? C.f0 : C.f1); }
     // the leg
@@ -157,7 +188,7 @@ function folkDraw(o, time, lod) {
     const kn = V.p.set(cw - sw * s * 0.28, up ? 0.5 : 0.15, sw + cw * s * 0.28); if (p.out) kn.set(lerp(kn.x, 0.5, p.out), lerp(kn.y, 0.7, p.out), lerp(kn.z, s * 2.2, p.out));
     if (lod) folkLimb(J, A, LIMB.TH, LIMB.SH, kn, base, "limbL", "limbL", C.trs, FAR.th, FAR.sh); else folkLimb(J, A, LIMB.TH, LIMB.SH, kn, base, "th", "sh", C.trs);
     const fy = p.w + s * 0.22; FM.b.makeRotationY(-fy); if (up) FM.b.multiply(FM.g.makeRotationZ(p.toe)); FM.b.setPosition(A);
-    if (o.boots) o.boots[s < 0 ? 0 : 1].matrix.copy(base).multiply(FM.b.multiply(FM.g.makeScale(0.56, 0.6, 0.56).setPosition(0.5, -0.75, 0))); else if (lod < 2 || o.shoe) put("foot", FM.b, C.foot);
+    if (o.boots) { const bt = o.boots[s < 0 ? 0 : 1]; bt.geometry = o.far ? bt.userData.lo : bt.userData.hi; bt.matrix.copy(base).multiply(FM.b.multiply(FM.g.makeScale(0.56, 0.6, 0.56).setPosition(0.5, -0.75, 0))); } else if (lod < 2 || o.shoe) put(lod ? "footL" : "foot", FM.b, C.foot);
   }
   FM.b.makeScale(5.6, 1, 5.2).setPosition(p.x + 0.4, 0.04 / o.s, 0.3); folkPut("shad", FM.c.multiplyMatrices(base, FM.b));
 }
@@ -165,14 +196,14 @@ function person(o) {
   const c = q => new T.Color(q), n = FOLK.all.length;
   const q = Object.assign({ s: 0.88, a: 0, lag: 0, seed: n * 1.7, black: o.belt === FBELT.black }, o);
   q.col = { top: c(o.top || "#fbfaf4"), trs: c(o.trs || o.top || "#f6f4ec"), belt: c(o.belt || "#fff"), skin: c(o.skin || SKINS[n * 3 % 5]), hair: c(o.hair || HAIRS[(n * 2 + (n >> 2)) % 5]), foot: c(o.shoe || o.skin || SKINS[n * 3 % 5]), f0: c("#1f5fe0"), f1: c("#e02626") };
-  q.x *= BIG; q.z *= BIG; q.s *= BIG; FOLK.all.push(q); return q;      // (they are set out below in the hall's own first scale)
+  q.x *= BIG; q.z *= BIG; q.s *= BIG; if (q.up) q.up *= BIG; FOLK.all.push(q); return q;      // (they are set out below in the hall's own first scale)
 }
 
 /* ---------- who is where ---------- */
 function buildFolk(g, solid0, soft, placed0) {
   const S0 = M4(0, 0, 0, 0, 0, 0, BIG), solid = { push: (...a) => { for (const q of a) solid0.push({ ...q, m: S0.clone().multiply(q.m) }); } }, placed = { push: q => placed0.push({ x: q.x * BIG, z: q.z * BIG, r: q.r * BIG }) };
-  FOLK.all.length = 0; FOLK.view = null; FOLK.teller = null; FOLK.jt = 0; FOLK.t = 0; if (!FM) { FM = {}; for (const k of ["b", "c", "t", "h", "g", "f", "base"]) FM[k] = new T.Matrix4(); for (const k in FV) FV[k] = new T.Vector3(); FOLK.fr = new T.Frustum(); FOLK.pm = new T.Matrix4(); FOLK.sp = new T.Sphere(new T.Vector3(), 11); }
-  folkMeshes(); const th = TR.def.folk; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!th) return;
+  FOLK.all.length = 0; FOLK.view = null; FOLK.teller = null; FOLK.jt = 0; FOLK.t = 0; FOLK.boards = []; if (!FM) { FM = {}; for (const k of ["b", "c", "t", "h", "g", "f", "base"]) FM[k] = new T.Matrix4(); for (const k in FV) FV[k] = new T.Vector3(); FOLK.fr = new T.Frustum(); FOLK.pm = new T.Matrix4(); FOLK.sp = new T.Sphere(new T.Vector3(), 11); }
+  folkMeshes(); const th = TR.def.folk; for (const k in FOLK.m) FOLK.m[k].count = 0; crowdFolk(); if (!th) return;
   if (th === "class") {
     // twenty students in lines, the higher belts at the front, and the instructor facing them
     const B = [FBELT.white, FBELT.yellow, FBELT.green, FBELT.blue, FBELT.red], X = -44, ZR = [61, 47, 33, 19];      // (the track runs between the two middle rows)
@@ -182,30 +213,122 @@ function buildFolk(g, solid0, soft, placed0) {
     for (let x = -46; x <= 50; x += 12) for (let z = 16; z <= 64; z += 12) placed.push({ x, z, r: 9 });
     // the grown-ups watching from the benches (3.149): they clap the kihap, one waves to somebody in the class now and then, one sits with his arms folded
     const E = DRILL.end, WATCH = line([[0, 0.3, "sit"], [5.75, 0.3, "sitClap"], [7.7, 0.4, "sit"]], E), wave = t => line([[0, 0.3, "sit"], [5.8, 0.3, "sitClap"], [7.4, 0.4, "sit"], [t, 0.35, "sitWave"], [t + 0.5, 0.22, "sitWave2"], [t + 0.9, 0.22, "sitWave"], [t + 1.3, 0.22, "sitWave2"], [t + 1.7, 0.22, "sitWave"], [t + 2.4, 0.5, "sit"]], E), ARMS = line([[0, 0.3, "sitArms"]], E), TOT = line([[0, 0.3, "floor"], [5.6, 0.3, "clap"], [9.5, 0.4, "floor"]], E);
-    const WEAR = [["#3d6fb5", "#2b2f3a", "#f2f2ee"], ["#c94f4f", "#3a3f4d", "#22232b"], ["#5a8f5c", "#53463a", "#f2f2ee"], ["#e0a13a", "#2b3d5c", "#7a4a2a"], ["#7d5ba6", "#2b2f3a", "#22232b"], ["#d9d5c8", "#4a5568", "#f2f2ee"], ["#2f8f8f", "#3a3f4d", "#22232b"], ["#b5533c", "#2b2f3a", "#f2f2ee"]];
-    [[-115, 34, 0, wave(9.5), 0.96, 1], [-115, 42, 0, ARMS, 1.0, 0], [-115, 50, 0, WATCH, 0.94, 1], [-115, 9, 0, WATCH, 0.97, 0], [45, -85, Math.PI / 2, WATCH, 0.95, 1], [58, -85, Math.PI / 2, wave(16), 0.98, 0], [115, -2, Math.PI, ARMS, 0.99, 0], [115, 6, Math.PI, wave(12.5), 0.94, 1]].forEach(([x, z, a, r, s, tail], n) => {
-      const w = WEAR[n], to = Math.atan2(40 - z, -17 - x), tw = angDiff(to, a) * 0.7; person({ x, z, a, s, r, top: w[0], trs: w[1], shoe: w[2], tail, lag: n * 0.13, look: () => tw }); placed.push({ x: x + Math.cos(a) * 3, z: z + Math.sin(a) * 3, r: 6 }); });
+    watchers([[-115, 34, 0, wave(9.5), 0.96, 1], [-115, 42, 0, ARMS, 1.0, 0], [-115, 50, 0, WATCH, 0.94, 1], [-115, 9, 0, WATCH, 0.97, 0], [45, -85, Math.PI / 2, WATCH, 0.95, 1], [58, -85, Math.PI / 2, wave(16), 0.98, 0], [115, -2, Math.PI, ARMS, 0.99, 0], [115, 6, Math.PI, wave(12.5), 0.94, 1]], () => [-17, 40], placed);
     person({ x: -107.5, z: 57, a: -0.5, s: 0.42, r: TOT, top: "#f2c94c", trs: "#3d6fb5", shoe: "#f2f2ee", lag: 0.3 });      // somebody's little brother, on the floor
     FOLK.view = { at: [-29, 5, 68], from: [176, 52, 30] };
-  } else {
-    // the match: a square of blue mats edged in red, two fighters in sparring gear, a referee, four corner judges with flags, a table with the trophies, and people sitting watching
-    const cx = 2, cz = -27, hx = 25, hz = 14.5, mat = (x0, z0, x1, z1, c, y) => soft2.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [0, 1, 0], c), soft2 = new Geo();
-    mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026); { const m = new T.Mesh(soft2.build(), W3.mFlat); m.scale.set(BIG, 1, BIG); g.add(m); }
-    const kit = (o, hg, col) => { const M = (geo, mat) => { const m = new T.Mesh(geo, mat || W3.mShiny); m.matrixAutoUpdate = false; g.add(m); return m; }; o.guard = M(FOLK.kit[hg]); o.gloves = [M(FOLK.kit[col + "g"], FOLK.two), M(FOLK.kit[col + "g"], FOLK.two)]; o.boots = [M(FOLK.kit[col + "b"]), M(FOLK.kit[col + "b"])]; o.bits = [o.guard, ...o.gloves, ...o.boots]; };
-    if (!FOLK.kit) { const bl = "#1c3fc4"; FOLK.two = new T.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: "#5a5a5a", side: T.DoubleSide }); FOLK.kit = { headguard: t3Merge(PROPS.headguard.build()), headguard2: t3Merge(PROPS.headguard2.build()), rg: t3Merge(PROPS.glove.build()), bg: t3Merge(PROPS.glove.build(bl)), rb: t3Merge(PROPS.footguard.build(RED)), bb: t3Merge(PROPS.footguard.build(bl)) }; }
-    kit(person({ x: cx - 6.3, z: cz, a: 0, s: 0.86, r: BLUE, belt: FBELT.black, bounce: 1, lead: 1 }), "headguard", "b"); kit(person({ x: cx + 6.3, z: cz, a: Math.PI, s: 0.88, r: REDF, belt: FBELT.black, bounce: 1 }), "headguard2", "r");
+  } else if (th === "demo") {
+    // THE FAIR (3.150, Dave: a Taekwondo demonstration at a summer fair, with an audience; board breaking is one of the things going on. NO "please sit down" joke here)
+    const [x0, z0, x1, z1] = FAIR.stage, MAT = 0.5, on = o => person({ up: MAT, ...o });
+    // a board in the holder's hands: x, height, z, when it goes (seconds into the turn), when the next one is held up, which way the bits fly
+    const wood = W3.geoHalf || (W3.geoHalf = t3Merge([{ g: t3Box(0.32, 3.4, 1.7), c: WOOD }, { g: t3Box(0.34, 3.2, 0.12), c: "#c9945a", m: M4(0, 0, 0.5) }]));
+    const board = (x, y, z, snap, next, dir) => { const h = [-1, 1].map(e => { const m = new T.Mesh(wood, W3.mLit); m.userData.keep = true; m.scale.setScalar(BIG); g.add(m); return m; }); FOLK.boards.push({ x: x * BIG, y: y * BIG, z: z * BIG, snap, next, dir, h, was: 0 }); };
+    on({ x: -20.4, z: 0, a: 0, s: 0.88, r: PUNCHER, belt: FBELT.black, hair: "#2a1b12" }); on({ x: -12.4, z: 0, a: Math.PI, s: 0.86, r: HOLDER1, belt: FBELT.red, tail: 1 }); board(-15.6, 11.6 * 0.86 + MAT, 0, SNAP[0], 12.4, 1);
+    on({ x: 8.4, z: 0, a: 0, s: 0.86, r: KICKER, belt: FBELT.black, hair: "#5a371c", tail: 1 }); on({ x: 18.6, z: 0, a: Math.PI, s: 0.9, r: HOLDER2, belt: FBELT.blue }); board(15.25, 9.7 * 0.9 + MAT, 0, SNAP[1], 12.8, 1);
+    // the rest of the team doing line work along the back of the mats, the smallest in the middle, and the instructor at the front corner telling the crowd what they are watching
+    [[-22, 0.74, FBELT.green], [-9, 0.66, FBELT.yellow], [4, 0.6, FBELT.white], [17, 0.68, FBELT.yellow], [30, 0.76, FBELT.blue]].forEach(([x, sz, belt], n) => on({ x, z: z0 + 3, a: Math.PI / 2, s: sz, r: DRILL, belt, tail: n % 2, lag: n === 2 ? 0.45 : n * 0.02 }));
+    on({ x: x1 - 3.5, z: z1 - 3, a: Math.PI / 2 - 0.25, s: 0.93, r: COMPERE, belt: FBELT.black, hair: "#8d8d92" });
+    for (let x = x0 + 4; x < x1; x += 10) for (let z = z0; z <= z1; z += 10) placed.push({ x, z, r: 9 });
+    // the audience on the hay bales (bale along, row back, seat left or right, how big, what they do): mums, dads and children in ordinary clothes
+    const SEATS = "LR .R L. LR .L  R. LR L. .R LR  LR .. R. LL .R".split(/\s+/).filter(Boolean); let n = 0;
+    FAIR.bales.z.forEach((z, row) => FAIR.bales.x.forEach((x, b) => { const q = SEATS[row * 5 + b] || ".."; [-1, 1].forEach((e, k) => { if (q[k] === ".") return; const w = WEAR[(n * 3 + row) % 8], kid = (n * 5 + b) % 4 === 1, sz = kid ? 0.58 + (n % 3) * 0.06 : 0.92 + (n % 4) * 0.025;
+      person({ x: x + e * 2.5, z: z - 0.3, a: -Math.PI / 2 + (x + 2) * -0.004, up: Math.max(0, 5.9 * (1 - sz)), s: sz, r: AUD[(n + row) % 3], top: kid ? ["#f2c94c", "#e0356b", "#3d9a55", "#2a62d8"][n % 4] : w[0], trs: w[1], shoe: w[2], tail: (n + b) % 2, lag: (n % 5) * 0.09 }); n++; }); placed.push({ x, z, r: 7 }); }));
+    // two children sitting on the grass at the end of the front row, and people standing at the back (one of them filming, of course)
+    [[38.5, 22, 0.6, 0], [43, 23.5, 0.52, 1]].forEach(([x, z, sz, t]) => person({ x, z, a: -Math.PI / 2 - 0.35, s: sz, r: ONGRASS, top: ["#e0356b", "#f2c94c"][t], trs: "#3d6fb5", shoe: "#f2f2ee", tail: t, lag: 0.2 + t * 0.15 }));
+    [[-18, 43, FILMING, 3], [-6, 44, BACKROW, 5], [10, 43.4, BACKROW, 0], [24, 44, FILMING, 6]].forEach(([x, z, r, w], k) => person({ x, z, a: -Math.PI / 2, s: 0.96 + k * 0.012, r, top: WEAR[w][0], trs: WEAR[w][1], shoe: WEAR[w][2], tail: k % 2, lag: k * 0.2 }));
+    for (let x = -22; x <= 28; x += 12) placed.push({ x, z: 43.5, r: 6 }); placed.push({ x: 41, z: 23, r: 6 });
+    // round the fair: the queue at the ice cream van, somebody throwing at the coconuts and the man who runs it, the cake and tombola stalls, the bouncy castle
+    const plain = (x, z, a, r, sz, w, tail, more) => person({ x, z, a, s: sz, r, top: WEAR[w][0], trs: WEAR[w][1], shoe: WEAR[w][2], tail, lag: (x * 0.37) % 3, ...more });
+    const [vx, vz] = FAIR.van; plain(vx + 8, vz - 16, Math.PI / 2, IDLE[0], 0.97, 1, 1); plain(vx + 9.6, vz - 21.5, Math.PI / 2, IDLE[1], 0.6, 3, 0, { top: "#f2c94c" }); plain(vx + 7, vz - 27, Math.PI / 2, IDLE[2], 1.0, 6, 0);
+    const [sx, sz2] = FAIR.shy; plain(sx + 3, sz2 + 18.5, -Math.PI / 2, THROWER, 0.95, 2, 0); plain(sx - 21, sz2 + 6, 0.3, IDLE[2], 0.98, 7, 0);
+    const [kx, kz] = FAIR.cakes; plain(kx + 1, kz - 6, Math.PI / 2, IDLE[0], 0.94, 4, 1); plain(kx - 4, kz + 8.5, -Math.PI / 2, IDLE[1], 0.96, 0, 0);
+    const [tx, tz] = FAIR.tombola; plain(tx + 2, tz - 6, Math.PI / 2, IDLE[2], 0.97, 5, 1);
+    const [cx, cz] = FAIR.castle; plain(cx - 8, cz - 3, -1.2, BOUNCE, 0.6, 2, 1, { up: 6.9, hop: [Math.PI / 1.2, 3.6], top: "#e0356b", lag: 0 }); plain(cx + 9, cz + 5, -2.2, BOUNCE, 0.55, 5, 0, { up: 6.9, hop: [Math.PI / 1.2, 4.4], top: "#2fa84a", lag: 0.5 }); plain(cx - 17, cz - 24, Math.PI / 2 - 0.5, IDLE[1], 0.97, 3, 1);
+    // keep the loose things off all of it
+    for (const [x, z] of [FAIR.cakes, FAIR.tombola, FAIR.club, FAIR.shy]) placed.push({ x, z, r: 21 }); placed.push({ x: sx, z: sz2 + 14, r: 16 }, { x: cx, z: cz, r: 29 }, { x: cx - 12, z: cz - 24, r: 9 }, { x: cx + 8, z: cz - 22, r: 9 }); for (const d of [-22, -8, 6, 20]) placed.push({ x: vx + d, z: vz, r: 13 }); placed.push({ x: vx + 8, z: vz - 21, r: 9 });
+    FOLK.view = { at: [4 * BIG, 14, -2 * BIG], from: [-44 * BIG, 46, 66 * BIG] };
+  } else if (th === "match") {
+    // THE COMPETITION (3.150, Dave: each level is "what is going on", and you should see it as you race).
+    // Two areas, each a square of blue mats edged in red with two fighters in sparring gear, a referee and four corner judges with flags.
+    // Area 1 is dead ahead of the start: you drive up to it between the people sitting watching, then all the way round it, past every judge's chair
+    // and the table with the trophies. Area 2 is in the middle: you come down on it from the far corner and go round two sides. The podium is at the end of the last straight.
+    const hx = 25, hz = 14.5, soft2 = new Geo(), mat = (x0, z0, x1, z1, c, y) => soft2.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [0, 1, 0], c);
+    const kit = (o, hg, col) => { const M = (k, mat) => { const m = new T.Mesh(FOLK.kit[k], mat || W3.mShiny); m.userData.keep = true; m.userData.hi = FOLK.kit[k]; m.userData.lo = FOLK.kitL[k] || FOLK.kit[k]; m.matrixAutoUpdate = false; g.add(m); return m; }; o.guard = M(hg); o.gloves = [M(col + "g", FOLK.two), M(col + "g", FOLK.two)]; o.boots = [M(col + "b"), M(col + "b")]; o.bits = [o.guard, ...o.gloves, ...o.boots]; };
+    if (!FOLK.kit) { const bl = "#1c3fc4"; FOLK.two = new T.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: "#5a5a5a", side: T.DoubleSide }); FOLK.kit = { headguard: t3Merge(PROPS.headguard.build()), headguard2: t3Merge(PROPS.headguard2.build()), rg: t3Merge(PROPS.glove.build()), bg: t3Merge(PROPS.glove.build(bl)), rb: t3Merge(PROPS.footguard.build(RED)), bb: t3Merge(PROPS.footguard.build(bl)) }; FOLK.kitL = {}; for (const k of ["rg", "bg", "rb", "bb"]) FOLK.kitL[k] = lowOf(FOLK.kit[k]); }      // (gloves and foot guards a long way off are plain rounded lumps of the same size and colour)
     const navy = { top: "#26305c", trs: "#1d2444", shoe: "#f2f1ec", suit: 1 };
-    person({ x: cx, z: cz + 9.5, a: -Math.PI / 2, s: 0.92, r: REFR, ...navy });
     const chair = (x, z, a) => { const b = M4(x, 0, z, 0, -a), p = (q, c, ...m) => solid.push({ g: q, c, m: b.clone().multiply(M4(...m)) }); p(t3Box(3.2, 0.35, 3.4), "#2b2d38", 0.2, 4.0, 0); p(t3Box(0.35, 3.6, 3.4), "#2b2d38", -1.5, 6.6, 0); for (const i of [-1.3, 1.6]) for (const j of [-1.5, 1.5]) p(t3Box(0.25, 4, 0.25), "#9a9da8", i, 2, j); };
-    let n = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = cx + i * (hx + 5.5), z = cz + j * (hz + 3), a = Math.atan2(cz - z, cx - x); chair(x, z, a); person({ x, z, a, s: 0.9, r: n++ % 2 ? JUDGE2 : JUDGE, flags: 1, joke: i > 0 && j < 0 ? TELLER : null, ...navy }); if (i > 0 && j < 0) FOLK.teller = FOLK.all[FOLK.all.length - 1]; placed.push({ x, z, r: 5 }); }
-    const tx = cx + hx + 13; solid.push({ g: t3Box(4.5, 6.2, 15), c: "#22305f", m: M4(tx, 3.1, cz) }, { g: t3Box(4.8, 0.3, 15.4), c: "#f2efe4", m: M4(tx, 6.3, cz) });
-    for (const [z, k] of [[-5, 0.8], [-2.6, 1.15], [-0.2, 0.7]]) solid.push({ g: cyl(0.75 * k, 0.75 * k, 0.6 * k, 10), c: "#3a2616", m: M4(tx + 0.6, 6.45 + 0.3 * k, cz + z) }, { g: cyl(0.16 * k, 0.16 * k, 1.1 * k, 8), c: "#e8b32a", m: M4(tx + 0.6, 6.45 + 1.1 * k, cz + z) }, { g: cyl(0.3 * k, 0.8 * k, 1.5 * k, 12), c: "#f2c23a", m: M4(tx + 0.6, 6.45 + 2.3 * k, cz + z) });
-    chair(tx + 4.6, cz + 3.6, Math.PI); person({ x: tx + 4.6, z: cz + 3.6, a: Math.PI, s: 0.9, r: CHAIRED, ...navy });
-    const bl = [FBELT.red, FBELT.green, FBELT.black, FBELT.blue, FBELT.yellow, FBELT.red, FBELT.blue];
-    for (let k = 0; k < 7; k++) { const x = cx - 21 + k * 7, z = cz - hz - 8.5 - (k % 2) * 1.2; person({ x, z, a: Math.PI / 2 + (cx - x) * -0.008, s: [0.7, 0.62, 0.86, 0.75, 0.64, 0.8, 0.7][k], r: SEATED, joke: UPS[{ 5: 0, 3: 1, 2: 2 }[k]], belt: bl[k], tail: k % 3 === 1, lag: k * 0.11 }); }
-    for (let x = cx - hx - 7; x <= cx + hx + 19; x += 9) for (let z = cz - hz - 9; z <= cz + hz + 5; z += 9) placed.push({ x, z, r: 7 });
-    FOLK.view = { at: [10, 3, cz * BIG], from: [-136, 53, (cz - 8) * BIG] };
+    // an area: o.ref = which side the referee stands (+1 = the +z side), o.lag = how far behind the other bout this one runs, o.judges = where the four chairs are, o.teller = which judge gets up in the joke
+    const area = (cx, cz, o) => {
+      mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026);
+      kit(person({ x: cx - 6.3, z: cz, a: 0, s: 0.86, r: BLUE, belt: FBELT.black, bounce: 1, lead: 1, lag: o.lag }), "headguard", "b"); kit(person({ x: cx + 6.3, z: cz, a: Math.PI, s: 0.88, r: REDF, belt: FBELT.black, bounce: 1, lag: o.lag }), "headguard2", "r");
+      person({ x: cx, z: cz + o.ref * 9.5, a: -o.ref * Math.PI / 2, s: 0.92, r: o.ref > 0 ? REFR : REFR2, lag: o.lag, ...navy });
+      o.judges.forEach(([x, z], n) => { const a = Math.atan2(cz - z, cx - x); chair(x, z, a); const j = person({ x, z, a, s: 0.9, r: n % 2 ? JUDGE2 : JUDGE, flags: 1, lag: o.lag, joke: n === o.teller ? teller(o.turn) : null, ...navy }); if (n === o.teller) FOLK.teller = j; placed.push({ x, z, r: 5 }); });
+      for (let x = cx - hx; x <= cx + hx; x += 10) for (let z = cz - hz + 2; z <= cz + hz; z += 8.5) placed.push({ x, z, r: 7 });
+    };
+    // people sitting on the floor round an area, facing the middle of it. A few of the first group are the ones who stand up in the joke
+    const bl = [FBELT.red, FBELT.green, FBELT.black, FBELT.blue, FBELT.yellow, FBELT.red, FBELT.blue, FBELT.white, FBELT.green, FBELT.yellow], SZ = [0.7, 0.62, 0.86, 0.75, 0.64, 0.8, 0.7, 0.66, 0.78, 0.6];
+    let sn = 0; const sat = (list, cx, cz, lag, ups) => list.forEach(([x, z], k) => { const n = sn++; person({ x, z, a: Math.atan2(cz - z, cx - x), s: SZ[n % 10], r: SEATED, joke: ups && ups[k] != null ? UPS[ups[k]] : null, belt: bl[(n * 3) % 10], tail: n % 3 === 1, lag: lag + (n % 7) * 0.11 }); placed.push({ x, z, r: 4 }); });
+    const C1 = [50, -30], C2 = [-10, 46];
+    area(C1[0], C1[1], { ref: -1, lag: 0, judges: [[84.1, -6.4], [84.1, -53.6], [15.9, -53.6], [21, -1]], teller: 0, turn: -0.44 });
+    area(C2[0], C2[1], { ref: 1, lag: 7.3, judges: [[24.1, 22.4], [-37, 23.5], [26, 59], [-44.1, 69.6]] });
+    { const m = new T.Mesh(soft2.build(), W3.mFlat); m.scale.set(BIG, 1, BIG); g.add(m); }
+    // either side of the way in to area 1 (the back row of the right-hand lot are the ones who cannot sit still)
+    sat([[62, 6], [67.4, 6.4], [72.8, 6], [78.2, 6.5], [64.6, 11.8], [70, 11.4], [75.4, 12]], C1[0], C1[1], 0, { 4: 0, 5: 1, 6: 2 });
+    sat([[38, 6], [32.6, 6.4], [27.2, 6], [35.4, 11.8], [30, 11.4]], C1[0], C1[1], 0);
+    sat([[-20, 22.5], [-13.6, 23.6], [-7.2, 22.4], [-0.8, 23.4], [5.6, 22.6], [12, 23.5]], C2[0], C2[1], 7.3);
+    for (let x = 22; x <= 80; x += 7) if (Math.abs(x - 50) > 9) for (const z of [5, 12]) placed.push({ x, z, r: 6 });
+    // the officials' table on the far side of area 1, with the trophies on it, and two officials behind
+    const tx = C1[0], tz = -63.5; solid.push({ g: t3Box(17, 6.2, 4.5), c: "#22305f", m: M4(tx, 3.1, tz) }, { g: t3Box(17.4, 0.3, 4.8), c: "#f2efe4", m: M4(tx, 6.3, tz) });
+    for (const [x, k] of [[-5.6, 0.8], [-3.2, 1.15], [-0.8, 0.7], [4.6, 0.9]]) solid.push({ g: cyl(0.75 * k, 0.75 * k, 0.6 * k, 10), c: "#3a2616", m: M4(tx + x, 6.45 + 0.3 * k, tz + 0.7) }, { g: cyl(0.16 * k, 0.16 * k, 1.1 * k, 8), c: "#e8b32a", m: M4(tx + x, 6.45 + 1.1 * k, tz + 0.7) }, { g: cyl(0.3 * k, 0.8 * k, 1.5 * k, 12), c: "#f2c23a", m: M4(tx + x, 6.45 + 2.3 * k, tz + 0.7) });
+    for (const x of [-4, 4.6]) { chair(tx + x, tz - 4.7, Math.PI / 2); person({ x: tx + x, z: tz - 4.7, a: Math.PI / 2, s: 0.9, r: CHAIRED, tail: x > 0, ...navy }); }
+    placed.push({ x: tx - 5, z: tz - 1, r: 8 }, { x: tx + 5, z: tz - 1, r: 8 });
+    // a board on legs by each area, so that everybody knows where they should be
+    { const sg = new Geo(), board = (x, z, a, v0) => { const b = M4(x, 0, z, 0, -a), c = Math.cos(a), sn2 = Math.sin(a), at = (u, y) => [(x + c * 0.36 - sn2 * u) * BIG, y * BIG, (z + sn2 * 0.36 + c * u) * BIG];
+        solid.push({ g: t3Box(0.6, 6.4, 11), c: "#f4f1e8", m: b.clone().multiply(M4(0, 8.4, 0)) }, { g: t3Box(0.7, 0.5, 11.6), c: "#22305f", m: b.clone().multiply(M4(0, 11.8, 0)) }); for (const e of [-4.4, 4.4]) solid.push({ g: t3Box(0.5, 5.4, 0.5), c: "#8a8f9c", m: b.clone().multiply(M4(0, 2.7, e)) }, { g: t3Box(4, 0.4, 0.7), c: "#8a8f9c", m: b.clone().multiply(M4(0, 0.2, e)) });
+        sg.quad(at(-5.2, 5.5), at(5.2, 5.5), at(5.2, 11.3), at(-5.2, 11.3), [c, 0, sn2], "#fff", [1, v0, 0, v0, 0, v0 + 0.5, 1, v0 + 0.5]); placed.push({ x, z, r: 6 }); };
+      board(38, -9.4, Math.PI / 2, 0.5); board(-29.5, 17.5, -2.3, 0);
+      FOLK.areaTex = FOLK.areaTex || canvasTex(512, 512, (c, w) => { c.fillStyle = "#f4f1e8"; c.fillRect(0, 0, w, w); c.textAlign = "center"; c.textBaseline = "middle"; c.font = "900 150px 'Trebuchet MS', Arial, sans-serif"; ["AREA 1", "AREA 2"].forEach((t, k) => { c.fillStyle = k ? "#b3263a" : "#22305f"; c.fillText(t, w / 2, 128 + k * 256 + 8, w - 50); }); });
+      const m = new T.Mesh(sg.build(), FOLK.mArea || (FOLK.mArea = new T.MeshLambertMaterial({ map: FOLK.areaTex }))); g.add(m); }
+    // the podium, at the end of the last straight: first in the middle, second on the left as you look at it, third on the right
+    { const px = 81, pz = 66, face = Math.PI, P = [[0, 5.2, "#e8b32a", WINNER, 0.74, FBELT.red, 0], [-6.2, 3.6, "#c9ccd6", SECOND, 0.8, FBELT.blue, 1], [6.2, 2.4, "#b8733a", THIRD, 0.68, FBELT.green, 0]];
+      for (const [dz, h, c, r, s, belt, tail] of P) { solid.push({ g: t3Box(6.4, h, 6), c: "#f4f1e8", m: M4(px, h / 2, pz + dz) }, { g: t3Box(0.3, Math.min(2.2, h - 0.6), 3.2), c, m: M4(px - 3.25, h / 2, pz + dz) }); person({ x: px, z: pz + dz, up: h, a: face, s, r, belt, tail, lag: dz * 0.1 }); }
+      placed.push({ x: px, z: pz - 6, r: 6 }, { x: px, z: pz, r: 6 }, { x: px, z: pz + 6, r: 6 }); }
+    // mums and dads on the benches round the walls, watching whichever area is nearer
+    watchers([[115, -18, Math.PI, BENCHED], [115, -9, Math.PI, BENCHARMS], [115, 0, Math.PI, BENCHED], [42, -85, Math.PI / 2, BENCHED], [62, -85, Math.PI / 2, BENCHARMS], [-38, 85, -Math.PI / 2, BENCHED], [-30, 85, -Math.PI / 2, BENCHED], [-21, 85, -Math.PI / 2, BENCHARMS], [-115, -4, 0, BENCHED], [-115, 8, 0, BENCHED], [-115, 40, 0, BENCHARMS]], (x, z) => Math.hypot(x - C1[0], z - C1[1]) < Math.hypot(x - C2[0], z - C2[1]) ? C1 : C2, placed);
+    // (the level select looks at area 1 from behind the people sitting on the right; jokeFrom and jokeAt = how far the camera and its aim move over to them for the joke)
+    FOLK.view = { at: [C1[0] * BIG, 3, (C1[1] + 10) * BIG], from: [(C1[0] + 46) * BIG, 50, (C1[1] + 86) * BIG], jokeFrom: [-66, -5, -20], jokeAt: [46, 21, 37] };
   }
+}
+// the people standing round the area when they should be sitting (the "crowd" extra in d.js). Each answers to want / stand(k) as the old figures did:
+// told to sit, they get down on the floor; at the start of a race they are back on their feet
+const SITDOWN = line([[0, 0.45, "squat"], [0.5, 0.45, "floor"], [9e6, 0.1, "ease"]], 1e7);
+const STANDING = [line([[0, 0.3, "ease"]], 9), line([[0, 0.4, "ready"], [2.6, 0.4, "peer"], [6.4, 0.4, "ready"]], 9), line([[0, 0.4, "ready"], [POINT + 0.4, 0.3, "cheer"], [POINT + 2.4, 0.4, "ready"]], BOUT), line([[0, 0.4, "ease"], [4.2, 0.4, "peer"], [7.6, 0.4, "ease"]], 11)];
+function crowdFolk() {
+  const C = FUN.crowd; if (!C) return;
+  const LOOK = [[FBELT.yellow, "#c9a14e", 1], [FBELT.green, "#3a2517", 0], [FBELT.red, "#8d8d92", 1], [FBELT.blue, "#1f1a18", 0]];
+  C.list = C.spots.map(q => { const L = LOOK[q.n], up = STANDING[q.n], o = person({ x: q.x / BIG, z: q.z / BIG, a: q.a, s: [0.98, 1.0, 0.95, 1.02][q.n], r: up, belt: L[0], hair: L[1], tail: L[2], lag: q.n * 1.3 }), lag = o.lag;
+    return { o, want: 1, k: 1, stand(k) { if (k < 1 && o.r !== SITDOWN) { o.r = SITDOWN; o.lag = FOLK.t; } else if (k >= 1 && o.r !== up) { o.r = up; o.lag = lag; } this.k = k; } }; });
+}
+// the boards at the display: whole in the holder's hands, in two bits flying off when it is hit, gone until the next one is held up
+function stepBoards(dt) {
+  for (const b of FOLK.boards) {
+    const t = ((FOLK.t % DEMO) + DEMO) % DEMO, u = t - b.snap, held = t < b.snap || t >= b.next, fly = u >= 0 && u < 1.25;
+    b.h.forEach((m, k) => { const e = k ? 1 : -1; m.visible = held || fly; if (held) { m.position.set(b.x, b.y, b.z + e * 0.85 * BIG); m.rotation.set(0, 0, 0); } else if (fly) { m.position.set(b.x + b.dir * u * (5 + k * 2.5) * BIG, Math.max(0.3 * BIG, b.y + (2.6 * u - 9.5 * u * u) * BIG), b.z + e * (0.85 + u * (4.2 + k)) * BIG); m.rotation.set(u * 7 * e, u * 5, u * 4 * e); } });
+    // the shout and the crack, if you are near enough to hear
+    if (b.was < 0 && u >= 0 && G.state === "race" && !P.auto && Math.hypot(P.x - b.x, P.z - b.z) < 150) { voice(b.dir > 0 && b.snap < 5 ? "gs-m-kihap" : "gs-f-kihap", 0.45); hiss(0.07, 0.22, 1500); }
+    b.was = u;
+  }
+}
+// a plain rounded lump the size and main colour of a detailed shape, for when it is too far off to tell
+function lowOf(geo) {
+  geo.computeBoundingBox(); const b = geo.boundingBox, c = geo.attributes.color, n = {}; let best = null, most = 0;
+  for (let i = 0; i < c.count; i++) { const k = [c.getX(i), c.getY(i), c.getZ(i)].map(v => Math.round(v * 20)).join(","); n[k] = (n[k] || 0) + 1; if (n[k] > most) { most = n[k]; best = i; } }
+  const g = new T.SphereGeometry(0.52, 8, 6).scale(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z).translate((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2), col = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < col.length; i += 3) { col[i] = c.getX(best); col[i + 1] = c.getY(best); col[i + 2] = c.getZ(best); } g.setAttribute("color", new T.BufferAttribute(col, 3)); g.deleteAttribute("uv"); return g;
+}
+// grown-ups in everyday clothes sitting on the long benches: [x, z, which way they face, what they do]. Each turns their head to what "at" says they are watching
+const WEAR = [["#3d6fb5", "#2b2f3a", "#f2f2ee"], ["#c94f4f", "#3a3f4d", "#22232b"], ["#5a8f5c", "#53463a", "#f2f2ee"], ["#e0a13a", "#2b3d5c", "#7a4a2a"], ["#7d5ba6", "#2b2f3a", "#22232b"], ["#d9d5c8", "#4a5568", "#f2f2ee"], ["#2f8f8f", "#3a3f4d", "#22232b"], ["#b5533c", "#2b2f3a", "#f2f2ee"]];
+function watchers(list, at, placed) {
+  list.forEach(([x, z, a, r, s, tail], n) => { const w = WEAR[n % 8], t = at(x, z), tw = angDiff(Math.atan2(t[1] - z, t[0] - x), a) * 0.7; person({ x, z, a, s: s || [0.96, 1.0, 0.94, 0.97, 0.95, 0.98, 0.99, 0.94][n % 8], r, top: w[0], trs: w[1], shoe: w[2], tail: tail == null ? n % 2 : tail, lag: n * 0.13, look: () => tw }); placed.push({ x: x + Math.cos(a) * 3, z: z + Math.sin(a) * 3, r: 6 }); });
 }
 // what the official says, in a speech bubble over his head
 function sayIt(cam) {
@@ -215,14 +338,15 @@ function sayIt(cam) {
 }
 // just before the picture is drawn: work out everybody the camera can see
 function drawFolk(cam, dt) {
+  if (W3.wheel) W3.wheel.rotation.x += dt * 0.16;      // the big wheel at the fair goes round
   FOLK.joke = G.state === "menu" && !!FOLK.teller; FOLK.jt = FOLK.joke ? Math.min(JOKE - 0.01, FOLK.jt + dt) : JOKE - 0.01; if (FUN.kick) for (const m of [FUN.kick.k.g, FUN.kick.thigh, FUN.kick.shin, FUN.kick.knee, FUN.kick.foot, FUN.kick.sh]) m.visible = !FOLK.joke; if (!FOLK.m) return; FOLK.t += dt; for (const k in FOLK.m) FOLK.m[k].count = 0; if (!FOLK.all.length) return;
   // the class shout on their fourth punch, if you are driving past
   if (TR.def.folk === "class") { const t = FOLK.t % DRILL.end; if (FOLK.was < 5.35 && t >= 5.35 && G.state === "race" && !P.auto && Math.hypot(P.x + 17 * BIG, P.z - 40 * BIG) < 215) { voice("gs-m-kihap", 0.5); voice("gs-f-kihap", 0.5); } FOLK.was = t; }
   cam.updateMatrixWorld(); FOLK.fr.setFromProjectionMatrix(FOLK.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); FOLK.n = 0;
   for (const o of FOLK.all) {
     const t = FOLK.joke && o.joke ? FOLK.jt : FOLK.t - o.lag, w = Math.cos(o.a) * o.s, near = Math.hypot(cam.position.x - o.x, cam.position.z - o.z); FOLK.sp.center.set(o.x + (o.r === DRILL ? 11 * w : 0), 7 * BIG, o.z); FOLK.sp.radius = (o.r === DRILL ? 20 : 11) * BIG;
-    const see = near > 4 * BIG && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; if (see) { FOLK.n++; folkDraw(o, t, o.bits ? 0 : near > 150 ? 2 : near > 72 ? 1 : 0); }
+    const see = near > 4 * BIG && FOLK.fr.intersectsSphere(FOLK.sp); if (o.bits) for (const b of o.bits) b.visible = see; o.far = near > 120; if (see) { FOLK.n++; folkDraw(o, t, o.bits ? 0 : near > 150 ? 2 : near > 72 ? 1 : 0); }
   }
-  sayIt(cam);
+  sayIt(cam); stepBoards(dt);
   for (const k in FOLK.m) { const m = FOLK.m[k]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }

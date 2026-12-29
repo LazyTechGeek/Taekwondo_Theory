@@ -6,7 +6,8 @@
      chop    a giant hand coming down through a board that bridges the track
      crowd   grown-ups standing round the area. On lap 2 one wanders across the track, the announcement
              "Please sit down around the area" goes out, and they all sit down (once a race)
-   And on every circuit the LAST LAP is wilder: quicker cars, giants and music, and runaway head guards on the track.
+   And on every circuit the LAST LAP is wilder: quicker cars, giants and music. (The runaway head guards that used to roll across the track
+   on the last lap were taken out in 3.150: Dave found them silly. Their code is still here, switched off: FUN.rolls is always empty.)
    ===================================================================== */
 const FUN = { jump: null, kick: null, crowd: null, swing: null, chop: null, rolls: [], breakers: [] };
 const CHOP = { CYCLE: 3.3, WARN: 0.9, DOWN: 1.5, HIT: 1.62, UP: 2.3, MEND: 2.9 };      // hand up, shaking (the warning), down, held, lifted, board mended
@@ -58,10 +59,8 @@ function layoutFun(def, taken, straightest) {
 
 // build them (called from buildWorld, before the ordinary props so that nothing is put on top of them)
 function buildFun(g, solid, soft, placed) {
-  FUN.jump = FUN.kick = FUN.crowd = FUN.swing = FUN.chop = null; FUN.rolls = LAY.rolls.map((i, n) => {
-    const m = new T.Mesh(W3.geoGear.headguard, W3.mShiny), sh = new T.Mesh(W3.geoBlob, W3.mShadow); m.userData.keep = sh.userData.keep = true; m.scale.setScalar(PS.headguard); sh.scale.set(3.6 * BIG, 1, 3.6 * BIG); m.visible = sh.visible = false; g.add(m, sh);
-    return { i, d: 0, v: n % 2 ? 6.5 : -6.5, a: 0, on: false, out: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mesh: m, sh, ob: { i, d: 0, gone: true } };
-  }); const L = LAY.fun; if (!L) return;
+  FUN.jump = FUN.kick = FUN.crowd = FUN.swing = FUN.chop = null; FUN.rolls = [];      // (3.150, Dave: no runaway head guards rolling across the track on the last lap; it looked silly. The swinging bag stays.)
+  const L = LAY.fun; if (!L) return;
   W3.va = W3.va || new T.Vector3(); T3V = T3V || new T.Vector3(); W3.vy = W3.vy || new T.Vector3(0, 1, 0);
   const HW = CFG.HALF_W, U = TR.units, UP = [0, 1, 0];
   if (L.jump) {
@@ -99,7 +98,7 @@ function buildFun(g, solid, soft, placed) {
     for (const s of [-1, 1]) { const q = trackAt(L.swing.i, s * (HW + 3.4 * BIG), {}); placed.push({ x: q.x, z: q.z, r: 4.6 }); }
   }
   if (L.chop) {
-    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; at.scale.setScalar(BIG); g.add(at);      // in here x = along the track, z = across it
+    const p = trackAt(L.chop.i, 0, {}), at = new T.Group(); at.position.set(p.x, 0, p.z); at.rotation.y = -p.a; at.scale.setScalar(BIG); g.add(at); if (TR.def.fun.chop.side < 0) at.scale.z = -BIG;      // (side: -1 = he kneels on the left of the track, as you drive)      // in here x = along the track, z = across it
     const base = M4(p.x, 0, p.z, 0, -p.a, 0, BIG), edge = (HW + 3.4) / BIG, H = 5;
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) solid.push({ g: t3Box(5, H / 3 - 0.06, 2.2), c: k % 2 ? "#2b5fd0" : RED, m: base.clone().multiply(M4(0, H / 6 + k * H / 3, s * (edge + 0.5), 0, k * 0.06)) });
     const halves = [-1, 1].map(s => { const h = new T.Group(); h.position.set(0, H + 0.2, s * edge); const bits = [{ g: t3Box(4, 0.36, edge), c: WOOD, m: M4(0, 0, -s * edge / 2) }]; for (let k = 0; k < 4; k++) bits.push({ g: t3Box(0.05, 0.38, edge - 0.3), c: "#b98a52", m: M4(k * 0.95 - 1.42, 0, -s * edge / 2) }, { g: t3Box(0.8, 0.34, 0.5), c: "#c9945a", m: M4(k * 1.05 - 1.55, 0, -s * (edge - 0.25), 0, 0.6) }); h.add(new T.Mesh(t3Merge(bits), W3.mLit)); at.add(h); return h; });
@@ -124,12 +123,12 @@ function buildFun(g, solid, soft, placed) {
     pair.position.set(p.x, 0, p.z); pair.rotation.y = -p.a + (s > 0 ? 0.35 : -0.35); g.add(pair); placed.push({ x: p.x, z: p.z, r: 9.5 * BIG }); FUN.breakers.push({ pair, a, hv, t: n * 1.3, x: p.x, z: p.z }); n++; break;
   }
   if (L.crowd) {
-    const suit = (belt, hair, phone) => ({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt, hair, phone });      // everyone here does Taekwondo
-    const LOOK = [suit("#ffd21f", "#c9a14e", 1), suit("#18a04a", "#3a2517"), suit("#e02626", "#8d8d92", 1), suit("#1f5fe0", "#1f1a18"), suit("#15151a", "#6b3b1c", 1)];
-    const at = [[-15, -1, 12.5], [14, -1, 12.5], [-15, 1, 12.5], [15, 1, 12.5]], list = [];
-    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 8) return; const m = giant(LOOK[n]); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = -(p.a - sd * Math.PI / 2); g.add(m.g); placed.push({ x: p.x, z: p.z, r: 7.6 }); list.push(m); });
-    const w = giant(LOOK[4]); g.add(w.g); const q = trackAt(L.crowd.i, HW + 10, {}); placed.push({ x: q.x, z: q.z, r: 7.6 }); const q2 = trackAt(L.crowd.i, -HW - 10, {}); placed.push({ x: q2.x, z: q2.z, r: 7.6 });
-    FUN.crowd = { i: L.crowd.i, list, w, d: HW + 10, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
+    // (crowd.along = they stand looking the way the track goes, at what is at the end of it, not at the track)
+    // 3.150: the four who stand watching are drawn with everybody else (see crowdFolk in p.js); only the one who wanders across is still a figure of his own
+    const at = [[-15, -1, 12.5], [14, -1, 12.5], [-15, 1, 12.5], [15, 1, 12.5]], spots = [];
+    at.forEach(([u, sd, off], n) => { const i = TR.w(L.crowd.i + U(u)), p = trackAt(i, sd * (HW + off), {}); if (trackDist(p.x, p.z) < HW + 8) return; spots.push({ x: p.x, z: p.z, a: TR.def.fun.crowd.along ? p.a : p.a - sd * Math.PI / 2, n }); placed.push({ x: p.x, z: p.z, r: 7.6 }); });
+    const list = [], w = giant({ top: "#f4f2ea", trousers: "#ece9df", dobok: true, belt: "#15151a", hair: "#6b3b1c", phone: 1 }); g.add(w.g); const q = trackAt(L.crowd.i, HW + 10, {}); placed.push({ x: q.x, z: q.z, r: 7.6 }); const q2 = trackAt(L.crowd.i, -HW - 10, {}); placed.push({ x: q2.x, z: q2.z, r: 7.6 });
+    FUN.crowd = { i: L.crowd.i, list, spots, w, d: HW + 10, dir: -1, ph: 0, on: false, done: false, told: false, feet: [], ob: { i: L.crowd.i, d: 9, gone: true } };
   }
 }
 function resetFun() {
@@ -142,7 +141,7 @@ function resetFun() {
   tannoy(false);
 }
 function placeWalker() {
-  const c = FUN.crowd, p = trackAt(c.i, c.d, T1), w = c.w; w.g.position.set(p.x, 0, p.z); w.g.rotation.y = -(p.a + c.dir * Math.PI / 2);
+  const c = FUN.crowd, p = trackAt(c.i, c.d, T1), w = c.w; w.g.position.set(p.x, 0, p.z); w.g.rotation.y = TR.def.fun.crowd.along && !c.on && !c.done ? -p.a : -(p.a + c.dir * Math.PI / 2);
   c.feet.length = 0;
   w.legs.forEach((l, n) => { const a = c.on ? Math.sin(c.ph + n * Math.PI) * 0.42 : 0, z = n ? 1.15 : -1.15; l.rotation.z = a; const lift = c.on ? Math.max(0, Math.cos(c.ph + n * Math.PI)) * 1.5 : 0; if (w.k > 0.9) l.position.y = 9.5 + lift; c.feet.push({ d: c.d + c.dir * PERSON * (0.75 + Math.sin(a) * 8.7), u: -c.dir * z * PERSON, y: PERSON * (lift + 8.7 * (1 - Math.cos(a))) }); });
 }
