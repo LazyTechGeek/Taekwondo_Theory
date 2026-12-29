@@ -1314,7 +1314,7 @@ body.c2 #home[data-tab=learn] .hPractice,body.c2 #home[data-tab=games] .hMini,bo
       <span class="hIc"><svg viewBox="0 0 24 24"><path d="M12 3c3.6 0 6 2.7 6 6.2 0 3.6-2.7 6.8-6 6.8s-6-3.2-6-6.8C6 5.700 8.400 3 12 3z"/><path d="M12 16l-1.200 1.800h2.400z"/><path d="M12 17.800c0 1.400-1.600 1.600-1.600 3.200"/><path d="M9.500 7.600c.500-1 1.300-1.600 2.300-1.800"/></svg></span>
       <b>Taekwondo Balloon Pop</b><span>Pop the balloons with the correct answer</span>
     </button>
-    <button class="mode mg hide" data-mode="mt" id="mtMode" style="--ac:#ff9f1a">
+    <button class="mode mg" data-mode="mt" id="mtMode" style="--ac:#ff9f1a">
       <span class="hIc"><svg viewBox="0 0 24 24"><path d="M3 15.500V12l2.200-.6L7.400 8h7.400l3.400 3.400 2.800.8v3.300"/><circle cx="7.300" cy="15.800" r="2.200"/><circle cx="16.900" cy="15.800" r="2.200"/><path d="M9.500 15.800h5.200"/><circle cx="11.200" cy="6" r="1.700"/></svg></span>
       <b>Micro Taekwondo <small>(beta)</small></b><span>Race tiny cars round the dojang floor</span>
     </button>
@@ -17966,7 +17966,6 @@ function seg(el,list,key,num){el.innerHTML=list.map(([v,l],i)=>`<button class="$
 const BELT_NAMES=['White Belt','Yellow Tag','Yellow Belt','Green Tag','Green Belt','Blue Tag','Blue Belt','Red Tag','Red Belt','Black Tag','Black Belt','Black Belt','Black Belt','Black Belt','Black Belt'];
 function renderHome(){
   if(window.BETA_ON)nmApply();
-  $('#mtMode').classList.toggle('hide',!(DEV.on&&typeof BETA!=='undefined'&&BETA.on));     // Micro Taekwondo (beta): developer mode + See beta releases
   $('#gsMode').classList.toggle('hide',!(DEV.on&&GS.on));     // the Grading Simulator only shows when switched on in developer mode
   $('#grades').innerHTML=GRADES.map((G,i)=>`<button class="gOpt ${i===S.grade?'on':''}" data-g="${i}" role="option" aria-selected="${i===S.grade}">${beltHTML(i)}${beltPic(i)}<b>${G.name}</b><small>${BELT_NAMES[i]}</small></button>`).join('');
   $('#gSelBtn').innerHTML=`${beltHTML(S.grade)}${beltPic(S.grade)}<b>${GRADES[S.grade].name}</b><small>${BELT_NAMES[S.grade]}</small>`;
@@ -19078,11 +19077,11 @@ window.GP_BETA=window.BETA_ON;
 
 /* THEME (3.119): how the menu looks. Chosen in developer mode; everyone else always gets 'classic'. */
 const PIC_V='73fbf339';   // changes by itself when a menu picture changes (art/menu-manual/export.py), so phones never keep showing an old copy
-const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual'],['cartoon2','Cartoon 2']],THEME={v:'classic'};
+const THEMES=[['classic','Classic'],['cartoon','Cartoon'],['manual','Training manual'],['cartoon2','Cartoon 2']],THEME={v:'cartoon2'};      // 3.155: Cartoon 2 is the look for everyone; the others are only in developer mode
 const C2={v:'3ead1476',bg:false,pics:["balloon-pop","beat-the-clock","grading-simulator","grand-prix","hangman","memory-match","micro-taekwondo","snakes-ladders","turbo","word-search"]};   // CARTOON 2: which of its pictures exist so far. Written by art/menu-manual/export_cartoon2.py; every other card falls back to its Training manual picture
-try{THEME.v=localStorage.getItem('tkdTheme')||(BETA.on?'cartoon':'classic')}catch(e){}      // no choice made yet: whoever had the 3.116 beta menu keeps it
-if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='classic';
-const themeNow=()=>DEV.on?THEME.v:'classic',NM_ON=()=>themeNow()!=='classic';
+try{THEME.v=localStorage.getItem('tkdTheme')||'cartoon2'}catch(e){}
+if(!THEMES.some(t=>t[0]===THEME.v))THEME.v='cartoon2';
+const themeNow=()=>DEV.on?THEME.v:'cartoon2',NM_ON=()=>themeNow()!=='classic';
 const BELT_PICS=['white','white-yellow','yellow','yellow-green','green','green-blue','blue','blue-red','red','red-black'];   // by grade; every Dan grade = black
 function beltPic(g){return ['manual','cartoon2'].includes(themeNow())?`<img class="beltPic" src="img/menu-manual/belt-${BELT_PICS[g]||'black'}.webp?v=${PIC_V}" alt="">`:''}
 /* NEW MENU (3.116): tabs, picture cards, grade chip; used by the Cartoon and Training manual themes. */
@@ -21118,8 +21117,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.154';
+const APP_VERSION='3.155';
 const VERSION_NOTES=[
+['3.155','A new look for the menu, with pictures and tabs along the bottom. New game: Micro Taekwondo (beta), a race with tiny karts round a training hall, a competition and a summer fair.'],
 ['3.154','Micro Taekwondo (beta): the display in Public Demo has the two roll-up banners from the Grading Simulator, one each side, in place of the wide banner.'],
 ['3.153','Micro Taekwondo (beta): the game has its own logo.'],
 ['3.152','Micro Taekwondo (beta): the officials\' table in Competition Arena has the same navy cloth and three logos as the table in the Grading Simulator.'],
