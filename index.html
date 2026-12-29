@@ -4676,8 +4676,9 @@ function g3KartParts() {
   paint.push({ g: new T.SphereGeometry(128, 20, 14), c: "#ffffff", m: M(0, 655, 120) });
   common.push({ g: new T.SphereGeometry(132, 18, 8, Math.PI * 0.5 - 1.2, 2.4, 1.1, 0.8), c: "#101630", m: M(0, 660, 120, 0, Math.PI) });                                                                    // visor (faces forwards)
   common.push({ g: new T.TorusGeometry(129, 14, 6, 22), c: "#ffffff", m: M(0, 655, 120, 0, Math.PI / 2) });                                                                                                // helmet stripe, front to back
-  belt.push({ g: new T.CylinderGeometry(121, 121, 58, 16), c: "#ffffff", m: M(0, 372, 158, -0.12) }, { g: box(40, 150, 26), c: "#ffffff", m: M(-34, 318, 330, -0.12, 0, 0.16) }, { g: box(40, 136, 26), c: "#ffffff", m: M(30, 324, 332, -0.12, 0, -0.18) }, { g: box(70, 46, 40), c: "#ffffff", m: M(0, 372, 282) });   // belt, tied at the back so it shows
-  tag.push({ g: box(44, 32, 30), c: "#ffffff", m: M(-44, 268, 337, -0.12, 0, 0.16) }, { g: box(44, 32, 30), c: "#ffffff", m: M(40, 278, 339, -0.12, 0, -0.18) });                                              // the tag stripe near each end
+  belt.push({ g: new T.CylinderGeometry(122, 122, 78, 16), c: "#ffffff", m: M(0, 380, 158, -0.12) }, { g: box(54, 150, 26), c: "#ffffff", m: M(-40, 318, 330, -0.12, 0, 0.16) }, { g: box(54, 136, 26), c: "#ffffff", m: M(38, 324, 332, -0.12, 0, -0.18) }, { g: box(70, 46, 40), c: "#ffffff", m: M(0, 372, 282) });   // belt, tied at the back so it shows
+  // a "tag" grade: a stripe of the next colour along the MIDDLE of the belt, all the way round and down both ends (Dave), never a patch on the ends
+  tag.push({ g: new T.CylinderGeometry(126, 126, 28, 16), c: "#ffffff", m: M(0, 380, 158, -0.12) }, { g: box(19, 152, 32), c: "#ffffff", m: M(-40, 318, 330, -0.12, 0, 0.16) }, { g: box(19, 138, 32), c: "#ffffff", m: M(38, 324, 332, -0.12, 0, -0.18) });
   glowB.push({ g: box(70, 34, 10), c: "#ff3040", m: M(-200, 150, 592) }, { g: box(70, 34, 10), c: "#ff3040", m: M(200, 150, 592) });
   const wheel = K.merge([{ g: cylX(125, 150, 18), c: "#17171c" }, { g: cylX(62, 164, 12), c: "#c3c7d4" }]);
   return { paint: K.merge(paint), common: K.merge(common), belt: K.merge(belt), tag: K.merge(tag), brake: K.merge(glowB), wheel };
@@ -4926,6 +4927,7 @@ function g3Draw(dt, playing, grid, sh) {
 }
 // flying foot guards (drawn as before, over the 3D picture)
 function g3Shots() {
+  if (cineOn()) return;                // (not over the finish replay or the podium)
   const far = (CFG.DRAW - 2) * CFG.SEG_LEN;
   for (const sh of G.shots) {
     const dz = sh.z - G.pos; if (dz < 300 || dz > far) continue;
@@ -4935,6 +4937,7 @@ function g3Shots() {
 }
 // foot guards waiting to be kicked circle right round the whole kart, flat over the road (as shells do in a kart game)
 function g3Orbits() {
+  if (cineOn()) return;
   const ring = (wx, gy, dz, xo, n) => {
     for (let i = 0; i < n; i++) {
       const a = G.time * 3.2 + i * Math.PI * 2 / 3, p = project(wx + Math.cos(a) * 760, gy, dz + Math.sin(a) * 760, xo), size = Math.max(5, 400 * p.u);
@@ -21209,8 +21212,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.161';
+const APP_VERSION='3.162';
 const VERSION_NOTES=[
+['3.162','Taekwondo Grand Prix: tag belts have the coloured stripe along the middle of the belt, all the way round.'],
 ['3.161','Taekwondo Grand Prix: the new 3D version is now the normal game, with a finish-line replay and a podium. Grand Prix and Turbo both have an Enhanced graphics switch, on to start with; turn it off if your phone struggles.'],
 ['3.160','Sharing the link on Facebook or WhatsApp now shows a proper picture of the app.'],
 ['3.159','The Settings tab is now called More: your settings are at the top, with a new Clubs list underneath to help you find a class.'],
