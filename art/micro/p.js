@@ -219,6 +219,9 @@ function buildFolk(g, solid0, soft, placed0) {
   } else if (th === "demo") {
     // THE FAIR (3.150, Dave: a Taekwondo demonstration at a summer fair, with an audience; board breaking is one of the things going on. NO "please sit down" joke here)
     const [x0, z0, x1, z1] = FAIR.stage, MAT = 0.5, on = o => person({ up: MAT, ...o });
+    // the two roll-up banners at the back corners of the mats, printed on both sides, turned a little towards the people watching
+    for (const [x, a, school] of [[x0 + 6, 0.16, 0], [x1 - 4, -0.16, 1]]) { const z = z0 - 3.4, b = M4(x, 0, z, 0, a); solid.push({ g: t3Box(9.6, 27.6, 0.24), c: "#f4f4f4", m: b.clone().multiply(M4(0, 14.4, 0)) }, { g: t3Box(10.8, 0.8, 2.6), c: "#8e8e96", m: b.clone().multiply(M4(0, 0.4, 0)) });
+      for (const e of [0, 1]) { const m = new T.Mesh(new T.PlaneGeometry(9.2 * BIG, 27.6 * BIG), rollMat(school)); m.position.set((x + Math.sin(a) * (e ? -0.16 : 0.16)) * BIG, 14.4 * BIG, (z + Math.cos(a) * (e ? -0.16 : 0.16)) * BIG); m.rotation.y = a + e * Math.PI; g.add(m); } placed.push({ x, z, r: 7 }); }
     // a board in the holder's hands: x, height, z, when it goes (seconds into the turn), when the next one is held up, which way the bits fly
     const wood = W3.geoHalf || (W3.geoHalf = t3Merge([{ g: t3Box(0.32, 3.4, 1.7), c: WOOD }, { g: t3Box(0.34, 3.2, 0.12), c: "#c9945a", m: M4(0, 0, 0.5) }]));
     const board = (x, y, z, snap, next, dir) => { const h = [-1, 1].map(e => { const m = new T.Mesh(wood, W3.mLit); m.userData.keep = true; m.scale.setScalar(BIG); g.add(m); return m; }); FOLK.boards.push({ x: x * BIG, y: y * BIG, z: z * BIG, snap, next, dir, h, was: 0 }); };
@@ -329,13 +332,21 @@ function lowOf(geo) {
 // the navy cloth on the officials' table, as on the top table in the Grading Simulator: UK council on the left, the school in the middle, International council on the right.
 // The pictures are the simulator's own (MT_LOGOS in the app), so there is only one copy of them. Made once
 function clothMat() {
-  if (FOLK.cloth) return FOLK.cloth;
-  const W = 1024, H = 373, L = {}, paint = (c) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#0a2182"); q.addColorStop(1, "#051970"); c.fillStyle = q; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = "high";
-    const badge = (i, x) => { if (!i) return; c.save(); c.beginPath(); c.arc(x, H / 2, 130, 0, TAU); c.clip(); c.drawImage(i, x - 133, H / 2 - 133, 266, 266); c.restore(); }; badge(L.L, 175); badge(L.R, W - 175);
-    if (L.M) { const h = 380 * L.M.height / L.M.width; c.drawImage(L.M, W / 2 - 190, H / 2 - h / 2, 380, h); } };
-  const tex = canvasTex(W, H, paint), ctx = tex.image.getContext("2d"); let src = {}; try { src = HOST && HOST.MT_LOGOS ? HOST.MT_LOGOS() : {}; } catch (e) {}
+  return FOLK.cloth || (FOLK.cloth = logoMat(1024, 373, (c, L, W, H) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#0a2182"); q.addColorStop(1, "#051970"); c.fillStyle = q; c.fillRect(0, 0, W, H);
+    badgeOn(c, L.L, 175, H / 2, 130); badgeOn(c, L.R, W - 175, H / 2, 130); if (L.M) { const h = 380 * L.M.height / L.M.width; c.drawImage(L.M, W / 2 - 190, H / 2 - h / 2, 380, h); } }));
+}
+// the simulator's two white roll-up banners (drawBanner there), one each side of the display at the fair: International council, the tenets, UK council; and the school, the tenets, UK council
+function rollMat(school) {
+  const k = school ? "rollK" : "rollC"; return FOLK[k] || (FOLK[k] = logoMat(512, 1536, (c, L, W, H) => { const u = W / 19, x = W / 2; c.fillStyle = "#fdfdfd"; c.fillRect(0, 0, W, H);
+    if (!school) badgeOn(c, L.R, x, 9 * u, 6.9 * u); else if (L.M) { const d = t3Canvas(L.M.width, L.M.height, (e, w, h) => { e.drawImage(L.M, 0, 0); e.globalCompositeOperation = "source-in"; e.fillStyle = "#16161a"; e.fillRect(0, 0, w, h); }); c.drawImage(d, x - 8.4 * u, 3.6 * u, 16.8 * u, 16.8 * u * d.height / d.width); }
+    c.fillStyle = "#33333a"; c.font = "800 " + 1.95 * u + "px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; ["COURTESY", "INTEGRITY", "PERSEVERANCE", "SELF-CONTROL", "INDOMITABLE SPIRIT"].forEach((t, i) => c.fillText(t, x, (21 + i * 3.2) * u, 18 * u)); badgeOn(c, L.L, x, 45.8 * u, 6.6 * u); }));
+}
+function badgeOn(c, i, x, y, r) { if (!i) return; c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.drawImage(i, x - r * 1.02, y - r * 1.02, r * 2.04, r * 2.04); c.restore(); }
+// a picture with the club logos on it: painted at once, and again as each logo arrives
+function logoMat(W, H, draw) {
+  const L = {}, paint = c => { c.imageSmoothingQuality = "high"; draw(c, L, W, H); }, tex = canvasTex(W, H, paint), ctx = tex.image.getContext("2d"); let src = {}; try { src = HOST && HOST.MT_LOGOS ? HOST.MT_LOGOS() : {}; } catch (e) {}
   for (const k in src) { const i = new Image(); i.onload = () => { L[k] = i; paint(ctx); tex.needsUpdate = true; }; i.src = src[k]; }
-  return FOLK.cloth = new T.MeshLambertMaterial({ map: tex });
+  return new T.MeshLambertMaterial({ map: tex });
 }
 // grown-ups in everyday clothes sitting on the long benches: [x, z, which way they face, what they do]. Each turns their head to what "at" says they are watching
 const WEAR = [["#3d6fb5", "#2b2f3a", "#f2f2ee"], ["#c94f4f", "#3a3f4d", "#22232b"], ["#5a8f5c", "#53463a", "#f2f2ee"], ["#e0a13a", "#2b3d5c", "#7a4a2a"], ["#7d5ba6", "#2b2f3a", "#22232b"], ["#d9d5c8", "#4a5568", "#f2f2ee"], ["#2f8f8f", "#3a3f4d", "#22232b"], ["#b5533c", "#2b2f3a", "#f2f2ee"]];

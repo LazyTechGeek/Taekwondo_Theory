@@ -306,7 +306,7 @@ function buildField() {
   const flags = (ax, az, bx, bz) => { const n = 10; for (const [x, z] of [[ax, az], [bx, bz]]) add(cyl(0.35, 0.3, 21, 6), "#d9d2c2", x, 10.5, z); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, y = 20.4 - Math.sin(f * Math.PI) * 4; add(t3Ex(t3Poly([[-0.95, 0], [0.95, 0], [0, -2.2]]), 0.06), FL[k % 5], lerp(ax, bx, f), y, lerp(az, bz, f), 0, -Math.atan2(bz - az, bx - ax)); } };
   for (let k = 0; k < 8; k++) for (const e of [-1, 1]) flags(-RX + 4 + k * 29, e * (RZ - 5), -RX + 33 + k * 29, e * (RZ - 5)); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) flags(e * (RX - 5), -RZ + 5 + k * 29, e * (RX - 5), -RZ + 34 + k * 29);
   // the writing on everything: one picture with a line for each sign
-  const SIGNS = ["TAEKWONDO DEMONSTRATION", "CAKES", "TOMBOLA", "COCONUT SHY", "ICE CREAM"], sg = new Geo();
+  const SIGNS = ["", "CAKES", "TOMBOLA", "COCONUT SHY", "ICE CREAM"], sg = new Geo();
   // a sign facing +z (south) or -z: x0..x1 along it, y0..y1 up it
   const sign = (n, x0, x1, y0, y1, z, south) => { const v0 = 1 - (n + 1) / SIGNS.length, v1 = 1 - n / SIGNS.length, a = south ? x0 : x1, b = south ? x1 : x0; sg.quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], [0, 0, south ? 1 : -1], "#fff", [0, v0, 1, v0, 1, v1, 0, v1]); };
   // a gazebo with a table under it
@@ -343,9 +343,8 @@ function buildField() {
     add(t3Box(17, 8.4, 0.5), "#3a2a2a", x + 8, 15, z - 10); add(t3Box(19, 0.6, 3.2), "#c9ccd6", x + 8, 10.7, z - 11.4); for (let k = 0; k < 6; k++) add(t3Box(3.2, 0.4, 7.4), k % 2 ? W : P, x + 0 + k * 3.2, 20.4, z - 13.2, -0.35);
     sign(4, x - 3, x + 19, 22.4, 25.2, z - 9.97, false); add(t3Box(22.6, 3.3, 0.3), "#e0356b", x + 8, 23.8, z - 9.8);
     add(new T.ConeGeometry(3.3, 9.5, 12), "#d9a35a", x + 8, 26.6, z, Math.PI); add(ball(3.7, 14, 10), "#fff7e6", x + 8, 33.2, z); add(ball(2.5, 12, 8), "#fff7e6", x + 8, 36.8, z); add(t3Box(0.8, 5.4, 0.8), "#5a3a22", x + 9.6, 36.6, z + 0.6, 0.3, 0, -0.5); }
-  { // the mats laid out on the grass for the display, and the banner behind them
-    const [x0, z0, x1, z1] = F.stage; for (let x = x0; x < x1; x += 8) for (let z = z0; z < z1; z += 8) add(t3Box(7.86, 0.5, 7.86), ((x - x0) / 8 + (z - z0) / 8) % 2 ? MAT_BLUE : MAT_RED, x + 4, 0.25, z + 4);
-    for (const px of [x0 + 4, x1 - 4]) { add(cyl(0.5, 0.45, 28, 8), "#e8e8ea", px, 14, z0 - 3); add(t3Box(3.4, 0.6, 3.4), "#8a8f9c", px, 0.3, z0 - 3); } add(t3Box(x1 - x0 - 7, 7.6, 0.3), "#22305f", (x0 + x1) / 2, 23, z0 - 3.2); sign(0, x0 + 4.6, x1 - 4.6, 19.7, 26.3, z0 - 2.95, true); }
+  { // the mats laid out on the grass for the display (the two roll-up banners behind them are in p.js)
+    const [x0, z0, x1, z1] = F.stage; for (let x = x0; x < x1; x += 8) for (let z = z0; z < z1; z += 8) add(t3Box(7.86, 0.5, 7.86), ((x - x0) / 8 + (z - z0) / 8) % 2 ? MAT_BLUE : MAT_RED, x + 4, 0.25, z + 4); }
   // hay bales in rows for the audience, and a couple of spare ones
   for (const z of F.bales.z) for (const x of F.bales.x) { const a = (q() - 0.5) * 0.12; add(t3Ex(t3RR(10, 4.4, 0.7), 5, 0.3), "#d9b85a", x, 2.2, z, 0, a); for (const e of [-2.6, 2.6]) add(t3Box(0.3, 4.5, 5.1), "#b8923a", x + e, 2.2, z, 0, a); }
   // the big wheel, over the hedge: the stand here, the wheel itself turns (drawFolk in p.js)
