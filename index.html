@@ -11282,7 +11282,7 @@ function buildFolk(g, solid0, soft, placed0) {
     const area = (cx, cz, o) => {
       mat(cx - hx - 2.6, cz - hz - 2.6, cx + hx + 2.6, cz + hz + 2.6, "#b3263a", 0.014); mat(cx - hx, cz - hz, cx + hx, cz + hz, "#2450b8", 0.02); for (const e of [-1, 1]) mat(cx + e * 6 - 0.25, cz - 1.8, cx + e * 6 + 0.25, cz + 1.8, "#f4f2ea", 0.026);
       kit(person({ x: cx - 6.3, z: cz, a: 0, s: 0.86, r: BLUE, belt: FBELT.black, bounce: 1, lead: 1, lag: o.lag }), "headguard", "b"); kit(person({ x: cx + 6.3, z: cz, a: Math.PI, s: 0.88, r: REDF, belt: FBELT.black, bounce: 1, lag: o.lag }), "headguard2", "r");
-      person({ x: cx, z: cz + o.ref * 9.5, a: -o.ref * Math.PI / 2, s: 0.92, r: o.ref > 0 ? REFR : REFR2, lag: o.lag, ...navy });
+      person({ x: cx + (o.refX || 0), z: cz + o.ref * 9.5, a: -o.ref * Math.PI / 2 + (o.refA || 0), s: 0.92, r: o.ref > 0 ? REFR : REFR2, lag: o.lag, ...navy });
       o.judges.forEach(([x, z], n) => { const a = Math.atan2(cz - z, cx - x); chair(x, z, a); const j = person({ x, z, a, s: 0.9, r: n % 2 ? JUDGE2 : JUDGE, flags: 1, lag: o.lag, joke: n === o.teller ? teller(o.turn) : null, ...navy }); if (n === o.teller) FOLK.teller = j; placed.push({ x, z, r: 5 }); });
       for (let x = cx - hx; x <= cx + hx; x += 10) for (let z = cz - hz + 2; z <= cz + hz; z += 8.5) placed.push({ x, z, r: 7 });
     };
@@ -11290,7 +11290,7 @@ function buildFolk(g, solid0, soft, placed0) {
     const bl = [FBELT.red, FBELT.green, FBELT.black, FBELT.blue, FBELT.yellow, FBELT.red, FBELT.blue, FBELT.white, FBELT.green, FBELT.yellow], SZ = [0.7, 0.62, 0.86, 0.75, 0.64, 0.8, 0.7, 0.66, 0.78, 0.6];
     let sn = 0; const sat = (list, cx, cz, lag, ups) => list.forEach(([x, z], k) => { const n = sn++; person({ x, z, a: Math.atan2(cz - z, cx - x), s: SZ[n % 10], r: SEATED, joke: ups && ups[k] != null ? UPS[ups[k]] : null, belt: bl[(n * 3) % 10], tail: n % 3 === 1, lag: lag + (n % 7) * 0.11 }); placed.push({ x, z, r: 4 }); });
     const C1 = [50, -30], C2 = [-10, 46];
-    area(C1[0], C1[1], { ref: -1, lag: 0, judges: [[84.1, -6.4], [84.1, -53.6], [15.9, -53.6], [21, -1]], teller: 0, turn: -0.44 });
+    area(C1[0], C1[1], { ref: -1, refX: -11.5, refA: -0.35, lag: 0, judges: [[84.1, -6.4], [84.1, -53.6], [15.9, -53.6], [21, -1]], teller: 0, turn: -0.44 });
     area(C2[0], C2[1], { ref: 1, lag: 7.3, judges: [[24.1, 22.4], [-37, 23.5], [26, 59], [-44.1, 69.6]] });
     { const m = new T.Mesh(soft2.build(), W3.mFlat); m.scale.set(BIG, 1, BIG); g.add(m); }
     // either side of the way in to area 1 (the back row of the right-hand lot are the ones who cannot sit still)
@@ -11302,7 +11302,8 @@ function buildFolk(g, solid0, soft, placed0) {
     const tx = C1[0], tz = -63.5; solid.push({ g: t3Box(17, 6.2, 4.5), c: "#22305f", m: M4(tx, 3.1, tz) }, { g: t3Box(17.4, 0.3, 4.8), c: "#f2efe4", m: M4(tx, 6.3, tz) });
     for (const [x, k] of [[-5.6, 0.8], [-3.2, 1.15], [-0.8, 0.7], [4.6, 0.9]]) solid.push({ g: cyl(0.75 * k, 0.75 * k, 0.6 * k, 10), c: "#3a2616", m: M4(tx + x, 6.45 + 0.3 * k, tz + 0.7) }, { g: cyl(0.16 * k, 0.16 * k, 1.1 * k, 8), c: "#e8b32a", m: M4(tx + x, 6.45 + 1.1 * k, tz + 0.7) }, { g: cyl(0.3 * k, 0.8 * k, 1.5 * k, 12), c: "#f2c23a", m: M4(tx + x, 6.45 + 2.3 * k, tz + 0.7) });
     for (const x of [-4, 4.6]) { chair(tx + x, tz - 4.7, Math.PI / 2); person({ x: tx + x, z: tz - 4.7, a: Math.PI / 2, s: 0.9, r: CHAIRED, tail: x > 0, ...navy }); }
-    placed.push({ x: tx - 5, z: tz - 1, r: 8 }, { x: tx + 5, z: tz - 1, r: 8 });
+    placed.push({ x: tx - 5, z: tz - 1, r: 8 }, { x: tx + 5, z: tz - 1, r: 8 }); for (let x = -12; x <= 12; x += 4) placed.push({ x: tx + x, z: tz + 5.6, r: 4.5 });      // (no kit in front of the cloth: it hid the logos)
+    { const m = new T.Mesh(new T.PlaneGeometry(17.02 * BIG, 6.2 * BIG), clothMat()); m.position.set(tx * BIG, 3.1 * BIG, (tz + 2.28) * BIG); g.add(m); }
     // a board on legs by each area, so that everybody knows where they should be
     { const sg = new Geo(), board = (x, z, a, v0) => { const b = M4(x, 0, z, 0, -a), c = Math.cos(a), sn2 = Math.sin(a), at = (u, y) => [(x + c * 0.36 - sn2 * u) * BIG, y * BIG, (z + sn2 * 0.36 + c * u) * BIG];
         solid.push({ g: t3Box(0.6, 6.4, 11), c: "#f4f1e8", m: b.clone().multiply(M4(0, 8.4, 0)) }, { g: t3Box(0.7, 0.5, 11.6), c: "#22305f", m: b.clone().multiply(M4(0, 11.8, 0)) }); for (const e of [-4.4, 4.4]) solid.push({ g: t3Box(0.5, 5.4, 0.5), c: "#8a8f9c", m: b.clone().multiply(M4(0, 2.7, e)) }, { g: t3Box(4, 0.4, 0.7), c: "#8a8f9c", m: b.clone().multiply(M4(0, 0.2, e)) });
@@ -11346,6 +11347,17 @@ function lowOf(geo) {
   for (let i = 0; i < c.count; i++) { const k = [c.getX(i), c.getY(i), c.getZ(i)].map(v => Math.round(v * 20)).join(","); n[k] = (n[k] || 0) + 1; if (n[k] > most) { most = n[k]; best = i; } }
   const g = new T.SphereGeometry(0.52, 8, 6).scale(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z).translate((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2), col = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < col.length; i += 3) { col[i] = c.getX(best); col[i + 1] = c.getY(best); col[i + 2] = c.getZ(best); } g.setAttribute("color", new T.BufferAttribute(col, 3)); g.deleteAttribute("uv"); return g;
+}
+// the navy cloth on the officials' table, as on the top table in the Grading Simulator: UK council on the left, the school in the middle, International council on the right.
+// The pictures are the simulator's own (MT_LOGOS in the app), so there is only one copy of them. Made once
+function clothMat() {
+  if (FOLK.cloth) return FOLK.cloth;
+  const W = 1024, H = 373, L = {}, paint = (c) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#0a2182"); q.addColorStop(1, "#051970"); c.fillStyle = q; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = "high";
+    const badge = (i, x) => { if (!i) return; c.save(); c.beginPath(); c.arc(x, H / 2, 130, 0, TAU); c.clip(); c.drawImage(i, x - 133, H / 2 - 133, 266, 266); c.restore(); }; badge(L.L, 175); badge(L.R, W - 175);
+    if (L.M) { const h = 380 * L.M.height / L.M.width; c.drawImage(L.M, W / 2 - 190, H / 2 - h / 2, 380, h); } };
+  const tex = canvasTex(W, H, paint), ctx = tex.image.getContext("2d"); let src = {}; try { src = HOST && HOST.MT_LOGOS ? HOST.MT_LOGOS() : {}; } catch (e) {}
+  for (const k in src) { const i = new Image(); i.onload = () => { L[k] = i; paint(ctx); tex.needsUpdate = true; }; i.src = src[k]; }
+  return FOLK.cloth = new T.MeshLambertMaterial({ map: tex });
 }
 // grown-ups in everyday clothes sitting on the long benches: [x, z, which way they face, what they do]. Each turns their head to what "at" says they are watching
 const WEAR = [["#3d6fb5", "#2b2f3a", "#f2f2ee"], ["#c94f4f", "#3a3f4d", "#22232b"], ["#5a8f5c", "#53463a", "#f2f2ee"], ["#e0a13a", "#2b3d5c", "#7a4a2a"], ["#7d5ba6", "#2b2f3a", "#22232b"], ["#d9d5c8", "#4a5568", "#f2f2ee"], ["#2f8f8f", "#3a3f4d", "#22232b"], ["#b5533c", "#2b2f3a", "#f2f2ee"]];
@@ -19195,6 +19207,7 @@ window.MT_MAKE=()=>{
   return out;
 };
 window.MT_INFO=()=>({grade:S.grade});
+window.MT_LOGOS=()=>{const t=document.getElementById('gsSrc').textContent,o={};for(const k of 'LMR'){const m=t.match(new RegExp('const LOGO_'+k+' = "([^"]+)"'));if(m)o[k]=m[1]}return o};   // the Grading Simulator's table logos, for the officials' table in Competition Arena
 window.MT_TP=n=>{try{tuAddTP(n)}catch(e){}};                      // a right answer is a theory point, as in Turbo and Grand Prix
 window.MT_EXIT=()=>{show('mtSetup');rgMount(renderMT);renderMT()};
 function mtKill(){const f=document.querySelector('#mt iframe');if(f)f.remove()}
@@ -21094,8 +21107,9 @@ function hmEnd(won){
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION='3.151';
+const APP_VERSION='3.152';
 const VERSION_NOTES=[
+['3.152','Micro Taekwondo (beta): the officials\' table in Competition Arena has the same navy cloth and three logos as the table in the Grading Simulator.'],
 ['3.151','Micro Taekwondo (beta): two levels renamed. Sparring Squiggle is now Competition Arena, and Demo Day is now Public Demo.'],
 ['3.150','Micro Taekwondo (beta): the other two levels are rebuilt for the low camera. Sparring Squiggle is now a competition with two areas: you drive up to the fight, round the judges on their chairs, past the trophy table and along to the podium. Board Breaker has become Demo Day: a Taekwondo demonstration at a summer fair, with board breaking, an audience on hay bales, a bouncy castle, stalls, an ice cream van and a big wheel. The head guards that rolled across the track on the last lap are gone.'],
 ['3.149','Micro Taekwondo (beta): the camera now sits low behind your kart, so you look across the hall at the people and the kit instead of down at the floor. Training Hall has a new route that drives through the middle of the class, with parents watching from the benches and more on the walls. The other two circuits have the new camera only, for now.'],
