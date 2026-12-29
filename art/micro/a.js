@@ -70,13 +70,13 @@ const TRACKS = [
     fun: { jump: { from: [-46, -24], to: [33, -28], d: 2.7 }, swing: { at: 0.83 } } },
   // (3.150, the competition: up the middle to area 1 between the people sitting watching, right round it past all four judges and the trophy table,
   //  out to the far corner, down on area 2 from the corner and round two sides of it, and along to the podium)
-  { id: "squiggle", name: "Sparring Squiggle", theme: "mats", folk: "match", tidy: 1, seed: 23, v: "d", calm: { from: [50, 42], to: [62, -8] },
+  { id: "squiggle", name: "Competition Arena", theme: "mats", folk: "match", tidy: 1, seed: 23, v: "d", calm: { from: [50, 42], to: [62, -8] },
     pts: [[50, 42], [50, 29.1], [50, 16.1], [50, 3.2], [53.2, -4.6], [61, -7.8], [71.7, -7.8], [79.5, -11], [82.7, -18.8], [82.7, -30], [82.7, -41.2], [79.5, -49], [71.7, -52.2], [57.2, -52.2], [42.8, -52.2], [28.3, -52.2], [20.5, -49], [17.3, -41.2], [17.3, -30], [17.3, -18.8], [14.1, -11], [6.3, -7.8], [-5.2, -7.8], [-16.7, -7.8], [-28.2, -7.8], [-39.7, -7.8], [-48.2, -11.3], [-51.7, -19.8], [-51.7, -29.8], [-56.4, -41.1], [-67.7, -45.8], [-79, -41.1], [-83.7, -29.8], [-83.7, -21.8], [-80.9, -9.1], [-73, 1.2], [-61.8, 10.6], [-50.5, 20], [-44.7, 27.6], [-42.7, 36.9], [-42.7, 47], [-42.7, 57.2], [-39.5, 64.9], [-31.7, 68.2], [-17.5, 68.2], [-3.4, 68.2], [10.7, 68.2], [24.9, 68.2], [39, 68.2], [46.8, 64.9], [50, 57.2]],
     fun: { jump: { from: [-37, -7.8], to: [-83.5, -17], d: -2.7 }, kick: { at: 0.875, side: 1 }, crowd: { at: 0.035, along: 1 } } },
   // (3.150, Dave: not a board-breaking level but a DEMONSTRATION at a summer fair, with people watching. You set off straight at the mats, swing along the front
   //  of them between the display and the people on the hay bales, then go right round the fair: bouncy castle, cake stall, tombola, coconut shy, big wheel, ice cream van.
   //  The id stays "board" so that a phone that had this level picked still finds it)
-  { id: "board", name: "Demo Day", theme: "field", folk: "demo", tidy: 1, seed: 37, v: "d", calm: { from: [-64.9, 33.2], to: [42, 14] },
+  { id: "board", name: "Public Demo", theme: "field", folk: "demo", tidy: 1, seed: 37, v: "d", calm: { from: [-64.9, 33.2], to: [42, 14] },
     pts: [[-64.9, 33.2], [-55, 26.3], [-45.2, 19.4], [-37, 15.4], [-28, 14], [-14.4, 14], [-0.8, 14], [12.8, 14], [26.4, 14], [40, 14], [48.4, 15.7], [55.6, 20.4], [64, 28.9], [79.6, 35.4], [95.2, 28.9], [101.6, 13.4], [101.6, -1.3], [101.6, -16], [101.6, -30.6], [94, -49], [75.6, -56.6], [62.6, -56.6], [49.6, -56.6], [38.8, -55.4], [28.5, -51.9], [17.6, -46.9], [-3.5, -42.2], [-24.7, -46.9], [-35.5, -51.9], [-45.9, -55.4], [-56.7, -56.6], [-68.6, -56.6], [-80.5, -56.6], [-98.9, -49], [-106.5, -30.6], [-106.5, -17.8], [-106.5, -5], [-106.5, 7.9], [-106.5, 20.7], [-106.5, 33.5], [-102.7, 43.5], [-93.2, 48.4], [-82.9, 45.8], [-73.9, 39.5]],
     fun: { jump: { from: [42, 14], to: [101.7, 11], d: -2.7 }, chop: { at: 0.115, side: -1 } } },
 ];

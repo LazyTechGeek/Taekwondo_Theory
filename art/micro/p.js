@@ -1,6 +1,6 @@
 /* =====================================================================
    THE PEOPLE in the middle of the track (3.142, Dave's idea): a class doing line work in the Training Hall, a sparring match in
-   Sparring Squiggle. Each person is a jointed figure: say where the hips, hands and feet are and the knees and elbows work themselves
+   Competition Arena. Each person is a jointed figure: say where the hips, hands and feet are and the knees and elbows work themselves
    out. Everybody shares the same few body-part meshes (drawn many at a time), and only people in view are worked out at all.
    In a person's own terms they face +x, their left is -z, and a grown-up is about 17 tall.
    ===================================================================== */
