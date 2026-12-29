@@ -193,6 +193,7 @@ const CARS = [];
 const shade = (c, k) => new T.Color().set(c).multiplyScalar(k);
 const PAINT = ["#e02b2b", "#2a62d8", "#f2c417", "#2fa84a"], HAIR = ["#5a371c", "#241a12", "#6b4423", "#1d1d22"], CAR_NAME = ["You", "Blue", "Yellow", "Green"];
 const BELT_MAIN = ["#f4f4f0", "#f4f4f0", "#ffd21f", "#ffd21f", "#18a04a", "#18a04a", "#1f5fe0", "#1f5fe0", "#e02626", "#e02626", "#15151a"];
+const TUFTS = [[0.12, 4], [0.55, 6], [1.0, 4], [1.45, 1]], SPIKES = TUFTS.reduce((a, t) => a + t[1], 0);      // the spikes come last in the list of parts
 function carParts(paint, hair, k) {
   // an open go-kart (Dave: you must see the whole driver, waist and belt too): a flat floor, a low nose and side pods, bare
   // wheels on axles, and a shallow seat. x = forwards
@@ -225,11 +226,12 @@ function carParts(paint, hair, k) {
   p.push({ g: ball(0.435, 14, 10), c: hair, c2: shade(hair, 0.7), m: M4(-0.18, H + 0.07, 0, 0, 0, 0.12, 0.98, 0.93, 1.02) });
   // (chunky tufts, not a hedgehog)
   const tuft = (a, e, l, w) => { const d = new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), lean = d.clone().add(new T.Vector3(-0.3, 0.55, 0)).normalize(), g = new T.ConeGeometry(w, l, 6, 1).scale(1, 1, 0.8).translate(0, l * 0.25, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), lean)); g.translate(-0.17 + d.x * 0.34, H + 0.06 + d.y * 0.33, d.z * 0.35); p.push({ g, c: shade(hair, 0.95 + q() * 0.4), c2: shade(hair, 0.75) }); };
-  for (const [e, n] of [[0.12, 4], [0.55, 6], [1.0, 4], [1.45, 1]]) for (let m = 0; m < n; m++) { const low = e < 0.3, a = low ? Math.PI + (m / (n - 1) - 0.5) * 2.6 : (m + q() * 0.4) / n * TAU; tuft(a, !low && e < 0.6 && Math.cos(a) > 0.6 ? 0.8 : e + (q() - 0.5) * 0.14, 0.36 + q() * 0.12, 0.2 + q() * 0.04); }
+  for (const [e, n] of TUFTS) for (let m = 0; m < n; m++) { const low = e < 0.3, a = low ? Math.PI + (m / (n - 1) - 0.5) * 2.6 : (m + q() * 0.4) / n * TAU; tuft(a, !low && e < 0.6 && Math.cos(a) > 0.6 ? 0.8 : e + (q() - 0.5) * 0.14, 0.36 + q() * 0.12, 0.2 + q() * 0.04); }
   return p;
 }
 function buildCars() {
   W3.geoBlob = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  W3.geoWorn = t3Merge(PROPS.headguard.build(RED).slice(0, -1)).translate(0, -2.38, 0);      // (without its loose strap)
   for (let k = 0; k < 4; k++) {
     const g = new T.Group(), body = new T.Mesh(t3Merge(carParts(PAINT[k], HAIR[k], k)), k ? W3.mCar.clone() : W3.mCar);      // (each rival has its own, so that it can fade)
     // the belt, tied at the front with its ends hanging; and the black collar that only a black belt has
@@ -238,9 +240,11 @@ function buildCars() {
     const collar = new T.Mesh(one([{ g: new T.TorusGeometry(0.19, 0.045, 6, 16).rotateX(Math.PI / 2), m: M4(-0.17, 1.5, 0, 0, 0, -0.25) }, { g: limbL([0.02, 1.47, 0.13], [0.09, 1.12, -0.04], 0.035) }, { g: limbL([0.02, 1.47, -0.13], [0.09, 1.12, 0.04], 0.035) }]), new T.MeshLambertMaterial({ color: "#15151a" }));
     const sh = new T.Mesh(W3.geoBlob, W3.mShadow); sh.scale.set(3.3, 1, 2.3); sh.position.set(0.15, 0.04, 0.12);
     const flame = new T.Mesh(new T.ConeGeometry(0.3, 1.3, 8).rotateZ(Math.PI / 2), new T.MeshBasicMaterial({ color: "#ffb02e", transparent: true, opacity: 0.9, toneMapped: false })); flame.position.set(-1.6, 0.55, 0); flame.visible = false;
-    const guard = new T.Mesh(ball(1.35, 16, 12), new T.MeshPhongMaterial({ color: RED, transparent: true, opacity: 0.32, depthWrite: false, shininess: 80 })); guard.position.set(-0.05, 1.0, 0); guard.visible = false;
-    body.add(belt, collar); g.add(body, sh, flame, guard); W3.scene.add(g);
-    CARS.push({ k, me: k === 0, g, body, belt, collar, sh, flame, gm: guard });
+    // the head guard power-up is WORN (3.156, Dave): the real thing on the driver's head, over a second body without the spikes,
+    // and a loose copy that flies off when it takes a hit
+    const guard = new T.Mesh(W3.geoWorn, k ? W3.mShiny.clone() : W3.mShiny), hat = new T.Mesh(W3.geoWorn, W3.mShiny); guard.scale.setScalar(0.212); hat.scale.setScalar(0.212); guard.position.set(-0.13, 1.89, 0); guard.visible = hat.visible = false;
+    body.add(belt, collar, guard); g.add(body, sh, flame); W3.scene.add(g, hat);
+    CARS.push({ k, me: k === 0, g, body, belt, collar, sh, flame, gm: guard, hat, hatT: 0, hatV: new T.Vector3(), geoHair: body.geometry, geoFlat: t3Merge(carParts(PAINT[k], HAIR[k], k).slice(0, -SPIKES)) });
   }
   // the arrow over your own head
   W3.me = new T.Sprite(new T.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, map: canvasTex(128, 128, c => { c.lineJoin = "round"; c.beginPath(); c.moveTo(18, 14); c.lineTo(110, 14); c.lineTo(110, 66); c.lineTo(88, 66); c.lineTo(64, 116); c.lineTo(40, 66); c.lineTo(18, 66); c.closePath(); c.lineWidth = 14; c.strokeStyle = "#12183a"; c.stroke(); c.fillStyle = "#ffd23d"; c.fill(); c.fillStyle = "#12183a"; c.font = "900 44px 'Trebuchet MS', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ME", 64, 42); }) })); W3.me.scale.set(1.5, 1.5, 1); W3.me.renderOrder = 20; W3.scene.add(W3.me);

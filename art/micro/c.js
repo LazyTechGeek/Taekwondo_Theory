@@ -15,7 +15,7 @@ function resetCar(c, slot) {
 // line the cars up behind the start line; you start at the back
 function grid(attract) {
   const order = attract ? [0, 1, 2, 3] : [3, 0, 1, 2];        // slot for car k (you are car 0)
-  CARS.forEach((c, k) => { resetCar(c, order[k]); c.skill = k ? CFG.AI_SKILL[k - 1] : 1; c.go = k ? 0.1 + Math.random() * 0.35 : 0; });
+  CARS.forEach((c, k) => { resetCar(c, order[k]); c.hatT = 0; c.skill = k ? CFG.AI_SKILL[k - 1] : 1; c.go = k ? 0.1 + Math.random() * 0.35 : 0; });
   if (attract) CARS.forEach((c, k) => { c.skill = 0.86 + k * 0.03; });
   SHOTS.forEach(s => { s.on = false; s.mesh.visible = false; }); DROPS.forEach(d => { d.on = false; d.gone = true; d.mesh.visible = false; });
   OBST.length = 0; GEAR.forEach(c => { c.gone = false; c.t = 0; c.sh.visible = true; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.ry, 0); }); BAGS.forEach(b => OBST.push(b)); DROPS.forEach(d => OBST.push(d));
@@ -63,7 +63,7 @@ function aiThink(c, dt) {
 /* ---------- moving one car ---------- */
 function stepCar(c, dt) {
   c.pp = total(c);
-  if (c.fly) { stepFly(c, dt); for (const k of ["boost", "guard"]) if (c[k] > 0) c[k] -= dt; return; }
+  if (c.fly) { stepFly(c, dt); if (c.boost > 0) c.boost -= dt; return; }
   const racing = G.state !== "count" && G.t >= c.go;
   let steerIn = 0;
   const mine = c.me && !c.auto;
@@ -92,7 +92,7 @@ function stepCar(c, dt) {
   c.hv += angDiff(c.h, c.hv) * Math.min(1, dt * CFG.GRIP);
   c.x += Math.cos(c.hv) * c.v * dt; c.z += Math.sin(c.hv) * c.v * dt;
   if (c.y > 0 || c.vy > 0) { c.vy -= 27 * dt; c.y += c.vy * dt; if (c.y <= 0) { c.y = 0; c.vy = 0; if (c.me && !c.auto) sfx.land(); puff(c.x, 0.2, c.z, 5, ["#efe6cf", "#ffffff"], 3, 1.5, 0.22, 0.4, 6); } }
-  for (const k of ["boost", "bump", "scrape", "guard"]) if (c[k] > 0) c[k] -= dt;
+  for (const k of ["boost", "bump", "scrape"]) if (c[k] > 0) c[k] -= dt;
   if (c.spin > 0) { c.spin -= dt; c.spinA += dt * 15; if (c.spin <= 0) c.spinA = 0; }
   locate(c);
   // the belts at the edge: push the car back in, turn it along the track and scrub off some speed
@@ -116,8 +116,22 @@ function rescue(c) {
 }
 
 /* ---------- things that happen to cars ---------- */
+// the head guard stays on until something hits you; it takes that one hit and flies off (3.156, Dave). Rivals wear one too
+function loseGuard(c) {
+  c.guard = 0; c.mercy = Math.max(c.mercy, 1.2); c.hatT = 1.7;
+  c.hat.position.set(c.x, c.y + 2.1, c.z); c.hat.rotation.set(0, -c.h, 0); c.hat.scale.setScalar(0.212);
+  const s = Math.random() < 0.5 ? -1 : 1; c.hatV.set(Math.cos(c.hv) * c.v * 0.85 - Math.sin(c.hv) * 3.2 * s, 9.5, Math.sin(c.hv) * c.v * 0.85 + Math.cos(c.hv) * 3.2 * s);
+  puff(c.x, 1.9, c.z, 10, ["#ffd23d", "#ffffff"], 6, 5, 0.25, 0.5, 14); if (c.me) { pop("Head guard saved you!"); sfx.item(); }
+}
+function stepHats(dt) {
+  for (const c of CARS) if (c.hatT > 0) {
+    const h = c.hat, v = c.hatV; c.hatT -= dt; v.y -= 22 * dt; h.position.addScaledVector(v, dt);
+    if (h.position.y < 0.5) { h.position.y = 0.5; v.y *= -0.45; v.x *= 0.7; v.z *= 0.7; }
+    h.rotation.x += dt * 7; h.rotation.z += dt * 5; h.scale.setScalar(0.212 * clamp(c.hatT / 0.3, 0.01, 1));
+  }
+}
 function knock(c, why) {                 // spun round: by a foot guard, a wrong answer, or something on the track
-  if (c.guard > 0) { puff(c.x, 1, c.z, 10, ["#ffd23d", "#ffffff"], 6, 5, 0.25, 0.5, 14); if (c.me) { pop("Blocked!"); sfx.item(); } return false; }
+  if (c.guard) { loseGuard(c); return false; }
   c.spin = CFG.SPIN_T; c.v *= 0.45; c.boost = 0;
   puff(c.x, 0.4, c.z, 14, ["#7cc4ee", "#cfe9f8", "#ffffff"], 7, 6, 0.24, 0.6, 16);
   if (c.me) sfx.spin();
@@ -127,14 +141,15 @@ function giveBoost(c, k, t) { if (c.boost <= 0 || k >= c.boostK) c.boostK = k; c
 function pickItem() { let u = Math.random() * Object.values(CFG.ITEMS).reduce((a, b) => a + b, 0); for (const k in CFG.ITEMS) { u -= CFG.ITEMS[k]; if (u <= 0) return k; } return "boost"; }
 const ITEM_NAME = { boost: "Boost!", foot: "Foot guard!", shield: "Kick shield!", guard: "Head guard!" };
 function giveItem(c) {
-  c.item = pickItem(); c.itemClock = 0.8 + Math.random() * 2.5;
+  c.item = pickItem(); if (c.guard && c.item === "guard") c.item = "boost";      // (already wearing one)
+  c.itemClock = 0.8 + Math.random() * 2.5;
   if (c.me) { showItem(); pop(ITEM_NAME[c.item]); sfx.item(); }
 }
 function useItem(c) {
   const it = c.item; if (!it || c.spin > 0) return;
   c.item = null;
   if (it === "boost") { giveBoost(c, CFG.BOOST, CFG.BOOST_T); if (c.me) sfx.boost(); }
-  else if (it === "guard") { c.guard = CFG.GUARD_T; if (c.me) sfx.item(); }
+  else if (it === "guard") { c.guard = 1; if (c.me) sfx.item(); }
   else if (it === "foot") { const s = SHOTS.find(s => !s.on); if (s) { s.on = true; s.own = c; s.prog = total(c) + 3 / STEP; s.d = c.d; s.t = 0; s.mesh.visible = true; } if (c.me) sfx.shoot(); }
   else if (it === "shield") { const d = DROPS.find(d => !d.on); if (d) { const i = TR.w(c.i - TR.units(3.6)), p = trackAt(i, clamp(c.d, -3, 3), T1); d.x0 = c.x; d.z0 = c.z; d.land = false; d.on = true; d.gone = false; d.own = c; d.i = i; d.d = clamp(c.d, -3, 3); d.x = p.x; d.z = p.z; d.t = 0; d.mesh.visible = true; d.ry = -p.a + Math.PI / 2; d.mesh.position.set(c.x, 1.5, c.z); if (c.me) pop("Shield dropped!"); } if (c.me) sfx.drop(); }
   if (c.me) showItem();
@@ -219,7 +234,8 @@ function update(raw) {
       const u = ahead(b.i, c.i) * STEP + c.f * STEP, side = b.d > 0 ? -1 : 1, edge = b.d + side * 2.35;
       if (Math.abs(u) < 4.9 && (c.d - edge) * side < 0.45) {
         const out = clamp(0.5 - (c.d - edge) * side, 0, 0.5) * side; c.x -= TR.TZ[c.i] * out; c.z += TR.TX[c.i] * out; c.shove = side * 8;
-        if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
+        if (!(c.bagT > 0) && c.guard) { loseGuard(c); c.v *= 0.6; }
+        else if (!(c.bagT > 0)) { c.v *= 0.3; c.bump = 0.7; c.vy = 4; c.y = 0.01; puff(c.x, 0.8, c.z, 12, ["#343846", "#ffffff", "#efe6cf"], 6, 5, 0.28, 0.5, 14); if (c.me && !c.auto) { pop("Mind the bag!", true); sfx.bump(); } }
         c.bagT = 1.2;
       }
     }
@@ -228,7 +244,7 @@ function update(raw) {
     for (const d of DROPS) if (d.on && c.y < 0.8 && (d.t > 1.2 || d.own !== c) && d.t > 0.45 && Math.hypot(d.x - c.x, d.z - c.z) < 1.55) {
       d.on = false; d.gone = true; d.mesh.visible = false; puff(d.x, 0.8, d.z, 12, [RED, DARK, "#ffffff"], 7, 6, 0.28, 0.6, 16);
       if (d.own.me && !c.me) { pop(CAR_NAME[c.k] + " hit your shield!"); sfx.item(); }
-      if (c.guard > 0) { if (c.me) pop("Blocked!"); } else { c.bump = CFG.BUMP_T; c.vy = 5; c.y = 0.01; c.v *= 0.5; if (c.me) sfx.bump(); }
+      if (c.guard) loseGuard(c); else { c.bump = CFG.BUMP_T; c.vy = 5; c.y = 0.01; c.v *= 0.5; if (c.me) sfx.bump(); }
     }
     // laps and the finish
     const lap = Math.floor(total(c) / TR.N) + 1;
@@ -244,7 +260,7 @@ function update(raw) {
     let tgt = null; for (const c of CARS) if (c !== s.own && total(c) > s.prog - 2 && (!tgt || total(c) < total(tgt))) tgt = c;
     if (tgt && (total(tgt) - s.prog) * STEP < 40) s.d += clamp(tgt.d - s.d, -9 * dt, 9 * dt);
     const p = trackAt(s.prog, s.d, T1); s.mesh.position.set(p.x, 0.75, p.z); s.mesh.rotation.set(0, -p.a, s.t * 14);
-    for (const c of CARS) if (c !== s.own && s.t > 0.08 && Math.hypot(c.x - p.x, c.z - p.z) < 1.35 && c.spin <= 0 && c.y < 1.6) { knock(c); if (s.own.me) pop("Got them!"); s.t = 9; break; }
+    for (const c of CARS) if (c !== s.own && s.t > 0.08 && Math.hypot(c.x - p.x, c.z - p.z) < 1.35 && c.spin <= 0 && c.y < 1.6) { const got = knock(c); if (s.own.me) pop(got ? "Got them!" : "Their head guard came off!"); s.t = 9; break; }
     if (s.t > 3.2) { s.on = false; s.mesh.visible = false; if (s.t < 9) puff(p.x, 0.7, p.z, 6, [RED, "#ffffff"], 4, 4, 0.22, 0.4, 14); }
   }
   for (const d of DROPS) if (d.on) {
@@ -252,6 +268,7 @@ function update(raw) {
     const u = Math.min(1, d.t / 0.55); d.mesh.position.set(lerp(d.x0, d.x, u), 1.5 * (1 - u) + 3.4 * 4 * u * (1 - u), lerp(d.z0, d.z, u)); d.mesh.rotation.set((1 - u) * -6.3, d.ry, 0);
     if (u >= 1 && !d.land) { d.land = true; puff(d.x, 0.2, d.z, 14, ["#efe6cf", "#ffffff", RED], 7, 3, 0.32, 0.55, 8); if (d.own.me) sfx.land(); }
   }
+  stepHats(dt);
   for (const d of DROPS) if (d.on) { d.t += dt; if (d.t > 30) { d.on = false; d.gone = true; d.mesh.visible = false; } }
   for (const o of GEAR) if (o.gone) {
     o.t -= dt; o.vy -= 22 * dt; o.fx += o.vx * dt; o.fy += o.vy * dt; o.fz += o.vz * dt; if (o.fy < 0.3) { o.fy = 0.3; o.vy *= -0.45; o.vx *= 0.75; o.vz *= 0.75; }
@@ -357,7 +374,7 @@ function draw(raw) {
     c.body.position.y = Math.abs(Math.sin(G.clock * 34 + c.k)) * 0.02 * clamp(c.v / 10, 0, 1);
     c.sh.position.y = 0.04 - c.y; const k = 1 / (1 + c.y * 0.5); c.sh.scale.set(3.3 * k, 1, 2.3 * k);
     c.flame.visible = c.boost > 0; if (c.flame.visible) c.flame.scale.set(0.7 + Math.random() * 0.7, 1, 1);
-    c.gm.visible = c.guard > 0 && (c.guard > 1.5 || Math.floor(G.clock * 8) % 2 === 0);
+    if (c.gm.visible !== !!c.guard) { c.gm.visible = !!c.guard; c.body.geometry = c.guard ? c.geoFlat : c.geoHair; } c.hat.visible = c.hatT > 0;
   }
   const cam = W3.cam;
   if (G.state === "menu") {
@@ -378,7 +395,7 @@ function draw(raw) {
     const toLine = ahead(c.i, 0) * STEP; W3.banner.visible = G.state === "count" ? G.cd < 2.5 : toLine > 30 || toLine < -17;
   }
   // a rival so close to the camera that it would fill the screen fades out (it is still there, and you can still be bumped)
-  for (const o of CARS) if (!o.me) { const a = G.state === "menu" ? 1 : clamp((Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z) - 7) / 4, 0, 1); if (a !== o.alpha) { o.alpha = a; for (const m of [o.body, o.belt, o.collar]) { m.material.transparent = a < 1; m.material.opacity = a; } o.body.visible = a > 0.02; o.sh.visible = a > 0.4; } }
+  for (const o of CARS) if (!o.me) { const a = G.state === "menu" ? 1 : clamp((Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z) - 7) / 4, 0, 1); if (a !== o.alpha) { o.alpha = a; for (const m of [o.body, o.belt, o.collar, o.gm]) { m.material.transparent = a < 1; m.material.opacity = a; } o.body.visible = a > 0.02; o.sh.visible = a > 0.4; } }
   // the soft shadow under a box or a piece of gear cannot be seen from far off at this low angle, so it is not drawn there
   { const cx = cam.position.x, cz = cam.position.z, R2 = 120 * 120, nearBy = (x, z) => (x - cx) * (x - cx) + (z - cz) * (z - cz) < R2;
     for (const R of BOXROWS) for (const b of R.boxes) b.sh.visible = b.t <= 0 && nearBy(b.x, b.z); for (const o of GEAR) o.sh.visible = !o.gone && nearBy(o.x, o.z); }
@@ -409,7 +426,7 @@ function hud(force) {
   const lap = clamp(P.lap, 1, CFG.LAPS);
   if (force || lap !== HUDC.lap) { HUDC.lap = lap; $("lapNo").textContent = lap + "/" + CFG.LAPS; }
   if (force || P.place !== HUDC.place) { HUDC.place = P.place; $("placeNo").textContent = P.place; $("placeSuf").textContent = ORD[P.place]; }
-  const gd = P.guard > 0; if (gd !== HUDC.guard) { HUDC.guard = gd; $("shield").hidden = !gd; }
+  const gd = !!P.guard; if (gd !== HUDC.guard) { HUDC.guard = gd; $("shield").hidden = !gd; }
   if (INPUT.l !== HUDC.l) { HUDC.l = INPUT.l; $("btnL").classList.toggle("on", INPUT.l); }
   if (INPUT.r !== HUDC.r) { HUDC.r = INPUT.r; $("btnR").classList.toggle("on", INPUT.r); }
   if (G.frame % 2 === 0) drawMap($("map"), true);

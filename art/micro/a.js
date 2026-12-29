@@ -32,7 +32,7 @@ const CFG = {
   BOOST: 1.42, BOOST_T: 2.2,             // power-up boost
   SUPER: 1.6, SUPER_T: 3,                // the boost for a right answer
   RAMP: 1.3, RAMP_T: 1.1,                // the burst of speed off a board ramp
-  SPIN_T: 1.25, BUMP_T: 0.8, GUARD_T: 8,
+  SPIN_T: 1.25, BUMP_T: 0.8,
   // what a mystery box holds (Dave: mostly a fun power-up, sometimes a question; never just a penalty, because you cannot tell what happened)
   P_QUESTION: 0.25,
   PITY: 5,                               // never more than this many boxes in a row without a question (about 3 questions a race)

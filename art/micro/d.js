@@ -232,7 +232,7 @@ function stepMore(dt, fast, live, along) {
     r.ob.d = r.d + Math.sign(r.v); r.ob.gone = false;
     if (live) for (const c of CARS) if (!safe(c) && Math.abs(along(c, r.i)) < 2.6 && Math.abs(c.d - r.d) < 2.4) {
       r.out = 2.5; r.y = 0.2; r.vx = Math.cos(c.hv) * (c.v + 5); r.vz = Math.sin(c.hv) * (c.v + 5); r.vy = 9; r.sh.visible = false; r.ob.gone = true;
-      if (c.guard > 0) { if (c.me) pop("Blocked!"); } else { c.v *= 0.5; c.bump = 0.45; if (c.me) { pop("Runaway head guard!", true); sfx.bump(); } } break;
+      if (c.guard) loseGuard(c); else { c.v *= 0.5; c.bump = 0.45; if (c.me) { pop("Runaway head guard!", true); sfx.bump(); } } break;
     }
   }
 }
